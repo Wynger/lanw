@@ -45,7 +45,7 @@ function showFrame(i,seek=false){
  $('advance').textContent=z.seen.length===7?'К теории →':'Следующий кадр →'
 }
 function findAlien(){z.found=true;keep();$('visitor').classList.add('caught');$('egg').textContent='👽 Мне показалось? Пасхалка найдена. Награда появится в результате.'}
-function lessonArt(type,n){return type+'-'+pad(n)+'.png'+(n===1?'?v=13':n===2||n===3?'?v=2':'')}
+function lessonArt(type,n){return type+'-'+pad(n)+'.png'+(n===1?'?v=13':n===2||n===3?(type==='workshop'?'?v=3':'?v=2'):'')}
 function scene(){return `<div class="duo"><div id="comic" class="${current?'garden':''}"><img src="${lessonArt('workshop',current)}" alt="${current>1?extraLessons[current].scene:current?'Кира показывает на коммутатор в теплице, Олег изучает провода. На рукаве футболки тюльпан и надпись «LANдшафтный дизайнер».':'Кира держит плату. Олег рассматривает её рядом с компьютером.'}"><button id="visitor" style="${current>1?extraLessons[current].spot:''}" class="${z.found?'caught':''}" onclick="findAlien()" aria-label="Кто прячется на картинке?"></button><div id="illustr"></div></div><div class="read"><div class="label">КИРА · ОЗВУЧКА И СУБТИТРЫ</div><h2 id="cue"></h2><p id="sub"></p><audio id="voice" controls preload="auto" src="kira${pad(current)}.mp3${current>1?'?v=2':''}"></audio><div id="strip"></div><aside id="hint"></aside><small id="egg">${z.found?'👽 Пасхалка найдена':'Нажми ▶ или листай кадры вручную.'}</small></div></div>`}
 const exhibits=[['1996','MikroTik','Компания','В Латвии Джон Талли (John Tully) и Арнис Риекстиньш (Arnis Riekstiņš) основали MikroTik. Провайдерам требовалось соединять сети и подключать абонентов, в том числе по радио.'],['1997','RouterOS','Система','OS - Operating System, операционная система. Она управляет оборудованием. Настрой адреса и маршруты на совместимом компьютере, и RouterOS сможет пересылать пакеты между сетями.'],['2002','RouterBOARD','Плата','Своя плата с процессором, памятью и сетевыми разъёмами. Вместо целого системного блока можно поставить компактное устройство. Какие сети оно свяжет, зависит от настроек RouterOS.']]
 const stories=[
@@ -115,13 +115,21 @@ function lesson(n,s=0){$('voice')?.pause();
 }
 const arts={},victory=n=>arts[n]??=Object.assign(new Image(),{src:lessonArt('victory',n)})
 
-function renderCard(n,source,offset=0){
+function renderCard(n,source,offset=0,fitScene=false){
  const canvas=document.createElement('canvas')
  canvas.width=canvas.height=1000
  const c=canvas.getContext('2d')
  c.fillStyle='#141039'
  c.fillRect(0,0,1000,1000)
- c.drawImage(source,0,-offset,1000,1000)
+ if(fitScene){
+  // Keep the full workbench above the 145px caption strip.
+  c.save()
+  c.filter="blur(22px)"
+  c.globalAlpha=0.55
+  c.drawImage(source,-54,-127,1108,1108)
+  c.restore()
+  c.drawImage(source,72,0,855,855)
+ }else c.drawImage(source,0,-offset,1000,1000)
  paintCard(c,n,lessons[n][0],demo[n])
  return canvas
 }
@@ -217,7 +225,7 @@ function sharePost(n){
  sceneArt.src=lessonArt('workshop',n)
  gallery={n,index:0,slides:[
   {title:'Победа',image:victory(n),suffix:'победа'},
-  {title:'Сцена урока',image:sceneArt,suffix:'сцена',offset:n===1?32:0}
+  {title:'Сцена урока',image:sceneArt,suffix:'сцена',offset:n===1?32:0,fitScene:n===2||n===3}
  ]}
  caption.value=post(n)
  msg.textContent='Предпросмотр · Можно изменить подпись.'
@@ -246,7 +254,7 @@ async function turnArt(delta){
    await slide.image.decode()
    if(!isCurrent())return
    if(!slide.image.naturalWidth)throw Error()
-   const card=renderCard(n,slide.image,slide.offset)
+   const card=renderCard(n,slide.image,slide.offset,slide.fitScene)
    const png=await new Promise(resolve=>card.toBlob(resolve,'image/png'))
    if(!isCurrent())return
    if(!png)throw Error()
