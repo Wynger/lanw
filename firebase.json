@@ -1,5 +1,6 @@
 {
   "hosting": {
+    "site": "lan-wynger",
     "public": "dist",
     "ignore": ["**/.*","**/node_modules/**"],
     "cleanUrls": true,
