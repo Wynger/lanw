@@ -1,0 +1,64 @@
+/* Dashboard only. The base layout remains usable without motion. */
+@media (prefers-reduced-motion:no-preference) {
+  @keyframes home-enter {
+    from {opacity:0;translate:0 10px}
+    to {opacity:1;translate:0 0}
+  }
+  @keyframes home-packet {
+    0% {background-position:0 50%;opacity:0}
+    6% {opacity:1}
+    29% {background-position:100% 50%;opacity:1}
+    33%,100% {background-position:100% 50%;opacity:0}
+  }
+  @keyframes home-blink {
+    0%,45%,48%,100% {transform:scaleY(1)}
+    46.5% {transform:scaleY(.09)}
+  }
+  @keyframes home-glint {
+    from {transform:translateX(-120%)}
+    to {transform:translateX(120%)}
+  }
+  @keyframes home-fill {from {transform:scaleX(0)}}
+  @keyframes home-medal {
+    0%,100% {transform:rotate(0)}
+    38% {transform:rotate(-12deg) scale(1.13)}
+    72% {transform:rotate(6deg) scale(1.06)}
+  }
+  body:has(.topgrid) #brand .word span {position:relative}
+  body:has(.topgrid) #brand .word span::before {
+    content:"";position:absolute;inset:0 0 0 4.1em;pointer-events:none;
+    background:radial-gradient(ellipse,#fff 15%,#95ffff 34%,transparent 70%) left center/14px 8px no-repeat;
+    filter:drop-shadow(0 0 3px #8dfaff);opacity:0;
+    animation:home-packet 6s .5s linear infinite;
+  }
+  .topgrid>.feature,.topgrid>.side,.topgrid~.cards>.panel {
+    animation:home-enter .38s cubic-bezier(.2,.8,.25,1) backwards;
+  }
+  .topgrid>.side {animation-delay:65ms}
+  .topgrid~.cards>.panel {animation-delay:110ms;transition:transform .23s,box-shadow .23s}
+  .topgrid~.cards>.panel:nth-child(2) {animation-delay:165ms}
+  .topgrid~.cards>.panel:nth-child(3) {animation-delay:220ms}
+  .topgrid progress::-webkit-progress-value,.topgrid~.route progress::-webkit-progress-value {
+    transform-origin:left;animation:home-fill .75s .2s ease-out backwards;
+  }
+  .topgrid .intro .cta {position:relative;overflow:hidden;isolation:isolate}
+  .topgrid .intro .cta::before {
+    content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+    background:linear-gradient(112deg,transparent 28%,#91dcff70 46%,#d1aaff60 55%,transparent 72%);
+    transform:translateX(-120%);animation:home-glint 1.15s .55s ease-in-out;
+  }
+  .topgrid button,.topgrid~.cards .row button,.topgrid~.between button {
+    transition:transform .2s,box-shadow .2s,background-color .2s,color .2s;
+  }
+  .topgrid~.achievements .coin svg path[fill="#1c1c47"] {
+    transform-box:fill-box;transform-origin:center;
+    animation:home-blink 7s linear infinite;
+  }
+  @media (hover:hover) and (pointer:fine) {
+    .topgrid~.cards>.panel:hover {transform:translateY(-3px);box-shadow:0 9px 22px #38257520,0 0 0 1px #9175e650}
+    .topgrid~.achievements>.panel:hover .coin svg {animation:home-medal .48s ease-out}
+    .topgrid .cta:hover,.topgrid~.cards .row button:hover {transform:translateY(-2px);box-shadow:0 6px 16px #39219a38}
+    .topgrid .item:hover,.topgrid~.between button:hover {transform:translateX(3px)}
+  }
+  .topgrid button:active,.topgrid~.cards button:active {transform:scale(.98);transition-duration:.08s}
+}
