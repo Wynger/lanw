@@ -31,7 +31,7 @@ const portOK='Верно! Точка AP-01 подключена к ether4. На 
 const cells=arr=>arr.map(x=>'<span>'+x+'</span>').join('')
 const fishPorts=ports.map((r,i)=>[...r.slice(0,3),['GW','FEED-01','CAM-02','CAM-03','PC'][i],...r.slice(4)])
 const board=[['RouterBOARD','yes'],['Model','RB750Gr3'],['Firmware Type','mt7621L'],['Factory Firmware','6.48.6'],['Current Firmware','7.14.3'],['Upgrade Firmware','7.16.2']]
-register('System / RouterBOARD',()=>'<div class="rlrows">'+board.map(([k,v],i)=>'<button data-boot="'+i+'" class="'+(current===2&&picked&&i===4?'correct':'')+'"><span>'+k+'</span><b>'+v+'</b></button>').join('')+'</div>')
+register('System / RouterBOARD',()=>current===2?'<div class="rlrows">'+board.map(([k,v],i)=>'<button data-boot="'+i+'" class="'+(current===2&&picked&&i===4?'correct':'')+'"><span>'+k+'</span><b>'+v+'</b></button>').join('')+'</div>':'<p>Model　<b>RB750Gr3</b></p><p>Current Firmware　<b>7.16.2</b></p><p>Здесь показана прошивка загрузчика RouterBOOT. Установленную версию RouterOS ищи в Resources.</p>')
 register('Interfaces',()=>current===2?'<p>Для проверки версий открой System → RouterBOARD или System → Resources.</p>':current?`<div class="ports1">
 <div class="portHead">${cells(['','Name','Type','Comment','Tx','Rx'])}</div>
 ${(current===3?fishPorts:ports).map((r,i)=>'<button data-port="'+i+'" class="'+(picked&&i===3?'correct':'')+'">'+cells(r)+'</button>').join('')}
@@ -39,7 +39,6 @@ ${(current===3?fishPorts:ports).map((r,i)=>'<button data-port="'+i+'" class="'+(
 ${current===3?'<p>Карта · LAB-003 · порт 4 · CAM-03</p>':'<p>На стенде пять портов hEX объединены в мост. Здесь он работает как коммутатор. Отдельный маршрутизатор подключён к линии GW.</p>'}</div>`:'<p>Для этого задания открой System → Resources.</p>')
 register('System / Resources',()=>'<div class="rlrows">'+rows.map(([k,v],i)=>'<button data-row="'+i+'" class="'+(!current&&k==='Version'&&picked?'correct':'')+'"><span>'+k+'</span><b>'+v+'</b></button>').join('')+'</div>')
 register('System / Identity',()=>'<p>Identity　<b>LAB-'+pad(current)+'</b></p><p>Имя устройства в сети. Его выбирает администратор.</p>')
-register('System / RouterBOARD',()=>'<p>Model　<b>RB750Gr3</b></p><p>Current Firmware　<b>7.16.2</b></p><p>Здесь показана прошивка загрузчика RouterBOOT. Установленную версию RouterOS ищи в Resources.</p>')
 function rail(){return menu.map(n=>'<button data-nav="'+n+'" '+(branches[n]?'aria-expanded="'+(branch===n)+'"':'')+' class="'+(branch===n||page.split(' / ')[0]===n?'sel':'')+'">'+icon(n)+n+(branches[n]?'<span>'+(branch===n?'‹':'›')+'</span>':'')+'</button>').join('')}
 function render(){
 

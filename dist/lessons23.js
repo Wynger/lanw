@@ -47,14 +47,17 @@ function extraFrame(i){
 function labExtra(){
  const k=z.order.length,data=extraLessons[current]
  const [q,options,,tip]=data.quiz[k]
- return '<h2>'+(current===2?'Заполни паспорт оборудования':'Проверь линию перед работами')+'</h2>'+
- (z.solved?'<aside id="feedback">Все четыре проверки пройдены. Открой результат.</aside>':
- '<div class="label">Проверка '+(k+1)+' из 4</div><h3>'+q+'</h3><div class="row">'+options.map((a,i)=>'<button onclick="extraAnswer('+i+')">'+a+'</button>').join('')+'</div><aside role="status" id="feedback">'+(z.wrong.includes(k)?tip:k?'Верно. Перейдём к следующей проверке.':'Выбери один ответ.')+'</aside>')
+ const help=z.mode===0?tip:z.mode===1?'<button onclick="say(extraLessons[current].quiz[z.order.length][3])">Подсказка Киры</button>':'Режим без подсказок'
+ return `<h2>${current===2?'Заполни паспорт оборудования':'Проверь линию перед работами'}</h2>
+ <div class="row">${modes.map((t,i)=>'<button class="'+(z.mode===i?'active':'')+'" onclick="z.mode='+i+';lesson(current,4)">'+t+'</button>').join('')}</div>
+ ${z.solved?'<aside id="feedback">Все четыре проверки пройдены. Открой результат.</aside>':
+ '<p class="label">Проверка '+(k+1)+' из 4</p><h3>'+q+'</h3>'+options.map((a,i)=>'<button class="choice" onclick="extraAnswer('+i+')">'+a+'</button>').join('')+'<aside role="status" id="feedback">'+help+'</aside>'}
+ <small>За каждую проверку - 25 баллов сразу или 20 после исправления. Подсказки бесплатны. Сохраняется лучший результат.</small>`
 }
 function extraAnswer(i){
  if(z.solved)return
  const k=z.order.length,[,,answer,hint]=extraLessons[current].quiz[k]
- if(i!==answer){if(!z.wrong.includes(k))z.wrong.push(k);keep();say(hint);return}
+ if(i!==answer){if(!z.wrong.includes(k))z.wrong.push(k);keep();say(z.mode===2?"Попробуй ещё раз.":hint);return}
  if(k===3)z.solved=true
  else z.order.push(k)
  lesson(current,4)

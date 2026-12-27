@@ -53,7 +53,19 @@ test('Four lessons, legacy progress, trainers, retries and sharing',()=>{
  assert.equal(cases().split('<details').length,4)
  assert.ok(!win().includes('class="correct"'))
  assert.ok(finish().includes('Осталось'))
- z.seen=[0,1,2,3,4,5,6];z.theory=true;z.cases=[0,1,2];z.inspect=3
+ z.seen=[0,1,2,3,4,5,6];z.theory=true;z.cases=[0,1,2]
+ const el={style:{},classList:{add(){},remove(){}},querySelector(){return el},querySelectorAll(){return []},scrollIntoView(){}}
+ el.parentElement=el
+ document.getElementById=()=>el
+ RouterLab.resetView()
+ RouterLab.mount()
+ const press=dataset=>el.onclick({target:{closest:()=>({dataset,classList:el.classList})}})
+ press({path:n===2?'System / RouterBOARD':'Interfaces'})
+ assert.ok(el.innerHTML.includes(n===2?'data-boot="4"':'data-port="3"'))
+ press(n===2?{boot:'5'}:{port:'1'})
+ assert.equal(z.inspect,2)
+ press(n===2?{boot:'4'}:{port:'3'})
+ assert.equal(z.inspect,3)
  const quiz=extraLessons[n].quiz
  extraAnswer((quiz[0][2]+1)%3)
  for(const q of quiz){assert.ok(labExtra().includes(q[0]));extraAnswer(q[2])}
