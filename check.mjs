@@ -14,7 +14,7 @@ async function simulate(path,privateMode=false,offline=false){
   return {address,scripts,events:(window.dataLayer||[]).filter(e=>e[0]==='event')}
 }
 test('Standard views, legacy links and browser privacy',async()=>{
- for(const id of ['000','001']){
+ for(const id of ['000','001','002','003']){
   const p='/urok-'+id
   const visit=await simulate(p+'?post&x=1')
   assert.equal(visit.address,'https://demo.web.app'+p+'?post&x=1')
@@ -28,11 +28,46 @@ test('Standard views, legacy links and browser privacy',async()=>{
 test('Hosting pages',()=>{
  const cfg=JSON.parse(read('firebase.json')).hosting
  assert.equal(cfg.cleanUrls,true)
- for(const name of ['index','urok-000','urok-001']){
+ for(const name of ['index','urok-000','urok-001','urok-002','urok-003']){
   const html=read('dist/'+name+'.html','utf8')
   assert.equal(html.split('src="visits.js').length,2)
   assert(!html.includes('id="skipStats"'))
   for (const [,file] of html.matchAll(/(?:src|href)="([\w.-]+\.(?:js|css))/g))assert(read('dist/'+file).length)
  }
  assert(!read('dist/course.js','utf8').includes("?post"))
+})
+test('Four lessons, legacy progress, trainers, retries and sharing',()=>{
+ const box={assert,location:{origin:'https://demo.test',pathname:'/',hash:''},Image:class {},window:{addEventListener(){},scrollTo(){}},menu:{},view:{},localStorage:{getItem(){},setItem(k,v){this.save=v}},document:{getElementById(){return {pause(){},addEventListener(){}}}}}
+ for(const file of ['router','lesson000','videos','poster','lesson001','lessons23','course'])runInNewContext(read('dist/'+file+'.js','utf8'),box,{filename:file})
+ runInNewContext(`
+ loadProgress({...fresh(),score:95,garden:{...fresh(),score:100}})
+ home();assert.equal(current,2)
+ lesson=(n,s)=>{selectLesson(n);step=s}
+ for(const n of [2,3]){
+ selectLesson(n)
+ assert.equal(missing(),0)
+ assert.equal(captions.length,7)
+ assert.ok(scene().includes('kira'+pad(n)+'.mp3'))
+ assert.ok(theoryExtra().includes('ИНФОБЕЗОПАСНИКА'))
+ assert.equal(lessonVideos[n].pair.length,2)
+ assert.equal(cases().split('<details').length,4)
+ assert.ok(!win().includes('class="correct"'))
+ assert.ok(finish().includes('Осталось'))
+ z.seen=[0,1,2,3,4,5,6];z.theory=true;z.cases=[0,1,2];z.inspect=3
+ const quiz=extraLessons[n].quiz
+ extraAnswer((quiz[0][2]+1)%3)
+ for(const q of quiz){assert.ok(labExtra().includes(q[0]));extraAnswer(q[2])}
+ assert.ok(finish().includes('ЗАЧЁТ'))
+ assert.equal(z.score,95)
+ retry()
+ for(const q of quiz)extraAnswer(q[2])
+ finish();assert.equal(z.score,100)
+ assert.ok(post(n).includes('/urok-'+pad(n)))
+ loadProgress(JSON.parse(localStorage.save))
+ assert.equal(states[n].score,100)
+ assert.equal(states[0].score,95)
+ assert.equal(states[1].score,100)
+ }
+ assert.equal(ids().length,4)
+ `,box)
 })

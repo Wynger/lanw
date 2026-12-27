@@ -3,7 +3,7 @@ const blocks=[[["Знакомство с MikroTik", "Мастерская Кир
 const $=id=>document.getElementById(id)
 const storeKey='oleg.path.v1'
 function fresh(){return {labRevision:6,page:0,frame:0,seen:[],cases:[],inspect:0,order:[],wrong:[],solved:false,found:false,score:0,mode:1}}
-let states=[fresh(),fresh()],z=states[0],current=0,mode=0,step=0,demo={},warn=false
+let states=Array.from({length:4},fresh),z=states[0],current=0,mode=0,step=0,demo={},warn=false
 function validate(d){
  if(!d||!Array.isArray(d.seen)||!Array.isArray(d.cases)||!Array.isArray(d.wrong)||!Array.isArray(d.order)||!Number.isInteger(d.page)||d.page<0||d.page>5||!Number.isInteger(d.frame)||d.frame<0||d.frame>6||![0,1,2].includes(d.mode)||![0,1,2,3].includes(d.inspect)||typeof d.solved!='boolean'||typeof d.found!='boolean'||![0,80,85,90,95,100].includes(d.score))throw Error()
  for(let [a,n] of [[d.seen,7],[d.cases,3],[d.order,3],[d.wrong,4]])if(new Set(a).size!==a.length||a.some(x=>!Number.isInteger(x)||x<0||x>=n))throw Error()
@@ -13,19 +13,19 @@ function validate(d){
 }
 function selectLesson(n){
  current=n;z=states[n];step=z.page;mode=z.mode
- ;({frames,cuts,captions,gloss}=n?story1:story0)
+ ;({frames,cuts,captions,gloss}=n>1?extraLessons[n]:n?story1:story0)
 }
 function loadProgress(d){
  const first=validate(d),second=d.garden?validate(d.garden):fresh()
  delete first.garden
- states=[first,second];current=0;z=first
+ delete first.extra;states=[first,second,...[0,1].map(i=>d.extra?.[i]?validate(d.extra[i]):fresh())];current=0;z=first
  // Legacy saves did not distinguish a real selection from restored presentation.
  if(z.labRevision!==6&&!z.score){z.inspect=0}
- z.labRevision=6;step=z.page;mode=z.mode;demo=z.score?{0:z.score}:{};if(second.score)demo[1]=second.score
+ z.labRevision=6;step=z.page;mode=z.mode;demo={};states.forEach((state,i)=>{if(state.score)demo[i]=state.score})
 }
 try{let raw=localStorage.getItem(storeKey);if(raw)loadProgress(JSON.parse(raw))}catch{warn=true}
-function keep(){try{localStorage.setItem(storeKey,JSON.stringify({...states[0],garden:states[1]}));warn=false}catch{warn=true} $('warning').hidden=!warn}
-function backup(){let a=document.createElement('a');a.download='Oleg-MikroTik.json';a.href=URL.createObjectURL(new Blob([JSON.stringify({...states[0],garden:states[1]})],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+function keep(){try{localStorage.setItem(storeKey,JSON.stringify({...states[0],garden:states[1],extra:states.slice(2)}));warn=false}catch{warn=true} $('warning').hidden=!warn}
+function backup(){let a=document.createElement('a');a.download='Oleg-MikroTik.json';a.href=URL.createObjectURL(new Blob([JSON.stringify({...states[0],garden:states[1],extra:states.slice(2)})],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 async function restore(el){try{let data=JSON.parse(await el.files[0].text());if(confirm('Заменить текущий прогресс сохранённым?')){loadProgress(data);keep();profile.close();go(0)}}catch{$('badfile').textContent='Не удалось прочитать сохранение курса.'}el.value=''}
 let frames=['Мастерская Киры','Две сети','Маршрутизатор','1996 · Латвия','1997 · RouterOS','2002 · RouterBOARD','Закрываем WinBox?']
 let cuts=[0,10,24,39.62,51.62,63.62,73.62]
@@ -39,21 +39,21 @@ function showFrame(i,seek=false){
  if(!z.seen.includes(i))z.seen.push(i)
  z.frame=i;keep()
  $('cue').textContent=frames[i];$('sub').textContent=captions[i];$('hint').textContent=gloss[i]
- $('illustr').innerHTML=current?gardenFrame(i):i===1||i===2?diagram(i===2):i>2&&i<6?'<div class="date">'+frames[i]+'</div>':''
+ $('illustr').innerHTML=current>1?extraFrame(i):current?gardenFrame(i):i===1||i===2?diagram(i===2):i>2&&i<6?'<div class="date">'+frames[i]+'</div>':''
  $('comic').classList.toggle('dim',current?i>=2&&i<=4:i===1||i===2)
  $('strip').innerHTML=frames.map((t,j)=>'<button aria-label="'+t+'" class="'+(i===j?'active':z.seen.includes(j)?'visited':'')+'" onclick="showFrame('+j+',true)">'+(j+1)+'</button>').join('')
  $('advance').textContent=z.seen.length===7?'К теории →':'Следующий кадр →'
 }
 function findAlien(){z.found=true;keep();$('visitor').classList.add('caught');$('egg').textContent='👽 Мне показалось? Пасхалка найдена. Награда появится в результате.'}
 function lessonArt(type,n){return type+'-'+pad(n)+'.png'+(n===1?'?v=13':'')}
-function scene(){return `<div class="duo"><div id="comic" class="${current?'garden':''}"><img src="${lessonArt('workshop',current)}" alt="${current?'Кира показывает на коммутатор в теплице, Олег изучает провода. На рукаве футболки тюльпан и надпись «LANдшафтный дизайнер».':'Кира держит плату. Олег рассматривает её рядом с компьютером.'}"><button id="visitor" class="${z.found?'caught':''}" onclick="findAlien()" aria-label="Кто прячется на картинке?"></button><div id="illustr"></div></div><div class="read"><div class="label">КИРА · ОЗВУЧКА И СУБТИТРЫ</div><h2 id="cue"></h2><p id="sub"></p><audio id="voice" controls preload="auto" src="kira${pad(current)}.mp3"></audio><div id="strip"></div><aside id="hint"></aside><small id="egg">${z.found?'👽 Пасхалка найдена':'Нажми ▶ или листай кадры вручную.'}</small></div></div>`}
+function scene(){return `<div class="duo"><div id="comic" class="${current?'garden':''}"><img src="${lessonArt('workshop',current)}" alt="${current>1?extraLessons[current].scene:current?'Кира показывает на коммутатор в теплице, Олег изучает провода. На рукаве футболки тюльпан и надпись «LANдшафтный дизайнер».':'Кира держит плату. Олег рассматривает её рядом с компьютером.'}"><button id="visitor" style="${current>1?extraLessons[current].spot:''}" class="${z.found?'caught':''}" onclick="findAlien()" aria-label="Кто прячется на картинке?"></button><div id="illustr"></div></div><div class="read"><div class="label">КИРА · ОЗВУЧКА И СУБТИТРЫ</div><h2 id="cue"></h2><p id="sub"></p><audio id="voice" controls preload="auto" src="kira${pad(current)}.mp3"></audio><div id="strip"></div><aside id="hint"></aside><small id="egg">${z.found?'👽 Пасхалка найдена':'Нажми ▶ или листай кадры вручную.'}</small></div></div>`}
 const exhibits=[['1996','MikroTik','Компания','В Латвии Джон Талли (John Tully) и Арнис Риекстиньш (Arnis Riekstiņš) основали MikroTik. Провайдерам требовалось соединять сети и подключать абонентов, в том числе по радио.'],['1997','RouterOS','Система','OS - Operating System, операционная система. Она управляет оборудованием. Настрой адреса и маршруты на совместимом компьютере, и RouterOS сможет пересылать пакеты между сетями.'],['2002','RouterBOARD','Плата','Своя плата с процессором, памятью и сетевыми разъёмами. Вместо целого системного блока можно поставить компактное устройство. Какие сети оно свяжет, зависит от настроек RouterOS.']]
 const stories=[
  ['Завод','Вышел из строя маршрутизатор с пятью занятыми сетевыми портами. На замену предлагают другую модель MikroTik с тремя портами. Все пять линий нужно подключить напрямую.','Подойдёт ли замена без изменения схемы?','Нет. Не хватит двух портов. MikroTik - производитель. Для замены сверь модель, число и типы портов, затем проверь совместимость конфигурации.'],
  ['Цветочная ферма','Камеры и офис находятся в разных сетях. Мастер установил исправный роутер той же модели с заводскими настройками. Кабели вернул на место, но адреса, маршруты и правила из старой конфигурации не перенёс.','Почему одной замены оборудования недостаточно? Что проверить первым?','Плата даёт порты и вычислительные ресурсы. Поведение задают настройки RouterOS. Сначала сверь адреса интерфейсов с сохранённой конфигурацией, затем маршруты и разрешения. Проверь видео из офиса.'],
  ['Рыбная ферма','Рабочий роутер нельзя трогать во время кормления. Запасного нет, зато на сервере можно запустить виртуальную машину с RouterOS и двумя виртуальными сетевыми картами.','Что удастся проверить на таком стенде - маршрутизацию между сетями или исправность разъёма на рабочей плате?','Маршрутизацию. Подключи две изолированные учебные сети к виртуальной RouterOS и проверь передачу данных. Физический порт рабочего устройства в таком опыте не участвует.']
 ]
-function cases(){return caseCards(current?gardenCases:stories)}
+function cases(){return caseCards(current>1?extraLessons[current].cases:current?gardenCases:stories)}
 function readCase(i){if(!z.cases.includes(i)){z.cases.push(i);keep()}}
 function win(){return RouterLab.render()}
 function say(t){$('feedback').textContent=t}
@@ -78,22 +78,22 @@ function missing(){return [z.seen.length===7,!!z.theory,z.cases.length===3,z.ins
 function advance(){
  if(step===0&&z.seen.length<7){$('voice').pause();showFrame(frames.findIndex((_,i)=>!z.seen.includes(i)),true);return}
  if(step===2&&z.cases.length<3){document.querySelectorAll('.call')[stories.findIndex((_,i)=>!z.cases.includes(i))].open=true;return}
- if(step===3&&z.inspect!==3){say(current?'Открой Interfaces и выбери порт точки AP-01.':'Открой System → Resources и нажми строку с версией системы.');return}
+ if(step===3&&z.inspect!==3){say(current>1?extraLessons[current].title:current?'Открой Interfaces и выбери порт точки AP-01.':'Открой System → Resources и нажми строку с версией системы.');return}
  if(step===4&&!z.solved){say('Сначала выполни задание выше.');return}
  if(step===1){z.theory=true;keep()}
  lesson(current,step+1)
 }
 function finish(){
- const n=current,victoryArt=arts[n]
+ const n=current,victoryArt=victory(n)
  if(!victoryArt.naturalWidth)victoryArt.onload=()=>{let img=document.querySelector('.endpic');if(img&&current===n)img.src=artwork(n)}
  let m=missing()
  if(m>=0)return '<h2>Осталось пройти этап «'+steps[m]+'»</h2><p>Зачёт откроется после всех заданий.</p><button class="cta" onclick="lesson(current,'+m+')">Продолжить</button>'
  let points=100-z.wrong.length*5
  z.score=Math.max(z.score,points);demo[n]=z.score;keep();refreshCount()
- return `<div class="duo"><img class="endpic" src="${artwork(n)}" alt="${current?'Олег и Кира показывают изображение с камеры на планшете. На майке Олега тюльпан и надпись «LANдшафтный дизайнер».':'Олег и Кира у витрины с платой'}"><div><div class="label">УРОК ${pad(n)} · <span class="pass-status">ЗАЧЁТ</span></div>${n?'<h2>Олег, теплица на связи!</h2><p>Камеры передают видео охране через коммутатор. Планшет подключён по Wi-Fi, а отчёты уходят в офис через маршрутизатор.</p><p>Ты нашёл линию точки доступа и определил, что останется в работе при обрыве связи с офисом.</p>':'<h2>Олег, выставка открыта!</h2><p>1996 · компания → 1997 · система → 2002 · плата</p><p>Ты объяснил, как компьютер мог передавать пакеты до появления RouterBOARD, и нашёл версию системы на стенде.</p>'}<h3>За попытку ${points}% · Лучший результат ${z.score}%</h3>${awardRow(n)}<p></p><div class="row"><button class="cta" onclick="sharePost(${n})">Пост для соцсетей</button><button onclick="retry()">Повторить задание</button><button onclick="go(1)">План курса</button></div>${n?'<p>Дальше · 002 «Железо и программа» - в разработке.</p>':'<p><button class="cta" onclick="lesson(1)">001 · Кто что делает →</button></p>'}</div></div>`
+ return `<div class="duo"><img class="endpic" src="${artwork(n)}" alt="${current>1?extraLessons[current].win:current?'Олег и Кира показывают изображение с камеры на планшете. На майке Олега тюльпан и надпись «LANдшафтный дизайнер».':'Олег и Кира у витрины с платой'}"><div><div class="label">УРОК ${pad(n)} · <span class="pass-status">ЗАЧЁТ</span></div>${n>1?'<h2>'+extraLessons[n].result+'</h2><p>'+extraLessons[n].post+'</p>':n?'<h2>Олег, теплица на связи!</h2><p>Камеры передают видео охране через коммутатор. Планшет подключён по Wi-Fi, а отчёты уходят в офис через маршрутизатор.</p><p>Ты нашёл линию точки доступа и определил, что останется в работе при обрыве связи с офисом.</p>':'<h2>Олег, выставка открыта!</h2><p>1996 · компания → 1997 · система → 2002 · плата</p><p>Ты объяснил, как компьютер мог передавать пакеты до появления RouterBOARD, и нашёл версию системы на стенде.</p>'}<h3>За попытку ${points}% · Лучший результат ${z.score}%</h3>${awardRow(n)}<p></p><div class="row"><button class="cta" onclick="sharePost(${n})">Пост для соцсетей</button><button onclick="retry()">Повторить задание</button><button onclick="go(1)">План курса</button></div>${modules[n+1]?'<p><button class="cta" onclick="lesson('+(n+1)+')">'+pad(n+1)+' · '+lessons[n+1][0]+' →</button></p>':'<p>Дальше · '+pad(n+1)+' · '+lessons[n+1][0]+' (в разработке)</p>'}</div></div>`
 }
 function retry(){z.order=[];z.wrong=[];z.solved=false;lesson(current,4)}
-const modules={0:[scene,theory,cases,win,lab,finish],1:[scene,theory1,cases,win,lab1,finish]}
+const modules={0:[scene,theory,cases,win,lab,finish],1:[scene,theory1,cases,win,lab1,finish],2:[scene,theoryExtra,cases,win,labExtra,finish],3:[scene,theoryExtra,cases,win,labExtra,finish]}
 function lesson(n,s=0){$('voice')?.pause();
  if(!modules[n]){if(!$('list')){go(1);passed.checked=false;search.value=pad(n);mapBlocks()}let el=$('row'+n);if(el){el.querySelector('.hour').focus();toggleTip(el.querySelector('.hour'))}return}
  if(current===n&&step===1&&s===2)z.theory=true; if(s===3)RouterLab.resetView()
@@ -102,7 +102,7 @@ function lesson(n,s=0){$('voice')?.pause();
  selectLesson(n);document.title=pad(n)+" · "+lessons[n][0];step=z.page=s;mode=z.mode;keep()
  menu.querySelectorAll('button').forEach(x=>x.className='')
  let body=modules[n][s]() + (s===1 ? videoBlock(n) : "")
- view.innerHTML=`<div class="label">УРОК ${pad(n)} · ${n?'ЦВЕТОЧНАЯ ФЕРМА · 5-7 МИНУТ':'МАСТЕРСКАЯ КИРЫ · ОКОЛО 5 МИНУТ'}</div><h1>${lessons[n][0]}</h1><div class="row track">${steps.map((t,i)=>'<button class="'+(i===s?'active':'')+'" onclick="lesson(current,'+i+')">'+(i+1)+' · '+t+'</button>').join('')}</div><section class="panel core">${body}<footer class="row">${s?'<button onclick="lesson(current,step-1)">← Назад</button>':''}<button onclick="askK()">Спросить Киру</button>${s<5?'<button id="advance" class="cta" onclick="advance()">'+(s===4?'К результату':'Далее →')+'</button>':'<button class="cta" onclick="go(0)">В кабинет</button>'}</footer></section>`
+ view.innerHTML=`<div class="label">УРОК ${pad(n)} · ${n>1?extraLessons[n].place.toUpperCase()+' · 5-7 МИНУТ':n?'ЦВЕТОЧНАЯ ФЕРМА · 5-7 МИНУТ':'МАСТЕРСКАЯ КИРЫ · ОКОЛО 5 МИНУТ'}</div><h1>${lessons[n][0]}</h1><div class="row track">${steps.map((t,i)=>'<button class="'+(i===s?'active':'')+'" onclick="lesson(current,'+i+')">'+(i+1)+' · '+t+'</button>').join('')}</div><section class="panel core">${body}<footer class="row">${s?'<button onclick="lesson(current,step-1)">← Назад</button>':''}<button onclick="askK()">Спросить Киру</button>${s<5?'<button id="advance" class="cta" onclick="advance()">'+(s===4?'К результату':'Далее →')+'</button>':'<button class="cta" onclick="go(0)">В кабинет</button>'}</footer></section>`
  if(s===3)RouterLab.mount()
  document.querySelector('.track .active').scrollIntoView({block:'nearest',inline:'center'});if(!s){
  const a=$('voice')
@@ -110,10 +110,10 @@ function lesson(n,s=0){$('voice')?.pause();
  showFrame(z.frame);if(z.frame)a.currentTime=cuts[z.frame]
  a.ontimeupdate=sync;a.onseeked=sync;a.onplay=sync
  }
- if(s===4&&z.solved)document.querySelectorAll('.choice').forEach((el,i)=>{el.disabled=true;if(i===1)el.classList.add('visited')})
+ if(n<2&&s===4&&z.solved)document.querySelectorAll('.choice').forEach((el,i)=>{el.disabled=true;if(i===1)el.classList.add('visited')})
  window.scrollTo(0,0)
 }
-const arts=[0,1].map(n=>{const img=new Image();img.src=lessonArt('victory',n);return img})
+const arts={},victory=n=>arts[n]??=Object.assign(new Image(),{src:lessonArt('victory',n)})
 
 function renderCard(n,source,offset=0){
  const canvas=document.createElement('canvas')
@@ -126,11 +126,11 @@ function renderCard(n,source,offset=0){
  return canvas
 }
 function artwork(n){
- return arts[n].naturalWidth?renderCard(n,arts[n]).toDataURL('image/png'):arts[n].src
+ return victory(n).naturalWidth?renderCard(n,victory(n)).toDataURL('image/png'):victory(n).src
 }
-function ctx(){return [frames[z.frame]+' / '+captions[z.frame],current?"Три роли в сети теплицы":exhibits.map(x=>x[0]+' '+x[1]).join(', '),(current?gardenCases:stories).filter((_,i)=>z.cases.includes(i)).map(x=>x[0]).join(', '),RouterLab.context()+' · шаг '+z.inspect+' из 3',(current?tasks1[z.order.length]+' · Роли ':'Таблички на местах ')+z.order.length+' из 3',z.score+'%'][step]}
+function ctx(){return [frames[z.frame]+' / '+captions[z.frame],current>1?lessons[current][1]:current?"Три роли в сети теплицы":exhibits.map(x=>x[0]+' '+x[1]).join(', '),(current>1?extraLessons[current].cases:current?gardenCases:stories).filter((_,i)=>z.cases.includes(i)).map(x=>x[0]).join(', '),RouterLab.context()+' · шаг '+z.inspect+' из 3',current>1?(z.solved?"Готово":extraLessons[current].quiz[z.order.length][0]):(current?tasks1[z.order.length]+' · Роли ':'Таблички на местах ')+z.order.length+' из 3',z.score+'%'][step]}
 const done=n=>demo[n]!=null,ids=()=>Object.keys(demo).map(Number),badge=n=>blocks[n>>3][0][3],complete=i=>Array.from({length:blocks[i].length-1},(_,j)=>done(i*8+j)).every(Boolean)
-const specials={1:'Мастер трёх ролей',0:'Хранитель истории',7:'Мастерская принята',8:'Камеры живы!',89:'Это мне?',90:'Транзит разрешён',91:'Сам себе источник',115:'Смена адресата',192:'Укротитель точек',203:'Верните адрес!'}
+const specials={2:'Знаток RouterBOOT',3:'Следопыт портов',1:'Мастер трёх ролей',0:'Хранитель истории',7:'Мастерская принята',8:'Камеры живы!',89:'Это мне?',90:'Транзит разрешён',91:'Сам себе источник',115:'Смена адресата',192:'Укротитель точек',203:'Верните адрес!'}
 function prizes(n){if(!done(n))return [];return [specials[n]||'Урок '+pad(n)+' · '+lessons[n][0],...(demo[n]===100?['Без единой ошибки']:[]),...(states[n]?.found?['Мне показалось? 👽']:[]),...(n%8===blocks[n>>3].length-2&&complete(n>>3)?[badge(n)]:[])]}
 function awardRow(n,items=prizes(n)){return items.map(x=>{
  const alien=x.includes('👽'),perfect=x==='Без единой ошибки'
@@ -138,12 +138,12 @@ function awardRow(n,items=prizes(n)){return items.map(x=>{
  return '<span class="coin"><svg aria-hidden="true" width="32" height="32" style="vertical-align:middle;margin-right:5px" viewBox="0 0 48 48"><path d="M13 24L9 47L24 40L39 47L35 24Z" fill="#4054d6"/><path d="M24 1L41 10L43 30L24 41L5 30L7 10Z" fill="'+(alien?'#12685d':perfect?'#8720c4':'#3e42cb')+'" stroke="#8bd3ff" stroke-width="2"/>'+motif+'</svg>'+x.replace(' 👽','')+'</span>'
 }).join(' ')}
 function lessonPath(n){return '/urok-'+pad(n)}
-function post(n){return ['📍 '+(n?'Цветочная ферма':blocks[n>>3][0][1]),n?'Сегодня собрал сеть теплицы. Нашёл порт точки доступа в учебном интерфейсе MikroTik и разобрался, почему обрыв линии в офис не мешает охране смотреть камеры.':'Олег собрал историю MikroTik и выяснил, как обычный компьютер стал маршрутизатором задолго до появления RouterBOARD. В учебной копии WinBox он научился отличать версию RouterOS от модели устройства.','✓ Результат: '+demo[n]+'%',prizes(n).map((x,i)=>(x.includes('👽')?'👽 ':x==='Без единой ошибки'?'⭐ ':i===0?'🏅 ':'🏆 ')+x.replace(' 👽','')).join('\n'),'Курс «Путь сетевого инженера» - Урок '+pad(n)+' - '+lessons[n][0],hashtags(n)+'\n🔗 '+location.origin+lessonPath(n)].join('\n\n')}
+function post(n){return ['📍 '+(n>1?extraLessons[n].place:n?'Цветочная ферма':blocks[n>>3][0][1]),n>1?extraLessons[n].post:n?'Сегодня собрал сеть теплицы. Нашёл порт точки доступа в учебном интерфейсе MikroTik и разобрался, почему обрыв линии в офис не мешает охране смотреть камеры.':'Олег собрал историю MikroTik и выяснил, как обычный компьютер стал маршрутизатором задолго до появления RouterBOARD. В учебной копии WinBox он научился отличать версию RouterOS от модели устройства.','✓ Результат: '+demo[n]+'%',prizes(n).map((x,i)=>(x.includes('👽')?'👽 ':x==='Без единой ошибки'?'⭐ ':i===0?'🏅 ':'🏆 ')+x.replace(' 👽','')).join('\n'),'Курс «Путь сетевого инженера» - Урок '+pad(n)+' - '+lessons[n][0],hashtags(n)+'\n🔗 '+location.origin+lessonPath(n)].join('\n\n')}
 function card(n){return '<section class=panel><div class=label>✓ ПРОЙДЕНО · '+demo[n]+'%</div><h2><span class="passed-number">'+pad(n)+'</span>　'+lessons[n][0]+'</h2>'+awardRow(n)+'<div class=row><button class=cta onclick="sharePost('+n+')">Пост для соцсетей</button> <button onclick="lesson('+n+',5)">Результат</button></div></section>'}
 const growth='Саморазвитие НовыеНавыки Развитие ЛичныйРост ИзучаюНовое РастуВПрофессии ПрокачкаНавыков НовыеЗнания РаботаНадСобой ПрофессиональныйРост ПознаюНовое'.split(' ')
 const learning='Обучение Курс Практикум УчусьОнлайн Образование Учёба СетевыеТехнологии ЛабораторнаяРабота ОнлайнКурс ТехническоеОбразование ОбучениеИТ Практика Самообразование'.split(' ')
 function hashtags(n){return '#'+growth[(n*7+2)%growth.length]+' #'+learning[(n*5+Math.floor(n/11))%learning.length]+' #'+tag(n)}
-const security={1:"Достаточно ли второго имени Wi-Fi, чтобы гости не увидели камеры?",0:"Для выхода в интернет нужен ли абоненту доступ к управлению маршрутизатором?",296:"Покажи Кире подтверждение каждого отказа и разрешения. Что ещё потребуется для установления причины инцидента?","85": "Проверь, что наблюдатель видит состояние устройства, но не может менять настройки.", "89": "Какие сети должны иметь право открывать WinBox на самом роутере?", "90": "Для связи двух отделов укажи конкретную службу и проверь запрет остальных.", "95": "Сохрани историю изменений до исправления. Затем проверь и доступ, и запреты.", "109": "Проверь вход с разрешённого адреса, прежде чем закрывать текущую сессию.", "115": "Изменение адреса назначения не определяет, кому разрешён вход. Проверь фильтр Forward.", "117": "Может ли опубликованный сервер инициировать соединение с бухгалтерией?", "151": "Проверяй реальные соединения, а не только принадлежность к VLAN.", "157": "Откуда разрешено получать сетевые настройки? Проверь, что доверенным назначен нужный порт.", "186": "Составь список устройств, для которых временно оставили более старый режим защиты.", "187": "Убедись, что гостям недоступны камера и панель управления роутером.", "211": "Как отозвать доступ одного инженера, сохранив работу коллег?", "238": "Проверь ограничения отдельно для IPv6. Правила IPv4 на него не распространяются.", "242": "Какие выводы подтверждены журналом, а какие остаются предположениями?", "250": "Проверь отказ со старого адреса после согласованной замены.", "260": "Для каждой связи подрядчика укажи владельца, цель и дату пересмотра.", "264": "Если диспетчер потеряет экран на час, сможет ли смена поливать вручную?", "265": "Работающий экран с неверной температурой тоже опасен.", "266": "Какое звено можно убрать уже сегодня?", "267": "Кто вправе принять оставшийся риск для производства?", "268": "На каком участке можно подтвердить личность пользователя?", "269": "Проверь отдельной учётной записью, что запись запрещена.", "270": "Сетевой адрес сам по себе не подтверждает личность.", "271": "Для каждой меры укажи, как проверить её через месяц.", "272": "Храни копии с секретами отдельно и ограничь доступ.", "273": "Сохрани проверенный резервный способ входа до изменения прав.", "274": "Ограничение службы дополняет входной фильтр.", "275": "Скрытие устройства из списка соседей не запрещает вход.", "276": "Проверь оба направления теста до выхода из безопасного режима.", "277": "При несовпадении имени сначала выясни, к какому узлу подключился.", "278": "До перезагрузки уточни, кто сможет подключиться на месте.", "279": "Запиши, какие исключения временные и когда их пересмотреть.", "280": "Общая площадка не означает одинаковые права.", "281": "Для каждого разрешения нужно рабочее обоснование.", "282": "Не открывай всю подсеть ради одного приложения.", "283": "Просмотр архива и изменение настроек требуют разных прав.", "284": "Эксперименты с отказами проводим только на стенде.", "285": "Проверь клиентов на одной точке и на разных точках.", "286": "Отдельно проверь уже открытые соединения.", "287": "Отсутствие ответа ещё не доказывает работу фильтра. Найди подтверждение в счётчиках.", "288": "Кто проверит состояние рыбы, пока инженер изучает сеть?", "289": "Перезагрузка может уничтожить сведения из оперативной памяти.", "290": "Сохрани исходные отметки времени рядом с пересчитанными.", "291": "Необычный объём трафика сам по себе не доказывает утечку.", "292": "Отличай действие учётной записи от доказательства личности человека.", "293": "Назначь условие отмены изменения, если пропадёт телеметрия.", "294": "Не возвращай устаревшие права вместе со старой копией.", "295": "У каждой корректирующей меры должны быть срок, ответственный и способ проверки."}
+const security={2:'Как провести инвентаризацию без риска для производства?',3:'Какие права нужны для сверки портов?',1:"Достаточно ли второго имени Wi-Fi, чтобы гости не увидели камеры?",0:"Для выхода в интернет нужен ли абоненту доступ к управлению маршрутизатором?",296:"Покажи Кире подтверждение каждого отказа и разрешения. Что ещё потребуется для установления причины инцидента?","85": "Проверь, что наблюдатель видит состояние устройства, но не может менять настройки.", "89": "Какие сети должны иметь право открывать WinBox на самом роутере?", "90": "Для связи двух отделов укажи конкретную службу и проверь запрет остальных.", "95": "Сохрани историю изменений до исправления. Затем проверь и доступ, и запреты.", "109": "Проверь вход с разрешённого адреса, прежде чем закрывать текущую сессию.", "115": "Изменение адреса назначения не определяет, кому разрешён вход. Проверь фильтр Forward.", "117": "Может ли опубликованный сервер инициировать соединение с бухгалтерией?", "151": "Проверяй реальные соединения, а не только принадлежность к VLAN.", "157": "Откуда разрешено получать сетевые настройки? Проверь, что доверенным назначен нужный порт.", "186": "Составь список устройств, для которых временно оставили более старый режим защиты.", "187": "Убедись, что гостям недоступны камера и панель управления роутером.", "211": "Как отозвать доступ одного инженера, сохранив работу коллег?", "238": "Проверь ограничения отдельно для IPv6. Правила IPv4 на него не распространяются.", "242": "Какие выводы подтверждены журналом, а какие остаются предположениями?", "250": "Проверь отказ со старого адреса после согласованной замены.", "260": "Для каждой связи подрядчика укажи владельца, цель и дату пересмотра.", "264": "Если диспетчер потеряет экран на час, сможет ли смена поливать вручную?", "265": "Работающий экран с неверной температурой тоже опасен.", "266": "Какое звено можно убрать уже сегодня?", "267": "Кто вправе принять оставшийся риск для производства?", "268": "На каком участке можно подтвердить личность пользователя?", "269": "Проверь отдельной учётной записью, что запись запрещена.", "270": "Сетевой адрес сам по себе не подтверждает личность.", "271": "Для каждой меры укажи, как проверить её через месяц.", "272": "Храни копии с секретами отдельно и ограничь доступ.", "273": "Сохрани проверенный резервный способ входа до изменения прав.", "274": "Ограничение службы дополняет входной фильтр.", "275": "Скрытие устройства из списка соседей не запрещает вход.", "276": "Проверь оба направления теста до выхода из безопасного режима.", "277": "При несовпадении имени сначала выясни, к какому узлу подключился.", "278": "До перезагрузки уточни, кто сможет подключиться на месте.", "279": "Запиши, какие исключения временные и когда их пересмотреть.", "280": "Общая площадка не означает одинаковые права.", "281": "Для каждого разрешения нужно рабочее обоснование.", "282": "Не открывай всю подсеть ради одного приложения.", "283": "Просмотр архива и изменение настроек требуют разных прав.", "284": "Эксперименты с отказами проводим только на стенде.", "285": "Проверь клиентов на одной точке и на разных точках.", "286": "Отдельно проверь уже открытые соединения.", "287": "Отсутствие ответа ещё не доказывает работу фильтра. Найди подтверждение в счётчиках.", "288": "Кто проверит состояние рыбы, пока инженер изучает сеть?", "289": "Перезагрузка может уничтожить сведения из оперативной памяти.", "290": "Сохрани исходные отметки времени рядом с пересчитанными.", "291": "Необычный объём трафика сам по себе не доказывает утечку.", "292": "Отличай действие учётной записи от доказательства личности человека.", "293": "Назначь условие отмены изменения, если пропадёт телеметрия.", "294": "Не возвращай устаревшие права вместе со старой копией.", "295": "У каждой корректирующей меры должны быть срок, ответственный и способ проверки."}
 const lex=[
 [0,'Провайдер','Компания, которая подключает абонентов к интернету.'],
 [0,'RouterBOARD','Семейство аппаратных плат MikroTik.'],
@@ -155,7 +155,9 @@ const lex=[
 
 [0,'MikroTik','Компания, которая выпускает сетевое оборудование и операционную систему RouterOS.'],
 [1,'Маршрутизатор','Передаёт пакеты между сетями. Для выбора пути использует таблицу маршрутизации.'],
-[2,'RouterOS','Операционная система MikroTik. В ней работают маршрутизация, фильтры и сетевые службы.'],
+[2,'RouterBOOT','Загрузчик, который подготавливает плату и запускает RouterOS.'],
+[3,'WebFig','Веб-интерфейс для управления RouterOS из браузера.'],
+[3,'Терминал','Интерфейс для работы с текстовыми командами RouterOS.'],
 [3,'WinBox','Программа для управления RouterOS через графический интерфейс.'],
 [4,'CHR','Cloud Hosted Router. Вариант RouterOS для запуска в виртуальной машине.'],
 [7,'Топология сети','Схема связей между устройствами. Помогает понять, какие узлы окажутся без связи при обрыве кабеля.'],
@@ -190,7 +192,7 @@ function openCourse(){
  lesson(current,target<0?5:target)
 }
 function progressCards(){
- if(done(1))return ids().reverse().map(card).join('')+'<section class="panel"><div class="label">ДАЛЬШЕ · 002</div><h2>Железо и программа</h2><p>Урок в разработке</p><button onclick="blockView(0)">План блока</button></section>'
+ if(ids().some(n=>n>0))return ids().reverse().map(card).join('')
  const names=['Хранитель истории','Без единой ошибки','Мне показалось? 👽']
  const tasks=['Собери хронологию и объясни свой выбор.','Пройди четыре проверки с первой попытки.','Отыщи гостя в мастерской Киры.']
  return names.map((x,i)=>{
@@ -199,18 +201,22 @@ function progressCards(){
  return '<section class="panel trophy"><div class="label">'+state+'</div><h2><span class="'+(done(0)?'passed-number':'')+'">000</span>　'+lessons[0][0]+'</h2>'+awardRow(0,[x])+'<p>'+(got?['Ты восстановил историю MikroTik.','Все четыре ответа верны.','Гость в мастерской обнаружен.'][i]:tasks[i])+'</p><div class="row">'+(got?'<button class="cta" onclick="sharePost(0)">Пост для соцсетей</button><button onclick="lesson(0,5)">Результат</button>':'<button class="cta" onclick="'+(i===1&&done(0)?'selectLesson(0);retry()':'lesson(0,'+[4,4,0][i]+')')+'">'+['К заданию','К проверке','В мастерскую'][i]+'</button><button onclick="lesson(0,5)">'+(done(0)?'Результат':'Этапы урока')+'</button>')+'</div></section>'
  }).join('')
 }
-function home(){selectLesson(done(0)||states[1].seen.length&&!done(1)?1:0);let a=lessons[current],b=blocks[current>>3][0],count=ids().length
-return `<div class="topgrid"><section class="feature"><div class="intro"><div class="label">Урок <span class="${done(current)?'passed-number':''}">${pad(current)}</span> · ${current?'Цветочная ферма':b[1]}</div><h1>${a[0]}</h1><p>${a[1]}</p><button class="cta" onclick="openCourse()">${z.score&&z.solved?'Повторить урок':z.seen.length?'Продолжить урок':'Открыть урок'}</button></div><div class="art" style="background-image:url(${lessonArt('workshop',current)})"></div></section>
-<section class="panel side"><h2>Твой маршрут</h2><div class="nums"><div><strong>${count}</strong> / ${lessons.length} уроков</div><div>Награды · <strong>${ids().reduce((s,n)=>s+prizes(n).length,0)}</strong></div></div><progress max="${lessons.length}" value="${count}"></progress><h3>Быстрый переход</h3>${link(0)}${link(1)}<button class="item" onclick="lesson(current,3)">Тренажёр WinBox</button><button class="item" onclick="blockView(0)">План первого блока →</button></section></div>
+function home(){
+ const started=states.findLastIndex((s,i)=>s.seen.length&&!done(i))
+ const next=states.findIndex(s=>!s.score)
+ selectLesson(started>=0?started:next>=0?next:states.length-1)
+ let a=lessons[current],b=blocks[current>>3][0],count=ids().length
+return `<div class="topgrid"><section class="feature"><div class="intro"><div class="label">Урок <span class="${done(current)?'passed-number':''}">${pad(current)}</span> · ${current>1?extraLessons[current].place:current?'Цветочная ферма':b[1]}</div><h1>${a[0]}</h1><p>${a[1]}</p><button class="cta" onclick="openCourse()">${z.score&&z.solved?'Повторить урок':z.seen.length?'Продолжить урок':'Открыть урок'}</button></div><div class="art" style="background-image:url(${lessonArt('workshop',current)})"></div></section>
+<section class="panel side"><h2>Твой маршрут</h2><div class="nums"><div><strong>${count}</strong> / ${lessons.length} уроков</div><div>Награды · <strong>${ids().reduce((s,n)=>s+prizes(n).length,0)}</strong></div></div><progress max="${lessons.length}" value="${count}"></progress><h3>Быстрый переход</h3>${Object.keys(modules).map(Number).map(link).join("")}<button class="item" onclick="lesson(current,3)">Тренажёр WinBox</button><button class="item" onclick="blockView(0)">План первого блока →</button></section></div>
 <div class="between"><h2>Мои достижения</h2><button onclick="go(4)">Все награды ›</button></div><div class="cards achievements">${progressCards()}</div>${lowerRows()}`}
 const topics='MikroTik LAN Ethernet Ethernet IPv4 Wireshark TCPIP RouterOS DHCP IP WinBox Firewall Firewall ConnectionTracking NAT NAT RouterOS PacketFlow VLAN RSTP MultiWAN QoS WiFi WiFi CAPsMAN CAPsMAN VPN OSPF BGP IPv6 MikroTik RouterOS MikroTik ИнформационнаяБезопасность RouterOS СегментацияСети АнализЖурналов ИнформационнаяБезопасность'.split(' ')
-function tag(n){let t=lessons[n][0];return ({1:'СетевыеУстройства',7:'MikroTik',8:'LAN',89:'Firewall',90:'Firewall',91:'Firewall',115:'DNAT'})[n]||t.match(/CAPsMAN|FastTrack|IPsec|WireGuard|BGP|DNS|DHCP|NAT|OSPF|IPv6|VLAN|WinBox|RSTP|Wireshark|VRRP|SNMP|TCP|UDP|ARP/i)?.[0]||topics[n>>3]}
+function tag(n){let t=lessons[n][0];return ({2:'RouterBOOT',3:'WinBox',1:'СетевыеУстройства',7:'MikroTik',8:'LAN',89:'Firewall',90:'Firewall',91:'Firewall',115:'DNAT'})[n]||t.match(/CAPsMAN|FastTrack|IPsec|WireGuard|BGP|DNS|DHCP|NAT|OSPF|IPv6|VLAN|WinBox|RSTP|Wireshark|VRRP|SNMP|TCP|UDP|ARP/i)?.[0]||topics[n>>3]}
 let gallery=null
 function sharePost(n){
  const sceneArt=new Image()
  sceneArt.src=lessonArt('workshop',n)
  gallery={n,index:0,slides:[
-  {title:'Победа',image:arts[n],suffix:'победа'},
+  {title:'Победа',image:victory(n),suffix:'победа'},
   {title:'Сцена урока',image:sceneArt,suffix:'сцена',offset:n===1?32:0}
  ]}
  caption.value=post(n)
@@ -303,7 +309,7 @@ function go(p){
  $('voice')?.pause();refreshCount();document.title=labels[p]+" · Путь сетевого инженера";renderMenu(p);let a=lessons[current],b=blocks[current>>3][0]
 if(p===0)view.innerHTML=home()
 if(p===1){view.innerHTML='<h1>План курса</h1>'+stats()+'<label><input id=passed type=checkbox onchange="mapBlocks()"> Только пройденные</label> <button class="iblink" onclick="search.value=\'взгляд специалиста по ИБ\';mapBlocks()">Взгляд специалиста по ИБ</button><small>Награда блока открывается после прохождения всех его уроков. </small><input type=search id=search placeholder="Номер, тема, CAPsMAN…" aria-label="Поиск"><div id=list></div>';search.oninput=mapBlocks;mapBlocks()}
-if(p===2)view.innerHTML='<h1>Лаборатория</h1><section class="panel"><div class=label>000 · Мастерская Киры</div><h2>До открытия выставки пять минут</h2><p>Найди версию RouterOS и собери экспозицию из трёх табличек.</p><div class=row><button onclick="lesson(0,3)">Открыть WinBox</button><button class=cta onclick="lesson(0,4)">Собрать выставку</button></div></section><section class="panel" style="margin-top:16px"><div class=label>001 · Цветочная ферма</div><h2>Сеть теплицы</h2><p>Найди порт точки доступа, распредели роли и проверь, что переживёт обрыв линии.</p><div class=row><button onclick="lesson(1,3)">Открыть WinBox</button><button class=cta onclick="lesson(1,4)">Собрать сеть</button></div></section>'
+if(p===2)view.innerHTML='<h1>Лаборатория</h1><section class="panel"><div class=label>000 · Мастерская Киры</div><h2>До открытия выставки пять минут</h2><p>Найди версию RouterOS и собери экспозицию из трёх табличек.</p><div class=row><button onclick="lesson(0,3)">Открыть WinBox</button><button class=cta onclick="lesson(0,4)">Собрать выставку</button></div></section><section class="panel" style="margin-top:16px"><div class=label>001 · Цветочная ферма</div><h2>Сеть теплицы</h2><p>Найди порт точки доступа, распредели роли и проверь, что переживёт обрыв линии.</p><div class=row><button onclick="lesson(1,3)">Открыть WinBox</button><button class=cta onclick="lesson(1,4)">Собрать сеть</button></div></section>'+[2,3].map(n=>`<section class="panel" style="margin-top:16px"><div class="label">${pad(n)} · ${extraLessons[n].place}</div><h2>${lessons[n][0]}</h2><p>${lessons[n][2]}</p><div class="row"><button onclick="lesson(${n},3)">Открыть WinBox</button><button class="cta" onclick="lesson(${n},4)">Практика</button></div></section>`).join('')
 
 if(p===3)view.innerHTML='<h1>Словарь</h1><p>Термин ведёт в урок или к его описанию в плане.</p>'+lex.map(([n,k,v])=>'<details class=glossary><summary>'+k+(done(n)?' ✓':'')+'</summary><div class="inside">'+v+'</div>'+link(n)+'</details>').join('')
 if(p===4)view.innerHTML='<h1>Награды</h1>'+stats()+'<h2>Получено за прохождение</h2>'+ (ids().length?'<div class=cards>'+ids().map(card).join('')+'</div>':'Пройди первый урок.')+'<h2 style="margin-top:24px">Коллекция · '+blocks.length+' наград за блоки</h2><p>Для каждой нужно пройти все уроки соответствующего блока.</p><div class=grid>'+blocks.map(([b,...ls],i)=>'<button class=item onclick="go(1);search.value=blocks['+i+'][0][3];mapBlocks()">'+(complete(i)?'🏆':'🔒')+' '+b[3]+' · '+ls.filter((x,j)=>done(i*8+j)).length+'/'+ls.length+'</button>').join('')+'</div>'

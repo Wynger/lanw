@@ -63,43 +63,45 @@
   .topgrid button:active,.topgrid~.cards button:active {transform:scale(.98);transition-duration:.08s}
 }
 
-/* Four stationary pools of light. Independent envelopes, no sweeping gradient. */
+/* Each light crosses the screen on its own orbit and pulse cycle. */
 @media screen and (prefers-reduced-motion:no-preference) and (forced-colors:none) {
   body { isolation:isolate }
   body::before, body::after, body > main::before, body > main::after {
     content:"";
     position:fixed;
+    inset:0;
     z-index:-1;
-    width:77%;
-    height:86%;
     pointer-events:none;
-    background:radial-gradient(ellipse 100% 100% at var(--source),
-      var(--light) 0%, var(--halo) 41%, transparent 100%);
-    animation:neon-bloom var(--cycle) ease-in-out var(--phase) infinite;
+    background:radial-gradient(ellipse 50% 50%,var(--light),var(--halo) 42%,transparent);
+    animation:neon-bloom var(--cycle) ease-in-out var(--phase) infinite,
+              neon-orbit var(--period) ease-in-out var(--offset) infinite var(--way);
   }
   body::before {
-    left:0;top:0;
-    --source:0% 12%; --light:#469dff; --halo:#7476ff80;
-    --cycle:13.6s; --phase:-2.3s;
+    --light:#305bff; --halo:#4267ff88;
+    --cycle:13.6s; --phase:-2.3s; --period:37s; --offset:-1s; --way:normal;
   }
   body::after {
-    right:0;bottom:0;
-    --source:100% 95%; --light:#8552fa; --halo:#bf62ff85;
-    --cycle:16s; --phase:-11.6s;
+    --light:#8552fa; --halo:#bf62ff85;
+    --cycle:16s; --phase:-11.6s; --period:43s; --offset:-22s; --way:reverse;
   }
   body > main::before {
-    top:0;right:0;
-    --source:96% 18%; --light:#ff62c9; --halo:#d859ff70;
-    --cycle:12s; --phase:-8.5s;
+    --light:#ed60cd; --halo:#d859ff70;
+    --cycle:12s; --phase:-8.5s; --period:49s; --offset:-13s; --way:normal;
   }
   body > main::after {
-    bottom:0;left:0;
-    --source:14% 100%; --light:#29ddea; --halo:#5488ff75;
-    --cycle:15.2s; --phase:-6.2s;
+    --light:#263eff; --halo:#535aff80;
+    --cycle:15.2s; --phase:-6.2s; --period:33s; --offset:-8s; --way:reverse;
+  }
+  @keyframes neon-orbit {
+    0%,100% {transform:translate3d(-41%,-27%,0)}
+    23% {transform:translate3d(35%,-36%,0)}
+    40% {transform:translate3d(12%,6%,0)}
+    58% {transform:translate3d(42%,33%,0)}
+    81% {transform:translate3d(-36%,29%,0)}
   }
   @keyframes neon-bloom {
     0%,100% {opacity:.05}
-    21% {opacity:.48}
+    21% {opacity:.46}
     48% {opacity:.08}
     65% {opacity:.34}
     92% {opacity:.05}
