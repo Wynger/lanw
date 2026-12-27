@@ -1,0 +1,26 @@
+.story000{max-width:1000px;margin:auto;font-size:clamp(17px,1.35vw,20px);color:#242344}
+.story000 p{margin:10px 0 16px;line-height:1.55;text-wrap:pretty}
+.story000 h2{margin:10px 0 16px;font-size:clamp(24px,2.4vw,36px);letter-spacing:-.03em}
+.story000 h3{margin:0 0 8px;line-height:1.22;font-size:1.26em}
+.story000 .label{font-size:13px;letter-spacing:.07em}
+.speech{position:relative;background:#eef0ff;border-radius:20px 20px 20px 3px;padding:14px 22px;max-width:78%;margin:16px 0;line-height:1.45}
+.speech b{display:block;color:#4039ac;font-size:.81em;margin-bottom:3px}
+.speech.kira{margin-left:auto;background:linear-gradient(115deg,#353ac0,#752ac1);color:white;border-radius:20px 20px 3px 20px}
+.speech.kira b{color:#c1fcff}
+.route000,.test000,.secure000{padding:clamp(14px,2vw,26px);border-radius:18px;margin:26px 0;background:#f4f6ff}
+.route000 p:last-child,.secure000 p:last-child,.timeline000 p{margin-bottom:0}
+:is(#trace000,#exp000) .flow{max-width:660px;margin:18px auto;color:#fff;background:#1a1b50;padding:18px 12px;border-radius:14px;font-size:clamp(13px,1.3vw,18px);width:100%}
+.timeline000{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.timeline000 article{border-top:4px solid #6950ec;background:#f8f7ff;padding:18px;border-radius:8px 8px 15px 15px}
+.timeline000 h3,.secure000 h3{margin-top:8px}
+.timeline000 p{font-size:.94em}
+.try000{display:flex;flex-wrap:wrap;gap:8px}
+.try000 button{font-size:.89em;min-height:44px}
+.try000 button[aria-pressed=true]{background:#4736bd;color:white}
+#answer000{margin-top:16px;line-height:1.5}
+.secure000{background:#e8faf6;color:#123e40;border-left:5px solid #168776}
+.secure000 .label{color:#126865}
+@media(max-width:760px){.timeline000{grid-template-columns:1fr}.speech{max-width:94%}.try000 button{width:100%}}
+#exp000 .flow:not(.live) b:nth-child(3){background:#82283a;border-color:#ffc1be}
+#exp000 .flow:not(.live) i{background:repeating-linear-gradient(90deg,#ff9cba 0 6px,transparent 6px 11px)}
+#trace000 .flow b,#exp000 .flow b{padding:9px 5px}

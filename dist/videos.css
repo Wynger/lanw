@@ -1,0 +1,25 @@
+.videoBlock{max-width:1000px;margin:36px auto 0;border-top:1px solid #dedcf3;padding-top:26px}
+.videoBlock h2{margin:8px 0}
+.videoBlock p{margin:6px 0 16px}
+.videoPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.videoPair article{border:1px solid #e0dff2;border-radius:16px;overflow:hidden;display:flex;flex-direction:column;background:#fff;min-width:0;padding:0}
+.videoScreen{width:100%;aspect-ratio:16/9;background:#15133a;position:relative}
+.videoScreen iframe,.videoScreen .videoPlay{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:0;display:block}
+.videoScreen .videoPlay{background:radial-gradient(circle at 90% 90%,#4871ff,transparent 58%),linear-gradient(130deg,#141034,#51189a);color:white;display:grid;place-content:center;justify-items:center;gap:14px;font-size:clamp(17px,2vw,24px)}
+.videoPair article+article .videoPlay{background:radial-gradient(circle at 10% 100%,#ac38d6,transparent 55%),linear-gradient(125deg,#30237b,#201343)}
+.videoPlay:before{content:'';position:absolute;inset:0;background:radial-gradient(#fff3 1px,transparent 1px) 0 0/13px 13px;mask-image:linear-gradient(50deg,#000,transparent 55%,#000)}
+.videoPlay:hover svg{transform:scale(1.09)}
+.videoPlay:focus-visible{outline:3px solid #98fafe;outline-offset:-5px}
+.videoPlay small{position:absolute;bottom:10px;right:12px;padding:3px 7px;background:#100e26e6;border-radius:6px;color:white;font-size:14px}
+.vidInfo,.vidLinks{padding:16px 18px 0}
+.vidInfo b,.vidAsk b{display:block;color:#5440ab;font-size:14px;margin-bottom:6px}
+.vidInfo h3{margin:0;font-size:19px;line-height:1.28}
+.vidLinks{margin-top:auto;display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:0 18px 18px;font-size:14px}
+.vidLinks button{background:#eeedff;color:#402492;font-size:14px;text-align:left}
+.videoBlock .vidAsk{margin:18px 0 0;background:#f1f0ff;border-radius:16px 16px 16px 3px;padding:16px 20px;font-size:17px}
+@media(max-width:760px){.videoPair{grid-template-columns:1fr}.videoPlay svg{width:50px;height:36px}}
+.ytDirect{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:10px 14px;background:#f1f1ff;font-size:15px}
+.ytDirect strong{color:#2c2459;margin-right:auto}
+.core .ytDirect a{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:6px 12px;border-radius:10px;color:#41369c;background:#fff;border:1px solid #dcd9fa;text-decoration:none;font-weight:700}
+.core .ytDirect a:hover,.core .ytDirect a:focus-visible{background:#4835b6;color:white}
+@media(max-width:480px),(min-width:761px) and (max-width:980px){.ytDirect strong{width:100%}.ytDirect a{flex:1}}
