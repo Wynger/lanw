@@ -140,6 +140,22 @@ audio{width:100%}.core footer{border-top:1px solid #e6e5f4;padding-top:16px;marg
 .trophy .row button{font-size:14px;min-width:105px}
 .art{background-position:center 42%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 17%)}
 @media(max-width:850px){.explain{grid-template-columns:1fr;gap:0}.art{-webkit-mask-image:none}}
+
+.glossary-grid{display:grid;grid-template-columns:repeat(var(--cols,8),minmax(0,1fr));gap:12px;align-items:start}
+.glossary-grid .glossary{margin:0;overflow-wrap:anywhere;border-radius:14px}
+.glossary-grid summary{display:flex;align-items:center;gap:8px;list-style:none;padding:12px;min-height:64px;font-size:15px;line-height:1.3}
+.glossary-grid summary::-webkit-details-marker{display:none}
+.glossary-grid summary::before{content:"";flex:none;width:7px;height:7px;border:solid #6443ba;border-width:2px 2px 0 0;transform:rotate(45deg)}
+.glossary-grid [open] summary::before{transform:rotate(135deg)}
+.glossary-grid [open] summary,.glossary-grid summary:hover{background:#f2efff;color:#492f99}
+.glossary-grid summary:focus-visible,.glossary-grid .item:focus-visible{outline:2px solid #6336bf;outline-offset:-3px}
+.glossary-grid .inside{padding:12px}
+.glossary-grid .item{padding:10px 12px;gap:7px;flex-wrap:wrap;font-size:14px;line-height:1.35}
+@media(max-width:1359px){.glossary-grid{--cols:6}}
+@media(max-width:1080px){.glossary-grid{--cols:4}}
+@media(max-width:740px){.glossary-grid{--cols:3}}
+@media(max-width:560px){.glossary-grid{--cols:2;gap:8px}.glossary-grid summary{padding:10px;font-size:14px}}
+@media(max-width:359px){.glossary-grid{--cols:1}}
 </style><link rel="stylesheet" href="videos.css?v=9"><link rel="stylesheet" href="lesson000.css"><link rel="stylesheet" href="router.css"><link rel="stylesheet" href="lesson001.css?v=10"><link rel="stylesheet" href="home-motion.css?v=2">
 <header id="cabinet"><div><a id="brand" href="#cabinet" aria-label="Путь сетевого инженера - Кабинет" onclick="go(0);return false" style="text-decoration:none"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 124 72" aria-hidden="true">
 <defs><linearGradient id="glass" x1="10%" y1="0%" x2="78%" y2="100%"><stop stop-color="#519eff"/><stop offset=".35" stop-color="#2659ee"/><stop offset=".7" stop-color="#6635e8"/><stop offset="1" stop-color="#a62fce"/></linearGradient></defs>
@@ -161,4 +177,4 @@ audio{width:100%}.core footer{border-top:1px solid #e6e5f4;padding-top:16px;marg
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
  </button>
 </div>
-<div id=artNote role=status></div><a id=saveArt download="Путь-сетевого-инженера-000.png">Скачать PNG · 1000 × 1000</a></section><textarea rows=10 id=caption aria-label="Текст поста"></textarea><div class=row><button class=cta onclick="copyPost()">Скопировать текст</button><button onclick="social.close()">Назад</button></div><small id=msg></small></dialog><script src="router.js?v=11"></script><script src="lesson000.js"></script><script src="videos.js?v=9"></script><script src="poster.js?v=9"></script><script src="lesson001.js?v=9"></script><script src="lessons23.js?v=3"></script><script src="course.js?v=22"></script><script src="visits.js?v=2"></script></html>
+<div id=artNote role=status></div><a id=saveArt download="Путь-сетевого-инженера-000.png">Скачать PNG · 1000 × 1000</a></section><textarea rows=10 id=caption aria-label="Текст поста"></textarea><div class=row><button class=cta onclick="copyPost()">Скопировать текст</button><button onclick="social.close()">Назад</button></div><small id=msg></small></dialog><script src="router.js?v=11"></script><script src="lesson000.js"></script><script src="videos.js?v=9"></script><script src="poster.js?v=9"></script><script src="lesson001.js?v=9"></script><script src="lessons23.js?v=3"></script><script src="course.js?v=23"></script><script src="visits.js?v=2"></script></html>
