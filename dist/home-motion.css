@@ -62,3 +62,46 @@
   }
   .topgrid button:active,.topgrid~.cards button:active {transform:scale(.98);transition-duration:.08s}
 }
+
+/* Four stationary pools of light. Independent envelopes, no sweeping gradient. */
+@media screen and (prefers-reduced-motion:no-preference) and (forced-colors:none) {
+  body { isolation:isolate }
+  body::before, body::after, body > main::before, body > main::after {
+    content:"";
+    position:fixed;
+    z-index:-1;
+    width:77%;
+    height:86%;
+    pointer-events:none;
+    background:radial-gradient(ellipse 100% 100% at var(--source),
+      var(--light) 0%, var(--halo) 41%, transparent 100%);
+    animation:neon-bloom var(--cycle) ease-in-out var(--phase) infinite;
+  }
+  body::before {
+    left:0;top:0;
+    --source:0% 12%; --light:#469dff; --halo:#7476ff80;
+    --cycle:13.6s; --phase:-2.3s;
+  }
+  body::after {
+    right:0;bottom:0;
+    --source:100% 95%; --light:#8552fa; --halo:#bf62ff85;
+    --cycle:16s; --phase:-11.6s;
+  }
+  body > main::before {
+    top:0;right:0;
+    --source:96% 18%; --light:#ff62c9; --halo:#d859ff70;
+    --cycle:12s; --phase:-8.5s;
+  }
+  body > main::after {
+    bottom:0;left:0;
+    --source:14% 100%; --light:#29ddea; --halo:#5488ff75;
+    --cycle:15.2s; --phase:-6.2s;
+  }
+  @keyframes neon-bloom {
+    0%,100% {opacity:.05}
+    21% {opacity:.48}
+    48% {opacity:.08}
+    65% {opacity:.34}
+    92% {opacity:.05}
+  }
+}
