@@ -24,4 +24,6 @@ firebase deploy --only hosting --project PROJECT_ID
 
 ## Автоматические обновления
 
-Для публикации из GitHub используй отдельный закрытый репозиторий с веткой main. В Settings → Secrets and variables → Actions создай переменную FIREBASE_PROJECT_ID и секрет FIREBASE_SERVICE_ACCOUNT с JSON сервисного аккаунта для деплоя Hosting. Доступ предоставляй только к тестовому проекту. Не добавляй JSON в репозиторий. После настройки запусти Firebase Hosting через Actions. Следующие изменения в main будут публиковаться автоматически. Синхронизация с Sites не настроена.
+В Google Cloud Shell для проекта lan-wynger проверь connect.sh и запусти bash connect.sh. Скрипт создаёт выделенный сервисный аккаунт и доверие к GitHub Actions через Workload Identity Federation. Он выдаёт роли Firebase Hosting Admin и API Keys Viewer. Файлы ключей не нужны.
+
+После распространения прав запусти [Firebase Hosting](https://github.com/Wynger/lanw/actions/workflows/hosting.yml) через Run workflow в ветке main. Изменения файлов сайта в main запускают проверку и публикацию автоматически. Публикация идёт на https://lan-wynger.web.app. DNS и Sites остаются отдельно.
