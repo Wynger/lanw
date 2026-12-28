@@ -66,7 +66,18 @@ header>div{min-height:54px}.intro{padding:16px 0 16px 22px}.intro h1{font-size:3
 .between{margin:5px 0}.between h2,.side h2{font-size:18px}.between button{padding:3px}
 .cards .panel{padding:10px 16px}.cards h2,.tile b{font-size:16px}.tile span{font-size:14px}.cards .coin{display:inline-block;align-self:flex-start;padding:1px 6px;font-size:13px}.cards .row{padding-top:6px}.cards .row button{padding:7px}
 }
-@media(max-width:600px){#brand .word{font-size:13px}#brand .word span{font-size:10px}#brand svg{width:49px}#brand .word{display:block}.mock{display:none}#who{padding:6px;font-size:12px}}
+@media(max-width:600px){
+  header>div{align-items:center;gap:8px}
+  #brand{order:1;flex:0 0 100%;width:100%;max-width:100%;justify-content:flex-start;gap:9px;padding:0}
+  #brand .word{font-size:19px;line-height:1.04}
+  #brand .word span{font-size:11px;letter-spacing:3px}
+  #brand svg{width:72px;height:53px;flex:0 0 72px}
+  #courseCount{order:2;flex:1 1 auto;min-width:0;text-align:left;font-size:12px}
+  #courseCount b{font-size:13px}
+  #courseCount progress{max-width:none;width:100%;margin:3px 0 0}
+  #who{order:3;flex:0 0 auto;white-space:nowrap;padding:6px 0;font-size:12px}
+  .mock{display:none}
+}
 #courseCount{font-size:14px;color:#e5e5ff;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.55}
 #courseCount b{font:700 15px system-ui;color:white}
 #courseCount progress{display:block;height:4px;margin-top:3px}
