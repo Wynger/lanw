@@ -214,13 +214,17 @@ function progressCards(){
  return '<section class="panel trophy"><div class="label">'+state+'</div><h2><span class="'+(done(0)?'passed-number':'')+'">000</span>　'+lessons[0][0]+'</h2>'+awardRow(0,[x])+'<p>'+(got?['Ты восстановил историю MikroTik.','Все четыре ответа верны.','Гость в мастерской обнаружен.'][i]:tasks[i])+'</p><div class="row">'+(got?'<button class="cta" onclick="sharePost(0)">Пост для соцсетей</button><button onclick="lesson(0,5)">Результат</button>':'<button class="cta" onclick="'+(i===1&&done(0)?'selectLesson(0);retry()':'lesson(0,'+[4,4,0][i]+')')+'">'+['К заданию','К проверке','В мастерскую'][i]+'</button><button onclick="lesson(0,5)">'+(done(0)?'Результат':'Этапы урока')+'</button>')+'</div></section>'
  }).join('')
 }
+function quickLessons(active, published=Object.keys(modules).map(Number)){
+ const start=Math.max(0,Math.min(published.indexOf(active)-3,published.length-8))
+ return published.slice(start,start+8)
+}
 function home(){
  const started=states.findLastIndex((s,i)=>s.seen.length&&!done(i))
  const next=states.findIndex(s=>!s.score)
  selectLesson(started>=0?started:next>=0?next:states.length-1)
  let a=lessons[current],b=blocks[current>>3][0],count=ids().length
 return `<div class="topgrid"><section class="feature"><div class="intro"><div class="label">Урок <span class="${done(current)?'passed-number':''}">${pad(current)}</span> · ${current>1?extraLessons[current].place:current?'Цветочная ферма':b[1]}</div><h1>${a[0]}</h1><p>${a[1]}</p><button class="cta" onclick="openCourse()">${z.score&&z.solved?'Повторить урок':z.seen.length?'Продолжить урок':'Открыть урок'}</button></div><div class="art" style="background-image:url(${lessonArt('workshop',current)})"></div></section>
-<section class="panel side"><h2>Твой маршрут</h2><div class="nums"><div><strong>${count}</strong> / ${lessons.length} уроков</div><div>Награды · <strong>${ids().reduce((s,n)=>s+prizes(n).length,0)}</strong></div></div><progress max="${lessons.length}" value="${count}"></progress><h3>Быстрый переход</h3>${Object.keys(modules).map(Number).map(link).join("")}<button class="item" onclick="lesson(current,3)">Тренажёр WinBox</button><button class="item" onclick="blockView(0)">План первого блока →</button></section></div>
+<section class="panel side"><h2>Твой маршрут</h2><div class="nums"><div><strong>${count}</strong> / ${lessons.length} уроков</div><div>Награды · <strong>${ids().reduce((s,n)=>s+prizes(n).length,0)}</strong></div></div><progress max="${lessons.length}" value="${count}"></progress><h3>Быстрый переход</h3>${quickLessons(current).map(link).join("")}<button class="item" onclick="lesson(current,3)">Тренажёр WinBox</button><button class="item" onclick="blockView(0)">План первого блока →</button></section></div>
 <div class="between"><h2>Мои достижения</h2><button onclick="go(4)">Все награды ›</button></div><div class="cards achievements">${progressCards()}</div>${lowerRows()}`}
 const topics='MikroTik LAN Ethernet Ethernet IPv4 Wireshark TCPIP RouterOS DHCP IP WinBox Firewall Firewall ConnectionTracking NAT NAT RouterOS PacketFlow VLAN RSTP MultiWAN QoS WiFi WiFi CAPsMAN CAPsMAN VPN OSPF BGP IPv6 MikroTik RouterOS MikroTik ИнформационнаяБезопасность RouterOS СегментацияСети АнализЖурналов ИнформационнаяБезопасность'.split(' ')
 function tag(n){let t=lessons[n][0];return ({4:'MikroTikCHR',5:'RouterBOARD',6:'ТопологияСети',2:'RouterBOOT',3:'WinBox',1:'СетевыеУстройства',7:'MikroTik',8:'LAN',89:'Firewall',90:'Firewall',91:'Firewall',115:'DNAT'})[n]||t.match(/CAPsMAN|FastTrack|IPsec|WireGuard|BGP|DNS|DHCP|NAT|OSPF|IPv6|VLAN|WinBox|RSTP|Wireshark|VRRP|SNMP|TCP|UDP|ARP/i)?.[0]||topics[n>>3]}

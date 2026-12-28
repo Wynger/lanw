@@ -42,6 +42,12 @@ test('Seven lessons, legacy progress, trainers, retries and sharing',()=>{
  runInNewContext(`
  loadProgress({...fresh(),score:95,garden:{...fresh(),score:100}})
  home();assert.equal(current,2)
+ const courseIds=Array.from({length:297},(_,i)=>i)
+ assert.deepEqual(quickLessons(2),courseIds.slice(0,7))
+ for(const [active,first] of [[0,0],[2,0],[100,97],[295,289],[296,289]]){
+  assert.deepEqual(quickLessons(active,courseIds),courseIds.slice(first,first+8))
+ }
+ assert.deepEqual(quickLessons(12,[0,1,4,5,7,9,12,16,19,21,24]),[5,7,9,12,16,19,21,24])
  lesson=(n,s)=>{selectLesson(n);step=s}
  for(const n of [2,3,4,5,6]){
  selectLesson(n)
