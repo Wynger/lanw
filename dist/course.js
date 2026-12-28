@@ -97,7 +97,7 @@ function nextLessonLink(n){
  if(!lessons[next])return '<div class="next-lesson"><span class="next-lesson-note">Курс пройден!</span></div>'
  const title=pad(next)+' · '+lessons[next][0]
  return '<div class="next-lesson">'+(modules[next]?
-  '<button class="next-lesson-button" onclick="lesson('+next+')"><span><small>Следующий урок</small><strong>'+title+'</strong></span><span class="next-lesson-arrow" aria-hidden="true">→</span></button>':
+  '<button class="next-lesson-button" onclick="lesson('+next+')"><span><small>Следующий урок</small><strong>'+title+'</strong></span><span class="next-lesson-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M8.5 5.5L15.5 12 8.5 18.5"/></svg></span></button>':
   '<div class="next-lesson-note"><small>Следующий урок · в разработке</small><strong>'+title+'</strong></div>')+'</div>'
 }
 function retry(){z.order=[];z.wrong=[];z.solved=false;lesson(current,4)}
