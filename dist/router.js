@@ -63,9 +63,9 @@ function mount(){
  const b=items.querySelector('[data-nav="'+n+'"]')
  pop.style.top=Math.max(0,Math.min(b.getBoundingClientRect().top-host.querySelector('.rlbody').getBoundingClientRect().top,host.querySelector('.rlbody').clientHeight-pop.offsetHeight-3))+'px'
  pop.scrollTop=0
- if((!current||[2,4,5].includes(current))&&n==='System'){z.inspect=Math.max(1,z.inspect);keep()}
+ if((!current||[2,4,5,7].includes(current))&&n==='System'||current===9&&n==='IP'){z.inspect=Math.max(1,z.inspect);keep()}
  }
- function open(p){hide();page=p;host.classList.add('showpage');if(current===6&&p==='Bridge'){z.inspect=Math.max(1,z.inspect);keep()}if(bench456[current]?p===bench456[current].path:(!current&&p==='System / Resources')||(current===2?p==='System / RouterBOARD':current&&p==='Interfaces')){z.inspect=Math.max(2,z.inspect);keep()}draw()}
+ function open(p){hide();page=p;host.classList.add('showpage');if(current===6&&p==='Bridge'||current===9&&p==='IP / Firewall'){z.inspect=Math.max(1,z.inspect);keep()}if(bench456[current]?p===bench456[current].path:(!current&&p==='System / Resources')||(current===2?p==='System / RouterBOARD':current&&p==='Interfaces')){z.inspect=Math.max(2,z.inspect);keep()}draw()}
  input.oninput=()=>{let q=input.value.trim().toLowerCase();branch='';pop.hidden=true;items.innerHTML=q?menu.flatMap(n=>[n,...(branches[n]?split(branches[n]).map(p=>n+' / '+p):[])]).filter(x=>x.toLowerCase().includes(q)).map(p=>'<button '+(branches[p]?'data-nav':'data-path')+'="'+p+'">'+p+'</button>').join('')||'<small>Нет совпадений</small>':rail()}
  host.onclick=e=>{
  let b=e.target.closest('button')

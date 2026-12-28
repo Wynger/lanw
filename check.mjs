@@ -14,7 +14,7 @@ async function simulate(path,privateMode=false,offline=false){
   return {address,scripts,events:(window.dataLayer||[]).filter(e=>e[0]==='event')}
 }
 test('Standard views, legacy links and browser privacy',async()=>{
- for(const id of ['000','001','002','003','004','005','006']){
+ for(const id of ['000','001','002','003','004','005','006','007','008','009']){
   const p='/urok-'+id
   const visit=await simulate(p+'?post&x=1')
   assert.equal(visit.address,'https://demo.web.app'+p+'?post&x=1')
@@ -28,7 +28,7 @@ test('Standard views, legacy links and browser privacy',async()=>{
 test('Hosting pages',()=>{
  const cfg=JSON.parse(read('firebase.json')).hosting
  assert.equal(cfg.cleanUrls,true)
- for(const name of ['index','urok-000','urok-001','urok-002','urok-003','urok-004','urok-005','urok-006']){
+ for(const name of ['index','urok-000','urok-001','urok-002','urok-003','urok-004','urok-005','urok-006','urok-007','urok-008','urok-009']){
   const html=read('dist/'+name+'.html','utf8')
   assert.equal(html.split('src="visits.js').length,2)
   assert(!html.includes('id="skipStats"'))
@@ -36,15 +36,15 @@ test('Hosting pages',()=>{
  }
  assert(!read('dist/course.js','utf8').includes("?post"))
 })
-test('Seven lessons, legacy progress, trainers, retries and sharing',()=>{
+test('Ten lessons, legacy progress, trainers, retries and sharing',()=>{
  const box={assert,location:{origin:'https://demo.test',pathname:'/',hash:''},Image:class {},window:{addEventListener(){},scrollTo(){}},menu:{},view:{},localStorage:{getItem(){},setItem(k,v){this.save=v}},document:{getElementById(){return {pause(){},addEventListener(){}}}}}
- for(const file of ['router','lesson000','videos','poster','lesson001','lessons23','lessons456','course'])runInNewContext(read('dist/'+file+'.js','utf8'),box,{filename:file})
+ for(const file of ['router','lesson000','videos','poster','lesson001','lessons23','lessons456','lessons789','course'])runInNewContext(read('dist/'+file+'.js','utf8'),box,{filename:file})
  runInNewContext(`
  // Visiting a later lesson must never skip the first lesson without a credit.
  for(const [scores,visited,expected] of [
   [[],[],0], [[],[2,6],0], [[0],[2],1], [[0],[1,6],1],
   [[0,2,3],[6],1], [[0,1],[6],2], [[0,1,2,3,4,5],[6],6],
-  [[0,1,2,3,4,5,6],[],6]
+  [[0,1,2,3,4,5,6],[],7], [[0,1,2,3,4,5,6,7,8],[9],9], [[0,1,2,3,4,5,6,7,8,9],[],9]
  ]){
   loadProgress({...fresh()})
   for(const n of scores){states[n].score=100;demo[n]=100}
@@ -54,32 +54,32 @@ test('Seven lessons, legacy progress, trainers, retries and sharing',()=>{
   const banner=html.split('<section class="panel side">')[0]
   assert.ok(banner.includes(lessons[expected][0]))
   assert.ok(banner.includes(lessonArt('workshop',expected)))
-  assert.equal(banner.includes('Все доступные уроки пройдены'),scores.length===7)
+  assert.equal(banner.includes('Все доступные уроки пройдены'),scores.length===10)
  }
  // Completed score survives a retry, but a new lesson with all steps completed
  // still must visit Result before the dashboard moves on.
  loadProgress({...fresh(),score:95,garden:{...fresh(),seen:[0,1,2,3,4,5,6],theory:true,cases:[0,1,2],inspect:3,solved:true}})
  home();assert.equal(current,1);assert.equal(missing(),-1)
  finish();home();assert.equal(current,2)
- for(let n=0;n<6;n++){
+ for(let n=0;n<9;n++){
   const link=nextLessonLink(n)
   assert.ok(link.includes('class="next-lesson-button"'))
   assert.ok(link.includes('onclick="lesson('+(n+1)+')"'))
   assert.ok(link.includes(lessons[n+1][0]))
   assert.ok(!link.includes('class="cta"'))
  }
- assert.ok(nextLessonLink(6).includes('в разработке'))
- assert.ok(!nextLessonLink(6).includes('onclick'))
+ assert.ok(nextLessonLink(9).includes('в разработке'))
+ assert.ok(!nextLessonLink(9).includes('onclick'))
  loadProgress({...fresh(),score:95,garden:{...fresh(),score:100}})
  home();assert.equal(current,2)
  const courseIds=Array.from({length:297},(_,i)=>i)
- assert.deepEqual(quickLessons(2),courseIds.slice(0,7))
+ assert.deepEqual(quickLessons(2),courseIds.slice(0,8))
  for(const [active,first] of [[0,0],[2,0],[100,97],[295,289],[296,289]]){
   assert.deepEqual(quickLessons(active,courseIds),courseIds.slice(first,first+8))
  }
  assert.deepEqual(quickLessons(12,[0,1,4,5,7,9,12,16,19,21,24]),[5,7,9,12,16,19,21,24])
  lesson=(n,s)=>{selectLesson(n);step=s}
- for(const n of [2,3,4,5,6]){
+ for(const n of [2,3,4,5,6,7,8,9]){
  selectLesson(n)
  assert.equal(missing(),0)
  assert.equal(captions.length,7)
@@ -90,7 +90,7 @@ test('Seven lessons, legacy progress, trainers, retries and sharing',()=>{
  assert.ok(!win().includes('class="correct"'))
  assert.ok(finish().includes('Осталось'))
  z.seen=[0,1,2,3,4,5,6];z.theory=true;z.cases=[0,1,2]
- const el={style:{},classList:{add(){},remove(){}},querySelector(){return el},querySelectorAll(){return []},scrollIntoView(){}}
+ const el={style:{},getBoundingClientRect(){return {top:0}},clientHeight:400,offsetHeight:100,classList:{add(){},remove(){}},querySelector(){return el},querySelectorAll(){return []},scrollIntoView(){}}
  el.parentElement=el
  document.getElementById=()=>el
  RouterLab.resetView()
@@ -99,9 +99,10 @@ test('Seven lessons, legacy progress, trainers, retries and sharing',()=>{
  if(n>=4){
  const task=bench456[n]
  if(n===6){press({nav:'Bridge'});assert.equal(z.inspect,1);assert.ok(el.innerHTML.includes('Hosts'))}
+ if(n===9){press({nav:'IP'});press({path:'IP / Firewall'});assert.ok(el.innerHTML.includes('Connections'))}
  press({path:task.path})
  assert.ok(el.innerHTML.includes('data-inspect="'+task.target+'"'))
- press({inspect:'0'});assert.equal(z.inspect,2)
+ if(n!==7){press({inspect:'0'});assert.equal(z.inspect,2)}
  press({inspect:String(task.target)})
  }else{
  press({path:n===2?'System / RouterBOARD':'Interfaces'})
@@ -125,6 +126,18 @@ test('Seven lessons, legacy progress, trainers, retries and sharing',()=>{
  assert.equal(states[0].score,95)
  assert.equal(states[1].score,100)
  }
- assert.equal(ids().length,7)
+ // Interactive diagrams should change state and return to normal.
+ const output={textContent:''}, wan={dataset:{wan:'on'},querySelector:()=>output}
+ const toggle={closest:()=>wan,setAttribute(){},textContent:''}
+ toggleWan789(toggle);assert.equal(wan.dataset.wan,'off');assert.ok(output.textContent.includes('✗ Облачный архив'))
+ toggleWan789(toggle);assert.equal(wan.dataset.wan,'on');assert.ok(output.textContent.includes('✓ Облачный архив'))
+ const nodes={'[data-client]':{},'[data-server]':{},output:{}}
+ const buttons=[{setAttribute(){}},{setAttribute(){}}]
+ const ex={querySelectorAll:()=>buttons,querySelector:k=>nodes[k]}
+ buttons.forEach(b=>b.closest=()=>ex)
+ clientMode789(buttons[1],1);assert.equal(nodes['[data-client]'].textContent,'Камера · клиент')
+ clientMode789(buttons[0],0);assert.equal(nodes['[data-server]'].textContent,'Камера · сервер')
+ assert.equal(ids().length,10)
+ assert.ok(prizes(7).includes('Первый контакт'))
  `,box)
 })

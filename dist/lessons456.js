@@ -97,7 +97,7 @@ function switchLab(button){
  lab.classList.toggle('blocked',open)
  lab.querySelector('output').textContent=open?'Запрос остановился на CHR. Учебное правило отбросило пакет.':'Ответ получен. Работают путь до склада и путь обратно.'
 }
-const practiceVisual=n=>n===5?modelChart:n===6?rackDiagram():''
+const practiceVisual=n=>n===5?modelChart:n===6?rackDiagram():n>=7?practice789(n):''
 const topics456={
 4:`<h2>Зачем роутеру ноутбук?</h2>
 <p>Офис переезжает. Нужно дать сотрудникам доступ к складу и убедиться, что гости туда не попадут. Единственный роутер обслуживает кассы. Любая ошибка в рабочее время обойдётся дороже, чем час на учебном стенде.</p>
@@ -157,6 +157,7 @@ function benchView(n,page,picked){
  const task=bench456[n],bridge=n===6&&page.startsWith('Bridge')
  const tabs=bridge?'<div class="train-tabs">'+['Bridge','Ports','Hosts'].map(t=>'<button data-path="'+(t==='Bridge'?t:'Bridge / '+t)+'" aria-selected="'+(page.endsWith(t))+'">'+t+'</button>').join('')+'</div>':''
  if(bridge&&page!==task.path)return tabs+(page==='Bridge'?'<p>bridge1 · R · Running</p>':'<p>bridge1 · ether1, ether2, ether5</p>')
+ if(n>=7)return benchView789(n,page,picked);
  if(page==='System / Identity')return '<p>Identity · LAB-'+pad(n)+'</p>'
  if(page!==task.path)return '<p>Для этого задания открой '+task.path.replace(' / ',' → ')+'.</p>'
  const cells=a=>a.map(x=>'<span>'+x+'</span>').join('')
@@ -173,4 +174,16 @@ lessonVideos[5]={question:'Для размышления · Какие треб�
 lessonVideos[6]={question:'Для размышления · Если перенести кабель камеры в соседний порт с теми же настройками, какую схему придётся исправить?',pair:[
  {id:'lnFeG4DOMcE',author:'Фоксфорд',title:'Сетевые технологии. Топология локальных сетей',duration:'11:21',at:0,topic:'Форма сети',note:'Попробуй узнать в примерах нашу теплицу. Что находится в центре физической звезды?'},
  {id:'z8VmkYahV8M',author:'Андрей Созыкин',title:'Топологии сетей · Курс «Компьютерные сети»',duration:'6:23',at:0,topic:'Связи между узлами',note:'Сравни обрыв линии одной камеры и отказ центрального коммутатора. Какие устройства потеряют связь в каждом случае?'}
+]}
+lessonVideos[7]={question:'Для размышления · Как по документации найти оба конца линии и определить, кто отвечает за её обслуживание?',pair:[
+ {id:'p3J3f2QWFGE',author:"apalrd's adventures",title:'Organize your Network with NETBOX, The Network Source of Truth',duration:'Демо 1:09–6:44',at:69,fragment:'Демонстрация NetBox',language:'Английский',topic:'Учёт устройств',note:'Английский язык. Посмотри демонстрацию NetBox: как модель учёта связывает устройства, интерфейсы и подключения.'},
+ {id:'MawB0KgYx1g',author:'Евгений Лютин',title:'Схема сети Small business (Draw.io)',duration:'Видео',at:0,topic:'Схема для коллег',note:'Посмотри, как оформляют схему сети. Какие подписи ты добавил бы для передачи смене?'}
+]}
+lessonVideos[8]={question:'Для размышления · Почему локальный обмен иногда сохраняется даже при отказе внешнего канала?',pair:[
+ {id:'z6ppjg6xAbQ',author:'Merion Academy',title:'Что такое LAN и чем отличается от WAN?',duration:'Видео',at:0,topic:'LAN и WAN',note:'Найди различия между локальной и глобальной сетью.'},
+ {id:'NyZWSvSj8ek',author:'PowerCert Animated Videos',title:'LAN, WAN, SUBNET - EXPLAINED',duration:'4:55',at:0,language:'Английский',topic:'Масштаб сети',note:'Английский язык. Сравни области связи на наглядных схемах.'}
+]}
+lessonVideos[9]={question:'Для размышления · Может ли один компьютер выступать в разных ролях в двух одновременных обменах?',pair:[
+ {id:'E-5ZhjAikwU',author:'Хочу вАйти',title:'Клиент серверная архитектура',duration:'2:33',at:0,topic:'Клиент и сервер',note:'Определи, кто инициирует запрос и кто предоставляет услугу.'},
+ {id:'KHrumm0ynjs',author:'techwithshakul',title:'How Internet Works? Client Server Model',duration:'Видео',at:0,language:'Английский',topic:'Обмен запросом и ответом',note:'Английский язык. Различай запрос, ответ и их направление.'}
 ]}
