@@ -14,7 +14,7 @@ async function simulate(path,privateMode=false,offline=false){
   return {address,scripts,events:(window.dataLayer||[]).filter(e=>e[0]==='event')}
 }
 test('Standard views, legacy links and browser privacy',async()=>{
- for(const id of ['000','001','002','003','004','005','006','007','008','009']){
+ for(const id of ['000','001','002','003','004','005','006','007','008','009','010','011','012','013']){
   const p='/urok-'+id
   const visit=await simulate(p+'?post&x=1')
   assert.equal(visit.address,'https://demo.web.app'+p+'?post&x=1')
@@ -28,7 +28,7 @@ test('Standard views, legacy links and browser privacy',async()=>{
 test('Hosting pages',()=>{
  const cfg=JSON.parse(read('firebase.json')).hosting
  assert.equal(cfg.cleanUrls,true)
- for(const name of ['index','urok-000','urok-001','urok-002','urok-003','urok-004','urok-005','urok-006','urok-007','urok-008','urok-009']){
+ for(const name of ['index','urok-000','urok-001','urok-002','urok-003','urok-004','urok-005','urok-006','urok-007','urok-008','urok-009','urok-010','urok-011','urok-012','urok-013']){
   const html=read('dist/'+name+'.html','utf8')
   assert.equal(html.split('src="visits.js').length,2)
   assert(!html.includes('id="skipStats"'))
@@ -36,15 +36,15 @@ test('Hosting pages',()=>{
  }
  assert(!read('dist/course.js','utf8').includes("?post"))
 })
-test('Ten lessons, legacy progress, trainers, retries and sharing',()=>{
+test('Fourteen lessons, legacy progress, trainers, retries and sharing',()=>{
  const box={assert,location:{origin:'https://demo.test',pathname:'/',hash:''},Image:class {},window:{addEventListener(){},scrollTo(){}},menu:{},view:{},localStorage:{getItem(){},setItem(k,v){this.save=v}},document:{getElementById(){return {pause(){},addEventListener(){}}}}}
- for(const file of ['router','lesson000','videos','poster','lesson001','lessons23','lessons456','lessons789','course'])runInNewContext(read('dist/'+file+'.js','utf8'),box,{filename:file})
+ for(const file of ['router','lesson000','videos','poster','lesson001','lessons23','lessons456','lessons789','lessons1013','course'])runInNewContext(read('dist/'+file+'.js','utf8'),box,{filename:file})
  runInNewContext(`
  // Visiting a later lesson must never skip the first lesson without a credit.
  for(const [scores,visited,expected] of [
   [[],[],0], [[],[2,6],0], [[0],[2],1], [[0],[1,6],1],
   [[0,2,3],[6],1], [[0,1],[6],2], [[0,1,2,3,4,5],[6],6],
-  [[0,1,2,3,4,5,6],[],7], [[0,1,2,3,4,5,6,7,8],[9],9], [[0,1,2,3,4,5,6,7,8,9],[],9]
+  [[0,1,2,3,4,5,6],[],7], [[0,1,2,3,4,5,6,7,8],[9],9], [[0,1,2,3,4,5,6,7,8,9],[],10], [[0,1,2,3,4,5,6,7,8,9,10,11,12,13],[],13]
  ]){
   loadProgress({...fresh()})
   for(const n of scores){states[n].score=100;demo[n]=100}
@@ -54,22 +54,22 @@ test('Ten lessons, legacy progress, trainers, retries and sharing',()=>{
   const banner=html.split('<section class="panel side">')[0]
   assert.ok(banner.includes(lessons[expected][0]))
   assert.ok(banner.includes(lessonArt('workshop',expected)))
-  assert.equal(banner.includes('Все доступные уроки пройдены'),scores.length===10)
+  assert.equal(banner.includes('Все доступные уроки пройдены'),scores.length===14)
  }
  // Completed score survives a retry, but a new lesson with all steps completed
  // still must visit Result before the dashboard moves on.
  loadProgress({...fresh(),score:95,garden:{...fresh(),seen:[0,1,2,3,4,5,6],theory:true,cases:[0,1,2],inspect:3,solved:true}})
  home();assert.equal(current,1);assert.equal(missing(),-1)
  finish();home();assert.equal(current,2)
- for(let n=0;n<9;n++){
+ for(let n=0;n<13;n++){
   const link=nextLessonLink(n)
   assert.ok(link.includes('class="next-lesson-button"'))
   assert.ok(link.includes('onclick="lesson('+(n+1)+')"'))
   assert.ok(link.includes(lessons[n+1][0]))
   assert.ok(!link.includes('class="cta"'))
  }
- assert.ok(nextLessonLink(9).includes('в разработке'))
- assert.ok(!nextLessonLink(9).includes('onclick'))
+ assert.ok(nextLessonLink(13).includes('в разработке'))
+ assert.ok(!nextLessonLink(13).includes('onclick'))
  loadProgress({...fresh(),score:95,garden:{...fresh(),score:100}})
  home();assert.equal(current,2)
  const courseIds=Array.from({length:297},(_,i)=>i)
@@ -79,7 +79,7 @@ test('Ten lessons, legacy progress, trainers, retries and sharing',()=>{
  }
  assert.deepEqual(quickLessons(12,[0,1,4,5,7,9,12,16,19,21,24]),[5,7,9,12,16,19,21,24])
  lesson=(n,s)=>{selectLesson(n);step=s}
- for(const n of [2,3,4,5,6,7,8,9]){
+ for(const n of [2,3,4,5,6,7,8,9,10,11,12,13]){
  selectLesson(n)
  assert.equal(missing(),0)
  assert.equal(captions.length,7)
@@ -137,7 +137,24 @@ test('Ten lessons, legacy progress, trainers, retries and sharing',()=>{
  buttons.forEach(b=>b.closest=()=>ex)
  clientMode789(buttons[1],1);assert.equal(nodes['[data-client]'].textContent,'Камера · клиент')
  clientMode789(buttons[0],0);assert.equal(nodes['[data-server]'].textContent,'Камера · сервер')
- assert.equal(ids().length,10)
+ // New interactive exercises: arithmetic, graph selection, field order, layers.
+ const size={value:'900'},rate={value:'100'},units={value:'1.048576'},calcOutput={}
+ const calculator={querySelectorAll:()=>[size,rate],querySelector:k=>k==='select'?units:calcOutput}
+ recalc1013({closest:()=>calculator})
+ assert.ok(calcOutput.textContent.includes('75,5'))
+ units.value='1';recalc1013({closest:()=>calculator});assert.ok(calcOutput.textContent.includes('72'))
+ rate.value='0';recalc1013({closest:()=>calculator});assert.ok(calcOutput.textContent.includes('положительные'))
+ const graphOut={},graphView={querySelectorAll:()=>buttons,querySelector:()=>graphOut}
+ const graphBtn={setAttribute(){},closest:()=>graphView}
+ profilePick1013(graphBtn,2);assert.ok(graphOut.textContent.includes('пропущенный'))
+ layerPick1013(graphBtn,6);assert.ok(graphOut.textContent.includes('кабель'))
+ const packetPre={dataset:{packet:''}},packetOut={},packetView={querySelector:k=>k==='pre'?packetPre:packetOut,querySelectorAll:()=>[]}
+ const packetBtn={closest:()=>packetView}
+ packetPick1013(packetBtn,0);assert.equal(packetPre.dataset.packet,'')
+ for(const field of [2,1,3,0])packetPick1013(packetBtn,field)
+ assert.equal(packetPre.textContent,['HTTP/1.1 200 OK','Content-Length: 5','','HELLO'].join(String.fromCharCode(10)))
+ packetReset1013(packetBtn);assert.equal(packetPre.dataset.packet,'')
+ assert.equal(ids().length,14)
  assert.ok(prizes(7).includes('Первый контакт'))
  `,box)
 })
