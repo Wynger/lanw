@@ -90,7 +90,15 @@ function finish(){
  if(m>=0)return '<h2>Осталось пройти этап «'+steps[m]+'»</h2><p>Зачёт откроется после всех заданий.</p><button class="cta" onclick="lesson(current,'+m+')">Продолжить</button>'
  let points=100-z.wrong.length*5
  z.score=Math.max(z.score,points);demo[n]=z.score;keep();refreshCount()
- return `<div class="duo"><img class="endpic" src="${artwork(n)}" alt="${current>1?extraLessons[current].win:current?'Олег и Кира показывают изображение с камеры на планшете. На майке Олега тюльпан и надпись «LANдшафтный дизайнер».':'Олег и Кира у витрины с платой'}"><div><div class="label">УРОК ${pad(n)} · <span class="pass-status">ЗАЧЁТ</span></div>${n>1?'<h2>'+extraLessons[n].result+'</h2><p>'+extraLessons[n].post+'</p>':n?'<h2>Олег, теплица на связи!</h2><p>Камеры передают видео охране через коммутатор. Планшет подключён по Wi-Fi, а отчёты уходят в офис через маршрутизатор.</p><p>Ты нашёл линию точки доступа и определил, что останется в работе при обрыве связи с офисом.</p>':'<h2>Олег, выставка открыта!</h2><p>1996 · компания → 1997 · система → 2002 · плата</p><p>Ты объяснил, как компьютер мог передавать пакеты до появления RouterBOARD, и нашёл версию системы на стенде.</p>'}<h3>За попытку ${points}% · Лучший результат ${z.score}%</h3>${awardRow(n)}<p></p><div class="row"><button class="cta" onclick="sharePost(${n})">Пост для соцсетей</button><button onclick="retry()">Повторить задание</button><button onclick="go(1)">План курса</button></div>${modules[n+1]?'<p><button class="cta" onclick="lesson('+(n+1)+')">'+pad(n+1)+' · '+lessons[n+1][0]+' →</button></p>':'<p>Дальше · '+pad(n+1)+' · '+lessons[n+1][0]+' (в разработке)</p>'}</div></div>`
+ return `<div class="duo"><img class="endpic" src="${artwork(n)}" alt="${current>1?extraLessons[current].win:current?'Олег и Кира показывают изображение с камеры на планшете. На майке Олега тюльпан и надпись «LANдшафтный дизайнер».':'Олег и Кира у витрины с платой'}"><div><div class="label">УРОК ${pad(n)} · <span class="pass-status">ЗАЧЁТ</span></div>${n>1?'<h2>'+extraLessons[n].result+'</h2><p>'+extraLessons[n].post+'</p>':n?'<h2>Олег, теплица на связи!</h2><p>Камеры передают видео охране через коммутатор. Планшет подключён по Wi-Fi, а отчёты уходят в офис через маршрутизатор.</p><p>Ты нашёл линию точки доступа и определил, что останется в работе при обрыве связи с офисом.</p>':'<h2>Олег, выставка открыта!</h2><p>1996 · компания → 1997 · система → 2002 · плата</p><p>Ты объяснил, как компьютер мог передавать пакеты до появления RouterBOARD, и нашёл версию системы на стенде.</p>'}<h3>За попытку ${points}% · Лучший результат ${z.score}%</h3>${awardRow(n)}<p></p><div class="row"><button class="cta" onclick="sharePost(${n})">Пост для соцсетей</button><button onclick="retry()">Повторить задание</button><button onclick="go(1)">План курса</button></div>${nextLessonLink(n)}</div></div>`
+}
+function nextLessonLink(n){
+ const next=n+1
+ if(!lessons[next])return '<div class="next-lesson"><span class="next-lesson-note">Курс пройден!</span></div>'
+ const title=pad(next)+' · '+lessons[next][0]
+ return '<div class="next-lesson">'+(modules[next]?
+  '<button class="next-lesson-button" onclick="lesson('+next+')"><span><small>Следующий урок</small><strong>'+title+'</strong></span><span class="next-lesson-arrow" aria-hidden="true">→</span></button>':
+  '<div class="next-lesson-note"><small>Следующий урок · в разработке</small><strong>'+title+'</strong></div>')+'</div>'
 }
 function retry(){z.order=[];z.wrong=[];z.solved=false;lesson(current,4)}
 const modules={0:[scene,theory,cases,win,lab,finish],1:[scene,theory1,cases,win,lab1,finish],2:[scene,theoryExtra,cases,win,labExtra,finish],3:[scene,theoryExtra,cases,win,labExtra,finish],4:[scene,theory456,cases,win,labExtra,finish],5:[scene,theory456,cases,win,labExtra,finish],6:[scene,theory456,cases,win,labExtra,finish]}
@@ -219,11 +227,12 @@ function quickLessons(active, published=Object.keys(modules).map(Number)){
  return published.slice(start,start+8)
 }
 function home(){
- const started=states.findLastIndex((s,i)=>s.seen.length&&!done(i))
- const next=states.findIndex(s=>!s.score)
- selectLesson(started>=0?started:next>=0?next:states.length-1)
+ const published=Object.keys(modules).map(Number)
+ const next=published.find(n=>!done(n))
+ const allPublishedPassed=next===undefined
+ selectLesson(next??published.at(-1))
  let a=lessons[current],b=blocks[current>>3][0],count=ids().length
-return `<div class="topgrid"><section class="feature"><div class="intro"><div class="label">Урок <span class="${done(current)?'passed-number':''}">${pad(current)}</span> · ${current>1?extraLessons[current].place:current?'Цветочная ферма':b[1]}</div><h1>${a[0]}</h1><p>${a[1]}</p><button class="cta" onclick="openCourse()">${z.score&&z.solved?'Повторить урок':z.seen.length?'Продолжить урок':'Открыть урок'}</button></div><div class="art" style="background-image:url(${lessonArt('workshop',current)})"></div></section>
+return `<div class="topgrid"><section class="feature"><div class="intro"><div class="label">${allPublishedPassed?'Все доступные уроки пройдены': 'Урок '+pad(current)+' · '+(current>1?extraLessons[current].place:current?'Цветочная ферма':b[1])}</div><h1>${a[0]}</h1><p>${a[1]}</p><button class="cta" onclick="openCourse()">${z.score&&z.solved?'Повторить урок':z.seen.length?'Продолжить урок':'Открыть урок'}</button></div><div class="art" style="background-image:url(${lessonArt('workshop',current)})"></div></section>
 <section class="panel side"><h2>Твой маршрут</h2><div class="nums"><div><strong>${count}</strong> / ${lessons.length} уроков</div><div>Награды · <strong>${ids().reduce((s,n)=>s+prizes(n).length,0)}</strong></div></div><progress max="${lessons.length}" value="${count}"></progress><h3>Быстрый переход</h3>${quickLessons(current).map(link).join("")}<button class="item" onclick="lesson(current,3)">Тренажёр WinBox</button><button class="item" onclick="blockView(0)">План первого блока →</button></section></div>
 <div class="between"><h2>Мои достижения</h2><button onclick="go(4)">Все награды ›</button></div><div class="cards achievements">${progressCards()}</div>${lowerRows()}`}
 const topics='MikroTik LAN Ethernet Ethernet IPv4 Wireshark TCPIP RouterOS DHCP IP WinBox Firewall Firewall ConnectionTracking NAT NAT RouterOS PacketFlow VLAN RSTP MultiWAN QoS WiFi WiFi CAPsMAN CAPsMAN VPN OSPF BGP IPv6 MikroTik RouterOS MikroTik ИнформационнаяБезопасность RouterOS СегментацияСети АнализЖурналов ИнформационнаяБезопасность'.split(' ')

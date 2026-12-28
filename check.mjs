@@ -40,6 +40,36 @@ test('Seven lessons, legacy progress, trainers, retries and sharing',()=>{
  const box={assert,location:{origin:'https://demo.test',pathname:'/',hash:''},Image:class {},window:{addEventListener(){},scrollTo(){}},menu:{},view:{},localStorage:{getItem(){},setItem(k,v){this.save=v}},document:{getElementById(){return {pause(){},addEventListener(){}}}}}
  for(const file of ['router','lesson000','videos','poster','lesson001','lessons23','lessons456','course'])runInNewContext(read('dist/'+file+'.js','utf8'),box,{filename:file})
  runInNewContext(`
+ // Visiting a later lesson must never skip the first lesson without a credit.
+ for(const [scores,visited,expected] of [
+  [[],[],0], [[],[2,6],0], [[0],[2],1], [[0],[1,6],1],
+  [[0,2,3],[6],1], [[0,1],[6],2], [[0,1,2,3,4,5],[6],6],
+  [[0,1,2,3,4,5,6],[],6]
+ ]){
+  loadProgress({...fresh()})
+  for(const n of scores){states[n].score=100;demo[n]=100}
+  for(const n of visited)states[n].seen=[0]
+  const html=home()
+  assert.equal(current,expected)
+  const banner=html.split('<section class="panel side">')[0]
+  assert.ok(banner.includes(lessons[expected][0]))
+  assert.ok(banner.includes(lessonArt('workshop',expected)))
+  assert.equal(banner.includes('Все доступные уроки пройдены'),scores.length===7)
+ }
+ // Completed score survives a retry, but a new lesson with all steps completed
+ // still must visit Result before the dashboard moves on.
+ loadProgress({...fresh(),score:95,garden:{...fresh(),seen:[0,1,2,3,4,5,6],theory:true,cases:[0,1,2],inspect:3,solved:true}})
+ home();assert.equal(current,1);assert.equal(missing(),-1)
+ finish();home();assert.equal(current,2)
+ for(let n=0;n<6;n++){
+  const link=nextLessonLink(n)
+  assert.ok(link.includes('class="next-lesson-button"'))
+  assert.ok(link.includes('onclick="lesson('+(n+1)+')"'))
+  assert.ok(link.includes(lessons[n+1][0]))
+  assert.ok(!link.includes('class="cta"'))
+ }
+ assert.ok(nextLessonLink(6).includes('в разработке'))
+ assert.ok(!nextLessonLink(6).includes('onclick'))
  loadProgress({...fresh(),score:95,garden:{...fresh(),score:100}})
  home();assert.equal(current,2)
  const courseIds=Array.from({length:297},(_,i)=>i)
