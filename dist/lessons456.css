@@ -1,0 +1,28 @@
+.passport{overflow:auto;margin:16px auto;max-width:100%}
+.passport table{border-spacing:0;background:#f5f6ff;width:100%;text-align:center;font-size:clamp(13px,1.2vw,16px)}
+.passport th,.passport td{border-bottom:1px solid #dadff9;padding:9px 5px}
+.passport th:first-child{text-align:left;overflow-wrap:anywhere}
+.passport caption{padding:8px;font-weight:700}
+.passport thead{background:#34316c;color:white}
+.rack6{max-width:620px;margin:16px auto}
+.rack6 svg{display:block;width:100%}
+.rack6 figcaption{font-size:15px;color:#494675;margin-top:6px}
+.miniPath{display:flex;align-items:center;justify-content:center;gap:4px}
+.miniPath b{background:#27234c;color:white;border-radius:10px;padding:12px;font-size:clamp(12px,2vw,16px)}
+.miniPath i{flex:1;height:4px;background:#4462ec}
+.blocked .miniPath i:last-of-type{background:repeating-linear-gradient(90deg,#b03354 0 6px,transparent 6px 10px)}
+.route000 output{display:block;font-weight:650;color:#11604f;margin:12px 0}
+.route000.blocked output{color:#932449}
+#rl .train-list button{display:grid;grid-template-columns:2fr 1fr 1fr;width:100%;text-align:left;padding:8px 4px;background:white;border-bottom:1px solid #ddd;overflow-wrap:anywhere}
+#rl .train-list .correct{background:#caf3d9}
+#rl .train-list button:first-child{background:#f0f0f0;font-weight:bold}
+#rl .train-list button:not(:disabled):hover{background:#d3edff}
+#rl .train-tabs button[aria-selected=true]{background:white;border-bottom:2px solid #14645d}
+@media(max-width:560px){.miniPath b{padding:8px 5px}.passport th,.passport td{padding:6px 2px}.passport th:first-child{max-width:85px}}
+.rack6[data-path="local"] .via-router,.rack6[data-path="archive"] .via-pc{opacity:.14}
+.rack6 .via-router,.rack6 .via-pc{transition:opacity .4s}
+.rack6 .trace-buttons{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.rack6 .trace-buttons button{font-size:14px;padding:9px 12px}
+.rack6 .trace-buttons button[aria-pressed=true]{background:#4339c6;color:white}
+.rack6 output{display:block;font-size:16px;line-height:1.5}
+@media(prefers-reduced-motion:reduce){.rack6 path{transition:none}}

@@ -14,7 +14,7 @@ async function simulate(path,privateMode=false,offline=false){
   return {address,scripts,events:(window.dataLayer||[]).filter(e=>e[0]==='event')}
 }
 test('Standard views, legacy links and browser privacy',async()=>{
- for(const id of ['000','001','002','003']){
+ for(const id of ['000','001','002','003','004','005','006']){
   const p='/urok-'+id
   const visit=await simulate(p+'?post&x=1')
   assert.equal(visit.address,'https://demo.web.app'+p+'?post&x=1')
@@ -28,7 +28,7 @@ test('Standard views, legacy links and browser privacy',async()=>{
 test('Hosting pages',()=>{
  const cfg=JSON.parse(read('firebase.json')).hosting
  assert.equal(cfg.cleanUrls,true)
- for(const name of ['index','urok-000','urok-001','urok-002','urok-003']){
+ for(const name of ['index','urok-000','urok-001','urok-002','urok-003','urok-004','urok-005','urok-006']){
   const html=read('dist/'+name+'.html','utf8')
   assert.equal(html.split('src="visits.js').length,2)
   assert(!html.includes('id="skipStats"'))
@@ -36,20 +36,20 @@ test('Hosting pages',()=>{
  }
  assert(!read('dist/course.js','utf8').includes("?post"))
 })
-test('Four lessons, legacy progress, trainers, retries and sharing',()=>{
+test('Seven lessons, legacy progress, trainers, retries and sharing',()=>{
  const box={assert,location:{origin:'https://demo.test',pathname:'/',hash:''},Image:class {},window:{addEventListener(){},scrollTo(){}},menu:{},view:{},localStorage:{getItem(){},setItem(k,v){this.save=v}},document:{getElementById(){return {pause(){},addEventListener(){}}}}}
- for(const file of ['router','lesson000','videos','poster','lesson001','lessons23','course'])runInNewContext(read('dist/'+file+'.js','utf8'),box,{filename:file})
+ for(const file of ['router','lesson000','videos','poster','lesson001','lessons23','lessons456','course'])runInNewContext(read('dist/'+file+'.js','utf8'),box,{filename:file})
  runInNewContext(`
  loadProgress({...fresh(),score:95,garden:{...fresh(),score:100}})
  home();assert.equal(current,2)
  lesson=(n,s)=>{selectLesson(n);step=s}
- for(const n of [2,3]){
+ for(const n of [2,3,4,5,6]){
  selectLesson(n)
  assert.equal(missing(),0)
  assert.equal(captions.length,7)
  assert.ok(scene().includes('kira'+pad(n)+'.mp3'))
- assert.ok(theoryExtra().includes('ИНФОБЕЗОПАСНИКА'))
- assert.equal(lessonVideos[n].pair.length,2)
+ assert.ok(modules[n][1]().includes('ИНФОБЕЗОПАСНИКА'))
+ assert.equal(lessonVideos[n].pair.length,2);assert.ok(!videoBlock(n).includes("undefined"))
  assert.equal(cases().split('<details').length,4)
  assert.ok(!win().includes('class="correct"'))
  assert.ok(finish().includes('Осталось'))
@@ -60,11 +60,20 @@ test('Four lessons, legacy progress, trainers, retries and sharing',()=>{
  RouterLab.resetView()
  RouterLab.mount()
  const press=dataset=>el.onclick({target:{closest:()=>({dataset,classList:el.classList})}})
+ if(n>=4){
+ const task=bench456[n]
+ if(n===6){press({nav:'Bridge'});assert.equal(z.inspect,1);assert.ok(el.innerHTML.includes('Hosts'))}
+ press({path:task.path})
+ assert.ok(el.innerHTML.includes('data-inspect="'+task.target+'"'))
+ press({inspect:'0'});assert.equal(z.inspect,2)
+ press({inspect:String(task.target)})
+ }else{
  press({path:n===2?'System / RouterBOARD':'Interfaces'})
  assert.ok(el.innerHTML.includes(n===2?'data-boot="4"':'data-port="3"'))
  press(n===2?{boot:'5'}:{port:'1'})
  assert.equal(z.inspect,2)
  press(n===2?{boot:'4'}:{port:'3'})
+ }
  assert.equal(z.inspect,3)
  const quiz=extraLessons[n].quiz
  extraAnswer((quiz[0][2]+1)%3)
@@ -80,6 +89,6 @@ test('Four lessons, legacy progress, trainers, retries and sharing',()=>{
  assert.equal(states[0].score,95)
  assert.equal(states[1].score,100)
  }
- assert.equal(ids().length,4)
+ assert.equal(ids().length,7)
  `,box)
 })

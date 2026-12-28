@@ -23,11 +23,11 @@ function videoBlock(n){
         <div class="ytDirect">
           <strong>На YouTube</strong>
           <a target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=${v.id}" aria-label="${v.author} · на YouTube с начала">С начала ↗</a>
-          <a target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=${v.id}&amp;t=${v.at}s" aria-label="${v.author} · на YouTube с ${stamp}">С ${stamp} ↗</a>
+          ${v.at?`<a target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=${v.id}&amp;t=${v.at}s" aria-label="${v.author} · на YouTube с ${stamp}">С ${stamp} ↗</a>`:''}
         </div>
         <div class="vidInfo"><b>${v.author} · ${v.language||'Русский'}</b><h3>${v.title}</h3><p>${v.note}</p></div>
-        <div class="vidLinks"><button onclick="startClip(this,${n},${i},${v.at})">▶ В уроке с ${stamp} · ${v.fragment}</button>
-        </div>
+        ${v.at?`<div class="vidLinks"><button onclick="startClip(this,${n},${i},${v.at})">▶ В уроке с ${stamp} · ${v.fragment}</button>
+        </div>`:''}
       </article>`
     }).join('')}</div>
     <p class="vidAsk"><b>Кира · Сравни объяснения</b>${item.question}</p>

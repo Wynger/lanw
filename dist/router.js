@@ -55,7 +55,7 @@ function render(){
 function mount(){
  let host=$('rl'),desk=host.querySelector('.rldesk'),pop=host.querySelector('.rlpopup'),items=host.querySelector('.rlitems'),input=host.querySelector('input')
  const buttons=a=>a.map(p=>'<button data-path="'+p+'">'+p.split(' / ').pop()+'</button>').join('')
- const draw=()=>{desk.innerHTML=page?`<section class="rlwindow"><div class="rltitle">${icon(page.split(' / ')[0])} ${page}<button aria-label="Закрыть окно" data-close>×</button></div><div class="rlcontent">${pages.has(page)?pages.get(page)():'<p>Этот раздел пока доступен только в меню.</p><p>Для задания открой '+(current===2?'System → RouterBOARD':current?'Interfaces':'System → Resources')+'.</p>'}</div></section>`:'<div class="rlblank">MikroTik</div>';desk.scrollTop=0}
+ const draw=()=>{desk.innerHTML=page?`<section class="rlwindow"><div class="rltitle">${icon(page.split(' / ')[0])} ${page}<button aria-label="Закрыть окно" data-close>×</button></div><div class="rlcontent">${bench456[current]?benchView(current,page,picked):pages.has(page)?pages.get(page)():'<p>Этот раздел пока доступен только в меню.</p><p>Для задания открой '+(current===2?'System → RouterBOARD':current?'Interfaces':'System → Resources')+'.</p>'}</div></section>`:'<div class="rlblank">MikroTik</div>';desk.scrollTop=0}
  function hide(){pop.hidden=true;branch='';items.innerHTML=rail();input.value=''}
  function menuOpen(){host.classList.remove('showpage');hide()}
  function show(n){
@@ -63,9 +63,9 @@ function mount(){
  const b=items.querySelector('[data-nav="'+n+'"]')
  pop.style.top=Math.max(0,Math.min(b.getBoundingClientRect().top-host.querySelector('.rlbody').getBoundingClientRect().top,host.querySelector('.rlbody').clientHeight-pop.offsetHeight-3))+'px'
  pop.scrollTop=0
- if((!current||current===2)&&n==='System'){z.inspect=Math.max(1,z.inspect);keep()}
+ if((!current||[2,4,5].includes(current))&&n==='System'){z.inspect=Math.max(1,z.inspect);keep()}
  }
- function open(p){hide();page=p;host.classList.add('showpage');if((!current&&p==='System / Resources')||(current===2?p==='System / RouterBOARD':current&&p==='Interfaces')){z.inspect=Math.max(2,z.inspect);keep()}draw()}
+ function open(p){hide();page=p;host.classList.add('showpage');if(current===6&&p==='Bridge'){z.inspect=Math.max(1,z.inspect);keep()}if(bench456[current]?p===bench456[current].path:(!current&&p==='System / Resources')||(current===2?p==='System / RouterBOARD':current&&p==='Interfaces')){z.inspect=Math.max(2,z.inspect);keep()}draw()}
  input.oninput=()=>{let q=input.value.trim().toLowerCase();branch='';pop.hidden=true;items.innerHTML=q?menu.flatMap(n=>[n,...(branches[n]?split(branches[n]).map(p=>n+' / '+p):[])]).filter(x=>x.toLowerCase().includes(q)).map(p=>'<button '+(branches[p]?'data-nav':'data-path')+'="'+p+'">'+p+'</button>').join('')||'<small>Нет совпадений</small>':rail()}
  host.onclick=e=>{
  let b=e.target.closest('button')
@@ -75,6 +75,12 @@ function mount(){
  if('close'in d){page='';menuOpen();draw();return}
  if(d.nav){input.value='';if(!branches[d.nav])return open(d.nav);if(branch===d.nav)return hide();show(d.nav);return}
  if(d.path)return open(d.path)
+ if(d.inspect!==undefined&&bench456[current]){
+  const t=bench456[current],ok=page===t.path&&+d.inspect===t.target
+  if(ok){picked=true;z.inspect=3;keep();b.classList.add('correct')}
+  say(ok?extraLessons[current].ok:t.miss)
+  $('feedback').scrollIntoView({block:'nearest'});return
+ }
  if(d.boot!==undefined){
  if(current!==2)return say('В этом окне показана плата и её загрузчик. Вернись к заданию выше.')
  if(+d.boot===4){picked=true;z.inspect=3;keep();b.classList.add('correct');say(extraLessons[2].ok)}
