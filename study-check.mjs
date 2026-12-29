@@ -13,7 +13,7 @@ function run(saved,hash=''){
   localStorage:{getItem(){return saved},setItem(k,data){saved=data}},now:()=>now,fields})
  const js=s=>runInContext(s,box)
  js('Date.now=now')
- for(const [,name] of shell.matchAll(/<script src="([\w-]+\.js)/g))if(name!=='visits.js')runInContext(read('dist/'+name,'utf8'),box,{filename:name})
+ for(const [,name] of shell.matchAll(/<script src="([\w/-]+\.js)/g))if(name!=='visits.js')runInContext(read('dist/'+name,'utf8'),box,{filename:name})
  return {js,view,save:()=>saved,wait:ms=>now+=ms}
 }
 test('Переходы, сохранение, словарь и прохождение без подсказок',()=>{

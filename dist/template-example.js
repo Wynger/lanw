@@ -1,5 +1,4 @@
-// Проверочный сценарий для нового шаблона. Локальная модель измерений
-// заменяется адаптером общей сети на следующем этапе разработки.
+// Адаптер измерений использует общую модель Ethernet, но хранит отдельную сеть урока.
 ;(()=>{
  const sample=(port,start,end,traffic)=>[
   port+' · За минуту счётчик FCS изменился с '+start+' до '+end+'. Принято '+traffic+' кадров. Что подтверждено?',
@@ -7,36 +6,53 @@
   !traffic||end<start?2:end===start?0:1,
   !traffic?'Без потока кадров проверка ничего не говорит о качестве линии. Запусти передачу.':end<start?'Счётчик уменьшился. Возьми новую исходную точку и повтори опыт.':end===start?'Трафик есть, прирост равен нулю. Вывод относится только к этой минуте.':'Счётчик вырос на '+(end-start)+'. Сопоставь прирост с нагрузкой и повтори измерение после одного изменения.'
  ]
- const init=()=>({fcs:1000,phase:0,patch:false,traffic:true,neighbor:false,baseline:null,start:null,end:null})
+ // Старые попытки содержат только результаты замеров. Восстанавливаем сеть один раз.
+ function network(x){
+  if(x.model)return new LanCore.Network(x.model)
+  const net=LanScenarios.build(LanScenarios.cameraTest)
+  net.port('n2p2').p.fcs=x.fcs
+  if(!x.patch)net.setCable(net.cable('n2p2').id,'noise')
+  return net
+ }
+ const init=()=>({model:null,fcs:1000,phase:0,patch:false,traffic:true,neighbor:false,baseline:null,start:null,end:null})
  const button=(label,k)=>`<button onclick="Template.labAction('${k}')">${label}</button>`
  const lab={
   init,
-  valid:x=>x&&Number.isInteger(x.phase)&&x.phase>=0&&x.phase<=3&&Number.isInteger(x.fcs)&&['patch','traffic','neighbor'].every(k=>typeof x[k]==='boolean')&&
+  valid:x=>x&&(!x.model||network(x).info("n2p2").l)&&Number.isInteger(x.phase)&&x.phase>=0&&x.phase<=3&&Number.isInteger(x.fcs)&&['patch','traffic','neighbor'].every(k=>typeof x[k]==='boolean')&&
    (x.baseline===null||Array.isArray(x.baseline)&&x.baseline.length===2&&x.baseline.every(Number.isInteger))&&[x.start,x.end].every(v=>v===null||Number.isInteger(v)),
   apply(x,k){
    if(k==='reset'){Object.assign(x,init());return {}}
+   const net=network(x),port=net.port('n2p2').p
+   x.model=net.state
    if(k==='load'){x.traffic=!x.traffic;x.phase=Math.min(x.phase,1);x.neighbor=false;x.end=null}
-   if(k==='zero'){x.fcs=0;x.start=null;x.end=null;x.phase=x.patch?2:0;x.neighbor=false;if(!x.patch)x.baseline=null;return {message:'Счётчик сброшен. Сними исходный замер на текущем кабеле заново.'}}
+   if(k==='zero'){net.resetCounters('n2p2');x.fcs=0;x.start=null;x.end=null;x.phase=x.patch?2:0;x.neighbor=false;if(!x.patch)x.baseline=null;return {message:'Счётчик сброшен. Сними исходный замер на текущем кабеле заново.'}}
    if(k==='sample'){
-    x.start=x.fcs;x.fcs+=x.traffic&&!x.patch?30:0;x.end=x.fcs
+    x.start=port.fcs
+    const test=x.traffic?net.send('ethernet',{from:'n4',to:'n3'}):null
+    x.end=x.fcs=port.fcs
+    if(test&&!test.delivered){x.phase=0;return {message:'Передачи нет. Проверь состояние линии.'}}
     if(!x.traffic)return {message:'Кадры не пришли. Включи поток и повтори проверку.'}
     if(!x.patch)x.baseline=[x.start,x.end]
     x.phase=x.patch?3:1
    }
    if(k==='replace'){
     if(x.phase<1)return {message:'Сначала измерь прирост под нагрузкой на исходной линии.'}
+    net.setCable(net.cable('n2p2').id,'ok')
     x.patch=true;x.phase=2;x.start=x.fcs;x.end=null;x.neighbor=false
    }
-   if(k==='neighbor')x.neighbor=true
+   if(k==='neighbor')x.neighbor=net.send('ethernet',{from:'n5',to:'n3',frames:1,seconds:1}).delivered===1
    if(k==='check'){
-    if(!x.patch||x.phase!==3||!x.traffic||x.start!==x.end)return {pass:false,message:'Проверь старый кабель, замени его и повтори минутный замер при той же нагрузке.'}
+    if(!net.info('n2p2').up||!x.patch||x.phase!==3||!x.traffic||x.start!==x.end)return {pass:false,message:'Проверь старый кабель, замени его и повтори минутный замер при той же нагрузке.'}
     if(!x.neighbor)return {pass:false,message:'Камера работает. Убедись, что соседний датчик тоже отвечает.'}
     return {pass:true}
    }
    return {}
   },
   render(x,done){
+   const net=network(x)
+   const drawing=LanDiagram.paint(net,{view:LanDiagram.fit(net,800,540),selected:'n2',port:'n2p2'})
    return `<h2>Проверка линии камеры</h2><p>Сравни две минуты при одинаковой нагрузке. Между замерами замени только патч-корд. Подтверди связь с соседним датчиком.</p>
+   <details><summary>Посмотреть схему стенда</summary><svg class="net-mini" viewBox="0 0 800 540" role="img" aria-label="Камера на ether3, соседний датчик на ether4">${drawing}</svg></details>
    <div class="study-bench"><div class="study-line"><b>ether3 · CAM-03</b><span>● Link up</span></div>
    <div class="study-metrics"><span>FCS сейчас<b>${x.fcs}</b></span><span>Кадров / мин<b>${x.traffic?'6 000':'0'}</b></span><span>Прирост FCS<b>${x.end===null?'?':'+'+(x.end-x.start)}</b></span></div>
    ${x.patch&&x.baseline?'<p>До замены · '+x.baseline.join(' → ')+' · +30 FCS</p>':''}

@@ -1,0 +1,139 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {runInNewContext} from 'node:vm'
+
+// Подключаем ровно те модули, которые открывает пользователь.
+const files=['core','ethernet','scenarios','session','diagram','editor']
+const source=files.map(f=>readFileSync('dist/net/'+f+'.js','utf8')).join('\n;')
+const api=runInNewContext(source+'\n;({LanCore,LanScenarios,LanSession,LanDiagram})')
+const {LanCore:C,LanScenarios:S,LanSession:L,LanDiagram:D}=api
+const send=net=>net.send('ethernet',{from:'n4',to:'n3'})
+test('Маршрут, светодиоды, выключение порта и события',()=>{
+ const net=S.build(),events=[]
+ const stop=net.subscribe(e=>events.push(e))
+ assert.equal(net.info('n2p2').rate,100)
+ assert.equal(net.info('n2p1').rate,1000)
+ assert.equal(send(net).delivered,6000)
+ assert.equal(events.filter(e=>e.kind==='frames').length,2)
+ net.setPort('n2p2',false)
+ assert.equal(net.info('n4p0').status,'Сосед выключен')
+ assert.equal(send(net).delivered,0)
+ assert.equal(net.port('n4p0').p.tx,6000)
+ net.setPort('n2p2',true)
+ assert.equal(send(net).delivered,6000)
+ assert.deepEqual(events.filter(e=>e.kind==='link').map(e=>e.up),[false,true])
+ stop()
+})
+test('Помехи на активной линии, замена без сброса FCS, обрыв',()=>{
+ const net=S.build(),l=net.cable('n4p0')
+ net.setCable(l.id,'noise')
+ assert(net.info('n4p0').up)
+ assert.equal(send(net).delivered,5970)
+ assert.equal(net.port('n2p2').p.fcs,30)
+ assert.equal(net.port('n3p0').p.rx,5970)
+ net.setCable(l.id,'ok')
+ assert.equal(send(net).delivered,6000)
+ assert.equal(net.port('n2p2').p.fcs,30)
+ net.setCable(l.id,'broken')
+ assert.equal(net.info('n4p0').status,'Обрыв')
+ assert.equal(send(net).delivered,0)
+})
+test('Порты, несовместимость, перенос конца кабеля и удаление узла',()=>{
+ const net=S.build(),l=net.cable('n4p0'),before=JSON.stringify(net.state)
+ assert.throws(()=>net.connect('n4p0','n2p1',l.id),/занят/)
+ assert.throws(()=>net.connect('n4p0','n2p8',l.id),/Несовместимые/)
+ assert.throws(()=>net.connect('n2p4','n2p5'),/разных/)
+ assert.equal(JSON.stringify(net.state),before)
+ assert.equal(net.connect('n4p0','n2p4',l.id),l.id)
+ assert.equal(net.info('n2p2').status,'Свободен')
+ assert.equal(net.info('n2p4').remote.node.id,'n4')
+ net.remove('n2')
+ assert.equal(net.state.links.length,0)
+ assert.equal(send(net).delivered,0)
+})
+test('Отдельное хранение координат, восстановление и миграция снимка',()=>{
+ const db=new Map(),storage={getItem:k=>db.get(k),setItem:(k,v)=>db.set(k,v)}
+ const s=L.create(),net=new C.Network(s.state)
+ const before=JSON.stringify(net.state.events)
+ net.move('n4',712,81)
+ assert.equal(JSON.stringify(net.state.events),before)
+ s.view.zoom=.8
+ L.save(storage,s,net)
+ const restored=L.restore(storage)
+ assert.equal(restored.view.zoom,.8)
+ assert.equal(restored.state.layout.n4.x,712)
+ assert.equal(restored.initial.layout.n4.x,600)
+ assert.equal(send(new C.Network(restored.state)).delivered,6000)
+ const old=JSON.stringify({version:1,state:net.snapshot()})
+ db.set(L.key,old)
+ assert.equal(L.restore(storage).version,2)
+ assert.equal(db.get(L.key+'.backup.v1'),old)
+})
+test('Расширение реестров, второй сценарий и отсутствие транзита через маршрутизатор',()=>{
+ C.device('sensor',{label:'Датчик',prefix:'T',ports:[{name:'lan',medium:'RJ45',speed:100}]})
+ const net=S.build({devices:[['sensor',0,0],['router',200,0],['pc',400,0]],links:[[0,0,1,0],[1,1,2,0]]})
+ C.protocol('links',model=>model.state.links.length)
+ assert.equal(net.send('links'),2)
+ assert.equal(net.send('ethernet',{from:'n1',to:'n3'}).delivered,0)
+ assert.throws(()=>net.send('unknown'),/не поддерживается/)
+})
+test('Схема для узкого и широкого экрана, подсветка передачи',()=>{
+ const net=S.build(),s=L.create()
+ for(const width of [292,360,409,1040]){
+  s.view=D.fit(net,width,365)
+  const {x,y,zoom}=s.view
+  for(const p of Object.values(net.state.layout)){
+   assert(x+(p.x-56)*zoom>=0&&x+(p.x+56)*zoom<=width)
+   assert(y+(p.y-42)*zoom>=0&&y+(p.y+42)*zoom<=365)
+  }
+  const svg=D.paint(net,s)
+  assert.equal(svg.match(/class="net-led"/g).length,6)
+  assert(!svg.includes('net-flow'))
+  const active=D.paint(net,s,[{id:'l7',out:'n4p0'}])
+  assert.equal(active.match(/net-pulse/g).length,2)
+  assert(!/NaN|undefined/.test(active))
+ }
+})
+test('Редактор на ширине 360 и 409 px и на ПК. Перенос, отмена, кабели и восстановление',()=>{
+ for(const width of [360,409,1200]){
+  const fields={},db=new Map()
+  const storage={getItem:k=>db.get(k),setItem:(k,v)=>db.set(k,v),removeItem:k=>db.delete(k)}
+  function element(id){
+   return fields[id]??={classList:{contains:()=>false},clientWidth:width,clientHeight:410,
+    pause(){},setPointerCapture(){},scrollIntoView(){},querySelector:element,querySelectorAll:()=>[]}
+  }
+  const box={view:{},document:{},window:{scrollTo(){}},location:{protocol:'file:'},renderMenu(){},Template:{leave(){}},$:element,
+   ResizeObserver:class{observe(){}disconnect(){}},localStorage:storage,setTimeout(){},clearTimeout(){},confirm:()=>true}
+  const ui=runInNewContext(source+'\n;Topology',box)
+  ui.open()
+  const root=fields.network,field=fields['#net-field']
+  const click=act=>root.onclick({target:{closest:()=>({dataset:{act}})}})
+  const state=()=>JSON.parse(storage.getItem(L.key))
+  const drag=(id,x,y)=>{
+   const e={target:{closest:v=>v==='[data-node]'&&id?{dataset:{node:id}}:null},pointerId:1,button:0,clientX:0,clientY:0}
+   field.onpointerdown(e)
+   field.onpointermove({...e,clientX:x,clientY:y});field.onpointerup(e)
+  }
+  const before=state()
+  drag('n4',-57,26)
+  assert.notDeepEqual(state().state.layout,before.state.layout)
+  assert.deepEqual(state().state.events,before.state.events)
+  click('undo')
+  assert.deepEqual(state().state.layout,before.state.layout)
+  drag(null,20,25);click('in')
+  const after=state()
+  ui.open()
+  assert.deepEqual(state().view,after.view)
+  click('send');assert.equal(state().last.delivered,6000)
+  click('port:n4p0');click('health:noise');click('send')
+  assert.equal(state().last.delivered,5970)
+  click('health:ok');click('rewire');drag('n2',0,0)
+  click('port:n2p1');assert.match(fields['#net-message'].innerHTML,/занят/)
+  click('port:n2p5');assert.equal(state().state.links.at(-1).b,'n2p5')
+  click('toggle');click('send');assert.equal(state().last.delivered,0)
+  click('add:camera');assert.equal(state().state.nodes.length,5)
+  click('remove');assert.equal(state().state.nodes.length,4)
+  ui.stop()
+ }
+})
