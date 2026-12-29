@@ -34,6 +34,12 @@ const LanCore=(()=>{
   subscribe(fn){this.listeners.add(fn);return ()=>this.listeners.delete(fn)}
   emit(kind,data){
    const e={time:this.state.time,kind,...data}
+   // Сохраняем участников события, даже если позже у линии сменятся концы.
+   const line=this.state.links.find(l=>l.id===e.id)
+   if(line)e.ends=[line.a,line.b]
+   const ids=[e.id,e.a,e.b,e.from,e.to,e.in,e.out,...(e.ends||[])].filter(Boolean).map(id=>id.split('p')[0])
+   e.names=Object.fromEntries(this.state.nodes.filter(n=>ids.includes(n.id)).map(n=>[n.id,n.name]))
+   if(e.kind==='remove')e.names[e.id]=data.name
    this.state.events.push(e)
    if(this.state.events.length>200)this.state.events.shift()
    for(const fn of this.listeners)fn(copy(e))
@@ -59,7 +65,7 @@ const LanCore=(()=>{
    const node=this.node(id)
    for(const p of node.ports){const l=this.cable(p.id);if(l)this.disconnect(l.id)}
    this.state.nodes=this.state.nodes.filter(n=>n.id!==id)
-   delete this.state.layout[id];this.emit('remove',{id})
+   delete this.state.layout[id];this.emit('remove',{id,name:node.name})
   }
   cable(id){return this.state.links.find(l=>l.a===id||l.b===id)}
   line(id){const l=this.state.links.find(x=>x.id===id);requireState(l,'Линия не найдена');return l}
@@ -87,7 +93,7 @@ const LanCore=(()=>{
   disconnect(id){
    const l=this.line(id)
    this.state.links.splice(this.state.links.indexOf(l),1)
-   if(l.health!=='broken'&&this.port(l.a).p.on&&this.port(l.b).p.on)this.emit('link',{id,up:false})
+   if(l.health!=='broken'&&this.port(l.a).p.on&&this.port(l.b).p.on)this.emit('link',{id,up:false,ends:[l.a,l.b]})
    this.emit('disconnect',{id,a:l.a,b:l.b})
   }
   resetCounters(id){

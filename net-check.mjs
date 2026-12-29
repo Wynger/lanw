@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 
 // Подключаем ровно те модули, которые открывает пользователь.
-const files=['core','ethernet','scenarios','session','diagram','editor']
+const files=['core','ethernet','scenarios','session','diagram','operations','panels','editor']
 const source=files.map(f=>readFileSync('dist/net/'+f+'.js','utf8')).join('\n;')
 const api=runInNewContext(source+'\n;({LanCore,LanScenarios,LanSession,LanDiagram})')
 const {LanCore:C,LanScenarios:S,LanSession:L,LanDiagram:D}=api
@@ -101,7 +101,7 @@ test('Редактор на ширине 360 и 409 px и на ПК. Перен�
   const storage={getItem:k=>db.get(k),setItem:(k,v)=>db.set(k,v),removeItem:k=>db.delete(k)}
   function element(id){
    return fields[id]??={classList:{contains:()=>false},clientWidth:width,clientHeight:410,
-    pause(){},setPointerCapture(){},scrollIntoView(){},querySelector:element,querySelectorAll:()=>[]}
+    focus(){},pause(){},setPointerCapture(){},scrollIntoView(){},querySelector:element,querySelectorAll:()=>[]}
   }
   const box={view:{},document:{},window:{scrollTo(){}},location:{protocol:'file:'},renderMenu(){},Template:{leave(){}},$:element,
    ResizeObserver:class{observe(){}disconnect(){}},localStorage:storage,setTimeout(){},clearTimeout(){},confirm:()=>true}
@@ -115,6 +115,23 @@ test('Редактор на ширине 360 и 409 px и на ПК. Перен�
    field.onpointerdown(e)
    field.onpointermove({...e,clientX:x,clientY:y});field.onpointerup(e)
   }
+  const pane=fields['#net-pane']
+  const enter=value=>{
+   element('#net-input').value=value
+   root.onsubmit({target:{id:'net-form'},preventDefault(){}})
+  }
+  click('tab:manage');click('port:n2p2');click('disable')
+  assert.match(pane.innerHTML,/Выключен/)
+  click('tab:map');assert.match(fields['#net-panel'].innerHTML,/Выключен/)
+  click('tab:logs');assert.match(pane.innerHTML,/Link down/)
+  root.onchange({target:{id:'net-kind',value:'link'}})
+  click('tab:cli');enter('ping CAM-03');assert.match(pane.innerHTML,/0 \/ 4/)
+  enter('/interface enable ether3');enter('ping CAM-03')
+  assert.match(pane.innerHTML,/4 \/ 4/)
+  enter('<script>');assert.doesNotMatch(pane.innerHTML,/<script>/)
+  click('tab:logs');assert.match(pane.innerHTML,/Link up/);assert.doesNotMatch(pane.innerHTML,/ответов/)
+  click('tab:manage');assert.equal(state().port,'n2p2')
+  click('tab:map')
   const before=state()
   drag('n4',-57,26)
   assert.notDeepEqual(state().state.layout,before.state.layout)
@@ -136,4 +153,32 @@ test('Редактор на ширине 360 и 409 px и на ПК. Перен�
   click('remove');assert.equal(state().state.nodes.length,4)
   ui.stop()
  }
+})
+
+test('Панель, журнал, терминал и эхо работают с одной сетью',()=>{
+ const ops=runInNewContext(source+'\n;LanOps'),net=S.build(),sw=net.node('n2'),pc=net.node('n3'),r=net.node('n1')
+ const run=(n,c)=>ops.run(net,n,c).text
+ assert.match(run(pc,'ping 192.0.2.4'),/4 \/ 4/)
+ assert.equal(net.port('n2p2').p.rx,4)
+ assert.equal(net.port('n2p2').p.tx,4)
+ ops.configure(net,r,'ether1','disable')
+ assert.match(run(pc,'ping R-01'),/0 \/ 4/)
+ assert.match(run(r,'/log print'),/Link down/)
+ run(r,'/interface enable ether1')
+ assert.match(run(pc,'ping R-01 count=2'),/2 \/ 2/)
+ net.setCable('l7','noise')
+ assert.match(run(pc,'ping CAM-03'),/4 \/ 4/)
+ assert.match(run(sw,'test CAM-03'),/5970/)
+ assert.equal(net.port('n4p0').p.fcs,30)
+ assert(ops.events(net).some(e=>e.k==='error'&&e.ids.includes(sw.id)))
+ net.send('ethernet',{from:'n4',to:'n3'})
+ assert.match(run(sw,'/interface ethernet monitor ether3 once'),/FCS 30/)
+ run(sw,'/interface reset-counters ether3')
+ assert.equal(net.port('n2p2').p.fcs,0)
+ const snapshot=net.snapshot()
+ for(const c of ['ping example.org','ping 8.8.8.8','/interface disable ether55','test CAM-03 count=4','/system reboot'])assert.throws(()=>run(sw,c))
+ assert.throws(()=>run(pc,'/interface disable ether1'))
+ assert.deepEqual(net.snapshot(),snapshot)
+ net.remove('n4')
+ assert(ops.events(net).some(e=>/CAM-03.*кабель снят/.test(e.text)))
 })

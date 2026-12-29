@@ -1,7 +1,7 @@
 // Контроллер редактора. Все изменения физических соединений идут через ядро.
 const Topology=(()=>{
  const {esc,icon}=LanDiagram
- let net,s,root,svg,panel,drag,pending,observer,timer,active=[],warning='',blocked=false
+ let tools,net,s,root,svg,panel,drag,pending,observer,timer,active=[],warning='',blocked=false
  const $n=id=>root.querySelector('#net-'+id)
  const button=(act,text,css='')=>`<button type="button" class="${css}" data-act="${act}">${text}</button>`
  const opts=(list,value)=>list.map(([id,text])=>`<option value="${id}" ${value===id?'selected':''}>${esc(text)}</option>`).join('')
@@ -9,7 +9,7 @@ const Topology=(()=>{
  const chosen=()=>net.state.nodes.find(n=>n.id===s.selected)
  const last=()=>s.last
  function start(){
-  stop();blocked=false;warning=''
+  stop();tools=LanPanels.create();blocked=false;warning=''
   try{s=LanSession.restore(localStorage)}catch{blocked=true;s=LanSession.create();warning='Не удалось прочитать сохранение. Исходная копия сохранена, автозапись отключена.'}
   net=new LanCore.Network(s.state)
   if(!chosen())s.selected=nodes()[0]?.[0]||null
@@ -26,22 +26,24 @@ const Topology=(()=>{
   if(location.protocol!=='file:')history.replaceState(null,'','/'+location.search+'#topology')
   renderMenu(2);document.title='Топология · LANW'
   view.innerHTML=`<section class="network" id="network">
-  <div class="net-head"><div><div class="label">LANW　 /　 ПРАКТИКА</div><h1>Топология</h1></div>
+  <div class="net-head"><div><div class="label">LANW　 /　 ПРАКТИКА</div><h1 id="net-title">Топология</h1></div>
   <div class="net-tools">${button('exit','← К практике')}${button('wide','Развернуть')}${button('reset','Сбросить')}</div></div>
-  <div class="net-palette"><b>Добавить</b>${[...LanCore.types].map(([key,v])=>button('add:'+key,icon(key)+esc(v.label))).join('')}</div>
+  <div id="net-tabs" class="net-tools"></div><div id="net-map"><div class="net-palette"><b>Добавить</b>${[...LanCore.types].map(([key,v])=>button('add:'+key,icon(key)+esc(v.label))).join('')}</div>
   <div class="net-grid"><div class="net-work">
    <div class="net-controls">${button('out','−')}<output id="net-scale"></output>${button('in','+')}${button('fit','Уместить')}${button('undo','Отменить ход')}</div>
    <svg id="net-field" role="group" aria-label="Схема сети. Выбери устройство и перемещай стрелками." tabindex="0"></svg>
    <div class="net-legend"><span>● Связь</span><span>× Разрыв</span><span>! Ошибки</span><span>⇢ Передача</span></div>
    <div class="net-message" role="status" id="net-message"></div>
   </div><aside id="net-panel"></aside></div>
+  </div><div id="net-pane" hidden></div><div id="net-status" role="status"></div>
   <div class="net-test" id="net-test"></div>
   <small id="net-save"></small></section>`
   root=$('network');svg=$n('field');panel=$n('panel')
-  root.onclick=click;root.onchange=change;root.onkeydown=key
+  root.onclick=click;root.onchange=change;root.onkeydown=key;root.onsubmit=submit
+  root.oninput=e=>{if(e.target.id==='net-input')LanPanels.session(tools,chosen()).draft=e.target.value}
   svg.onpointerdown=down;svg.onpointermove=move;svg.onpointerup=up;svg.onpointercancel=cancel
   svg.onwheel=e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();zoom(e.deltaY<0?1.12:1/1.12,e.offsetX,e.offsetY)}
-  observer=new ResizeObserver(()=>{if(!root)return;if(s.view.auto)fit();else paint()})
+  observer=new ResizeObserver(()=>{if(!root||tools.tab!=='map')return;if(s.view.auto)fit();else paint()})
   observer.observe(svg)
   if(s.view.auto)fit()
   redraw();window.scrollTo(0,0)
@@ -61,13 +63,21 @@ const Topology=(()=>{
   s.view={x:x+(v.x-x)*r,y:y+(v.y-y)*r,zoom:z,auto:false};paint();save()
  }
  function redraw(message=''){
-  if(s.view.auto)fit();else paint()
+  const map=tools.tab==='map'
+  $n('map').hidden=!map;$n('pane').hidden=map
+  $n('tabs').innerHTML=LanPanels.nav(tools)
+  $n('title').textContent=LanPanels.tabs[tools.tab]
+  $n('status').textContent=map?'':message
+  if(map){
+  if(s.view.auto)fit();else paint()}
   const n=chosen()
   const list=n?n.ports.map(({id})=>{
    const i=net.info(id)
    return button('port:'+id,`<b>${i.up?'●':i.p.on?'○':'×'} ${esc(i.name)}</b><span>${i.l?esc(i.remote.node.name):i.medium} · ${i.status}${i.p.fcs?' · ! '+i.p.fcs:''}${i.l&&active.some(e=>e.id===i.l.id)?'<em class="net-tx"> ⇢</em>':''}</span>`,(i.up?'live ':'')+(s.port===id?'current':''))
   }).join(''):''
   if(n&&!n.ports.some(p=>p.id===s.port))s.port=null
+  $n('pane').innerHTML=map?'':LanPanels.render(net,n,s,tools)
+  if(tools.tab==='cli'&&$n('output'))$n('output').scrollTop=$n('output').scrollHeight
   panel.innerHTML=n?`<div class="label">${esc(LanCore.types.get(n.type).label)}</div>
   <select id="net-node" aria-label="Устройство">${opts(nodes(),n.id)}</select>
   <div class="net-ports">${list}</div>${s.port?details(net.info(s.port)):''}
@@ -105,19 +115,34 @@ const Topology=(()=>{
  }
  function change(e){
   const {id,value}=e.target
-  if(id==='net-node')select(value)
+  if(id==='net-node'||id==='net-device')select(value)
+  if(id==='net-more'&&value)command('tab',value)
+  if(id==='net-kind'||id==='net-filter'){tools[id.slice(4)]=value;redraw()}
   if(id==='net-from'||id==='net-to'){s[id.slice(4)]=value;s.last=null;redraw()}
  }
  function click(e){
   const b=e.target.closest('[data-act]')
   if(!b)return
-  const [act,arg]=b.dataset.act.split(':')
+  const [act,arg]=b.dataset.act.split(/:(.*)/s)
   try{command(act,arg)}catch(err){redraw(err.message)}
  }
  function command(act,arg){
   let msg=''
   const id=s.selected,port=s.port,l=net.cable(port)
   if(act==='exit'){stop();go(2);return}
+  if(act==='tab'){tools.tab=arg;pending=null}
+  if(act==='page')tools.page=arg
+  if(act==='journal'){tools.tab='logs';tools.filter=id;tools.kind=''}
+  if(act==='all'){tools.filter='';tools.kind=''}
+  if(act==='sample'){
+   const input=$n('input')
+   LanPanels.session(tools,chosen()).draft=input.value=arg;input.focus();return
+  }
+  if(['disable','enable','reset-counters'].includes(act)){
+   const i=LanOps.configure(net,chosen(),net.port(port).name,act)
+   msg=i.name+' · '+(act==='reset-counters'?'Счётчики сброшены':i.status)
+   active=[];s.last=null
+  }
   if(act==='wide'){
    const full=root.classList.toggle('net-full')
    document.body.classList.toggle('net-lock',full)
@@ -146,7 +171,7 @@ const Topology=(()=>{
   }
   if(act==='remove'){
    if(!confirm('Удалить устройство и все его кабели?'))return
-   net.remove(id);s.selected=nodes()[0]?.[0]||null;s.port=null;s.undo=null;pending=null
+   net.remove(id);tools.sessions.delete(id);s.selected=nodes()[0]?.[0]||null;s.port=null;s.undo=null;pending=null
    if(s.from===id)s.from=s.selected||''
    if(s.to===id)s.to=nodes().find(([k])=>k!==s.from)?.[0]||s.from
   }
@@ -173,8 +198,7 @@ const Topology=(()=>{
   if(act==='send'){
    active=[];s.last=null;s.last=net.send('ethernet',{from:s.from,to:s.to})
    msg=s.last.steps.length?'Тест завершён. Световые штрихи показывают пройденный путь.':'Проверь соединения. Пересылка между портами маршрутизатора пока не моделируется.'
-   clearTimeout(timer)
-   timer=setTimeout(()=>{if(!root)return;active=[];paint();panel.querySelectorAll('.net-tx').forEach(el=>el.remove())},3200)
+   animate()
   }
   redraw(msg)
   if((act==='wire'||act==='rewire')&&svg.clientWidth<660)svg.scrollIntoView({block:'center'})
@@ -221,7 +245,38 @@ const Topology=(()=>{
   s.undo={id,...p};s.view.auto=false
   net.move(id,p.x+[-24,0,24,0][i],p.y+[0,-24,0,24][i])
  }
+ function animate(){
+   clearTimeout(timer)
+   timer=setTimeout(()=>{if(!root)return;active=[];paint();panel.querySelectorAll('.net-tx').forEach(el=>el.remove())},3200)
+ }
+ // Буфер и история раздельные для каждого узла и живут только до выхода.
+ function submit(e){
+  if(e.target.id!=='net-form')return
+  e.preventDefault()
+  const n=chosen(),t=LanPanels.session(tools,n),input=$n('input').value.trim()
+  if(!input)return
+  t.history=[...t.history,input].slice(-40);t.cursor=t.history.length;t.draft=''
+  active=[]
+  try{
+   const r=LanOps.run(net,n,input)
+   if(r.port)s.port=r.port
+   if(r.changed)s.last=null
+   if(r.result){s.last=r.result;s.from=r.result.from;s.to=r.result.to}
+   if(r.clear)t.lines=[]
+   else t.lines.push(n.name+' › '+input+'\n'+r.text)
+  }catch(err){t.lines.push(n.name+' › '+input+'\nОшибка · '+err.message)}
+  t.lines=t.lines.slice(-40)
+  if(active.length)animate()
+  redraw();$n('input').focus()
+ }
  function key(e){
+  if(e.target.id==='net-input'&&['ArrowUp','ArrowDown'].includes(e.key)){
+   e.preventDefault()
+   const t=LanPanels.session(tools,chosen())
+   t.cursor=Math.max(0,Math.min(t.history.length,t.cursor+(e.key==='ArrowUp'?-1:1)))
+   e.target.value=t.history[t.cursor]??t.draft
+   return
+  }
   if(e.key==='Escape'){command(pending?'cancel':root.classList.contains('net-full')?'wide':'cancel');return}
   const id=e.target.closest('[data-node]')?.dataset.node
   if(!id)return

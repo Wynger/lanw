@@ -12,7 +12,7 @@
  device('pc',{label:'Компьютер',prefix:'PC',ports:ports(1)})
  device('camera',{label:'Камера',prefix:'CAM',ports:ports(1,100)})
  // Детерминированный поиск одного кратчайшего пути, без моделирования STP и обучения MAC.
- function path(net,from,to){
+ function path(net,from,to,ip=false){
   net.node(from);net.node(to)
   requireState(from!==to,'Выбери разные узлы')
   const seen=new Set([from]),queue=[[from,[]]]
@@ -20,6 +20,8 @@
    for(const p of net.node(id).ports){
     const {up,remote,l}=net.info(p.id)
     if(!up||seen.has(remote.node.id))continue
+    if(ip&&((net.node(id).type==='router'&&p.id!==id+'p0')||
+      (remote.node.type==='router'&&remote.p.id!==remote.node.id+'p0')))continue
     const next=steps.concat({id:l.id,out:p.id,in:remote.p.id})
     if(remote.node.id===to)return next
     seen.add(remote.node.id)
@@ -31,6 +33,9 @@
  protocol('ethernet',(net,{from,to,frames=6000,seconds=60})=>{
   requireState(Number.isSafeInteger(frames)&&frames>0&&frames<=1000000&&Number.isSafeInteger(seconds)&&seconds>0&&seconds<=3600,'Некорректная нагрузка')
   const steps=path(net,from,to)
+  return forward(net,from,to,steps,frames,seconds,true)
+ })
+ function forward(net,from,to,steps,frames,seconds,test){
   net.state.time+=seconds
   let delivered=steps.length?frames:0
   for(const step of steps){
@@ -41,7 +46,18 @@
    net.emit('frames',{...step,count:delivered,bad});delivered-=bad
   }
   const result={from,to,steps,frames,delivered,seconds}
-  net.emit('test',result)
+  if(test)net.emit('test',result)
   return result
+ }
+ // Упрощённое эхо в одной учебной подсети. Проверяем путь туда и обратно.
+ // Счётчики растут только на реально пройденных участках модели.
+ protocol('ping',(net,{from,to,count=4})=>{
+  requireState(Number.isInteger(count)&&count>=1&&count<=10,'Допустимо от 1 до 10 запросов')
+  requireState(+from.slice(1)<=254&&+to.slice(1)<=254,'Узел без учебного IP')
+  const steps=path(net,from,to,true)
+  const sent=forward(net,from,to,steps,count,count,false)
+  const replies=sent.delivered?forward(net,to,from,path(net,to,from,true),sent.delivered,0,false).delivered:0
+  const r={from,to,count,replies,steps,reason:!steps.length?'Нет пути между адресованными интерфейсами. Проверь порты и кабели.':''}
+  net.emit('ping',r);return r
  })
 })()
