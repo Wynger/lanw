@@ -97,7 +97,7 @@ function switchLab(button){
  lab.classList.toggle('blocked',open)
  lab.querySelector('output').textContent=open?'Запрос остановился на CHR. Учебное правило отбросило пакет.':'Ответ получен. Работают путь до склада и путь обратно.'
 }
-const practiceVisual=n=>n===5?modelChart:n===6?rackDiagram():n>=19?practice1920(n):n>=17?practice1718(n):n>=14?practice1416(n):n>=10?practice1013(n):n>=7?practice789(n):''
+const practiceVisual=n=>n===5?modelChart:n===6?rackDiagram():n===21?practice021():n>=19?practice1920(n):n>=17?practice1718(n):n>=14?practice1416(n):n>=10?practice1013(n):n>=7?practice789(n):''
 const topics456={
 4:`<h2>Зачем роутеру ноутбук?</h2>
 <p>Офис переезжает. Нужно дать сотрудникам доступ к складу и убедиться, что гости туда не попадут. Единственный роутер обслуживает кассы. Любая ошибка в рабочее время обойдётся дороже, чем час на учебном стенде.</p>
@@ -157,6 +157,7 @@ function benchView(n,page,picked){
  const task=bench456[n],bridge=n===6&&page.startsWith('Bridge')
  const tabs=bridge?'<div class="train-tabs">'+['Bridge','Ports','Hosts'].map(t=>'<button data-path="'+(t==='Bridge'?t:'Bridge / '+t)+'" aria-selected="'+(page.endsWith(t))+'">'+t+'</button>').join('')+'</div>':''
  if(bridge&&page!==task.path)return tabs+(page==='Bridge'?'<p>bridge1 · R · Running</p>':'<p>bridge1 · ether1, ether2, ether5</p>')
+ if(n===21)return bench021(page,picked);
  if(n>=17)return benchView1718(n,page,picked);
  if(n>=14)return benchView1416(n,page,picked);
  if(n>=10)return benchView1013(n,page,picked);
