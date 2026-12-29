@@ -97,7 +97,7 @@ function switchLab(button){
  lab.classList.toggle('blocked',open)
  lab.querySelector('output').textContent=open?'Запрос остановился на CHR. Учебное правило отбросило пакет.':'Ответ получен. Работают путь до склада и путь обратно.'
 }
-const practiceVisual=n=>n===5?modelChart:n===6?rackDiagram():n>=17?practice1718(n):n>=14?practice1416(n):n>=10?practice1013(n):n>=7?practice789(n):''
+const practiceVisual=n=>n===5?modelChart:n===6?rackDiagram():n>=19?practice1920(n):n>=17?practice1718(n):n>=14?practice1416(n):n>=10?practice1013(n):n>=7?practice789(n):''
 const topics456={
 4:`<h2>Зачем роутеру ноутбук?</h2>
 <p>Офис переезжает. Нужно дать сотрудникам доступ к складу и убедиться, что гости туда не попадут. Единственный роутер обслуживает кассы. Любая ошибка в рабочее время обойдётся дороже, чем час на учебном стенде.</p>
