@@ -101,7 +101,7 @@ function nextLessonLink(n){
   '<div class="next-lesson-note"><small>Следующий урок · в разработке</small><strong>'+title+'</strong></div>')+'</div>'
 }
 function retry(){z.order=[];z.wrong=[];z.solved=false;lesson(current,4)}
-const modules={0:[scene,theory,cases,win,lab,finish],1:[scene,theory1,cases,win,lab1,finish],2:[scene,theoryExtra,cases,win,labExtra,finish],3:[scene,theoryExtra,cases,win,labExtra,finish],4:[scene,theory456,cases,win,labExtra,finish],5:[scene,theory456,cases,win,labExtra,finish],6:[scene,theory456,cases,win,labExtra,finish],7:[scene,theory789,cases,win,labExtra,finish],8:[scene,theory789,cases,win,labExtra,finish],9:[scene,theory789,cases,win,labExtra,finish],10:[scene,theory1013,cases,win,labExtra,finish],11:[scene,theory1013,cases,win,labExtra,finish],12:[scene,theory1013,cases,win,labExtra,finish],13:[scene,theory1013,cases,win,labExtra,finish],14:[scene,theory1416,cases,win,labExtra,finish],15:[scene,theory1416,cases,win,labExtra,finish],16:[scene,theory1416,cases,win,labExtra,finish]}
+const modules={0:[scene,theory,cases,win,lab,finish],1:[scene,theory1,cases,win,lab1,finish],2:[scene,theoryExtra,cases,win,labExtra,finish],3:[scene,theoryExtra,cases,win,labExtra,finish],4:[scene,theory456,cases,win,labExtra,finish],5:[scene,theory456,cases,win,labExtra,finish],6:[scene,theory456,cases,win,labExtra,finish],7:[scene,theory789,cases,win,labExtra,finish],8:[scene,theory789,cases,win,labExtra,finish],9:[scene,theory789,cases,win,labExtra,finish],10:[scene,theory1013,cases,win,labExtra,finish],11:[scene,theory1013,cases,win,labExtra,finish],12:[scene,theory1013,cases,win,labExtra,finish],13:[scene,theory1013,cases,win,labExtra,finish],14:[scene,theory1416,cases,win,labExtra,finish],15:[scene,theory1416,cases,win,labExtra,finish],16:[scene,theory1416,cases,win,labExtra,finish],17:[scene,theory1718,cases,win,labExtra,finish],18:[scene,theory1718,cases,win,labExtra,finish]}
 function lesson(n,s=0){$('voice')?.pause();
  if(!modules[n]){if(!$('list')){go(1);passed.checked=false;search.value=pad(n);mapBlocks()}let el=$('row'+n);if(el){el.querySelector('.hour').focus();toggleTip(el.querySelector('.hour'))}return}
  if(current===n&&step===1&&s===2)z.theory=true; if(s===3)RouterLab.resetView()
@@ -146,7 +146,7 @@ function artwork(n){
 }
 function ctx(){return [frames[z.frame]+' / '+captions[z.frame],current>1?lessons[current][1]:current?"Три роли в сети теплицы":exhibits.map(x=>x[0]+' '+x[1]).join(', '),(current>1?extraLessons[current].cases:current?gardenCases:stories).filter((_,i)=>z.cases.includes(i)).map(x=>x[0]).join(', '),RouterLab.context()+' · шаг '+z.inspect+' из 3',current>1?(z.solved?"Готово":extraLessons[current].quiz[z.order.length][0]):(current?tasks1[z.order.length]+' · Роли ':'Таблички на местах ')+z.order.length+' из 3',z.score+'%'][step]}
 const done=n=>demo[n]!=null,ids=()=>Object.keys(demo).map(Number),badge=n=>blocks[n>>3][0][3],complete=i=>Array.from({length:blocks[i].length-1},(_,j)=>done(i*8+j)).every(Boolean)
-const specials={4:'Архитектор стенда',5:'Знаток железа',6:'Следопыт кабельных линий',2:'Знаток RouterBOOT',3:'Следопыт портов',1:'Мастер трёх ролей',0:'Хранитель истории',7:'Мастерская принята',8:'Камеры живы!',9:'Мастер диалога',10:'Счётчик байтов',11:'Диагност задержек',12:'Мастер протоколов',13:'Покоритель слоёв',14:'Мастер инкапсуляции',15:'Сетевой детектив',16:'Чистый сигнал',89:'Это мне?',90:'Транзит разрешён',91:'Сам себе источник',115:'Смена адресата',192:'Укротитель точек',203:'Верните адрес!'}
+const specials={4:'Архитектор стенда',5:'Знаток железа',6:'Следопыт кабельных линий',2:'Знаток RouterBOOT',3:'Следопыт портов',1:'Мастер трёх ролей',0:'Хранитель истории',7:'Мастерская принята',8:'Камеры живы!',9:'Мастер диалога',10:'Счётчик байтов',11:'Диагност задержек',12:'Мастер протоколов',13:'Покоритель слоёв',14:'Мастер инкапсуляции',15:'Сетевой детектив',16:'Чистый сигнал',17:'Все пары на месте',18:'Свет между корпусами',89:'Это мне?',90:'Транзит разрешён',91:'Сам себе источник',115:'Смена адресата',192:'Укротитель точек',203:'Верните адрес!'}
 function prizes(n){if(!done(n))return [];return [specials[n]||'Урок '+pad(n)+' · '+lessons[n][0],...(demo[n]===100?['Без единой ошибки']:[]),...(states[n]?.found?['Мне показалось? 👽']:[]),...(n%8===blocks[n>>3].length-2&&complete(n>>3)?[badge(n)]:[])]}
 function awardRow(n,items=prizes(n)){return items.map(x=>{
  const alien=x.includes('👽'),perfect=x==='Без единой ошибки'
@@ -214,6 +214,14 @@ const lex=[
 [16,'Частота','Число периодов за секунду, измеряется в герцах.'],
 [16,'Автосогласование','Обмен возможностями Ethernet-портов для выбора общего режима.'],
 [16,'Дуплекс','Режим обмена данными. При полном дуплексе обе стороны могут передавать одновременно.'],
+[17,'Витая пара','Кабель с попарно скрученными проводниками.'],
+[17,'T568A / T568B','Две схемы расположения жил на восьми контактах разъёма.'],
+[17,'Wire map','Карта соответствия контактов на двух концах линии.'],
+[17,'Split pair','Ошибка, при которой контакты соответствуют, но физические пары перепутаны.'],
+[18,'SFP / SFP+','Форм-факторы сменных сетевых модулей; поддерживаемые режимы зависят от порта и модуля.'],
+[18,'SM / MM','Одномодовое и многомодовое оптическое волокно.'],
+[18,'BiDi','Двусторонняя оптическая передача по одному волокну на встречных длинах волн.'],
+[18,'DDM / DOM','Цифровая диагностика модуля, включая доступные значения оптической мощности.'],
 [24,'MAC-адрес','Media Access Control. Адрес интерфейса, используемый для доставки кадров в Ethernet.'],
 [34,'Маска подсети','Показывает, какие биты IP-адреса относятся к сетевому префиксу.'],
 [41,'ARP','Address Resolution Protocol. Помогает узнать MAC-адрес соседа по его IPv4-адресу.'],
@@ -265,7 +273,7 @@ return `<div class="topgrid"><section class="feature"><div class="intro"><div cl
 <section class="panel side"><h2>Твой маршрут</h2><div class="nums"><div><strong>${count}</strong> / ${lessons.length} уроков</div><div>Награды · <strong>${ids().reduce((s,n)=>s+prizes(n).length,0)}</strong></div></div><progress max="${lessons.length}" value="${count}"></progress><h3>Быстрый переход</h3>${quickLessons(current).map(link).join("")}<button class="item" onclick="lesson(current,3)">Тренажёр WinBox</button><button class="item" onclick="blockView(0)">План первого блока →</button></section></div>
 <div class="between"><h2>Мои достижения</h2><button onclick="go(4)">Все награды ›</button></div><div class="cards achievements">${progressCards()}</div>${lowerRows()}`}
 const topics='MikroTik LAN Ethernet Ethernet IPv4 Wireshark TCPIP RouterOS DHCP IP WinBox Firewall Firewall ConnectionTracking NAT NAT RouterOS PacketFlow VLAN RSTP MultiWAN QoS WiFi WiFi CAPsMAN CAPsMAN VPN OSPF BGP IPv6 MikroTik RouterOS MikroTik ИнформационнаяБезопасность RouterOS СегментацияСети АнализЖурналов ИнформационнаяБезопасность'.split(' ')
-function tag(n){let t=lessons[n][0];return ({4:'MikroTikCHR',5:'RouterBOARD',6:'ТопологияСети',2:'RouterBOOT',3:'WinBox',1:'СетевыеУстройства',7:'MikroTik',8:'LAN',9:'КлиентСервер',10:'БитыИБайты',11:'ЗадержкаСети',12:'СетевыеПротоколы',13:'МодельOSI',14:'Инкапсуляция',15:'ДиагностикаСети',16:'Ethernet',89:'Firewall',90:'Firewall',91:'Firewall',115:'DNAT'})[n]||t.match(/CAPsMAN|FastTrack|IPsec|WireGuard|BGP|DNS|DHCP|NAT|OSPF|IPv6|VLAN|WinBox|RSTP|Wireshark|VRRP|SNMP|TCP|UDP|ARP/i)?.[0]||topics[n>>3]}
+function tag(n){let t=lessons[n][0];return ({4:'MikroTikCHR',5:'RouterBOARD',6:'ТопологияСети',2:'RouterBOOT',3:'WinBox',1:'СетевыеУстройства',7:'MikroTik',8:'LAN',9:'КлиентСервер',10:'БитыИБайты',11:'ЗадержкаСети',12:'СетевыеПротоколы',13:'МодельOSI',14:'Инкапсуляция',15:'ДиагностикаСети',16:'Ethernet',17:'ВитаяПара',18:'Оптоволокно',89:'Firewall',90:'Firewall',91:'Firewall',115:'DNAT'})[n]||t.match(/CAPsMAN|FastTrack|IPsec|WireGuard|BGP|DNS|DHCP|NAT|OSPF|IPv6|VLAN|WinBox|RSTP|Wireshark|VRRP|SNMP|TCP|UDP|ARP/i)?.[0]||topics[n>>3]}
 let gallery=null
 function sharePost(n){
  const sceneArt=new Image()
