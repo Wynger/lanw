@@ -8,8 +8,8 @@ const LanDiagram=(()=>{
  }
  const icon=t=>`<svg viewBox="0 0 44 38" width="36" height="32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${icons[t]||icons.pc}</svg>`
  const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
- function fit(net,w,h){
-  const pts=Object.values(net.state.layout)
+ function fit(net,w,h,lead=[]){
+  const pts=Object.values(net.state.layout).concat(lead.filter(p=>!p.port))
   if(!pts.length)return {x:w/2,y:h/2,zoom:1,auto:true}
   const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y)
   const dx=Math.max(...xs)-Math.min(...xs),dy=Math.max(...ys)-Math.min(...ys)
@@ -36,10 +36,10 @@ const LanDiagram=(()=>{
    // Подписи выводим с внешней стороны изгиба, чтобы они не закрывали скорость.
    const dy=Math.abs(t-v)<62&&(t-v)*k*sign<0?22:-16
    const pos=wide?'x="'+(x+7*k)+'" y="'+(y+dy)+'" text-anchor="'+(k>0?'start':'end')+'"':'x="'+(x+10)+'" y="'+(y+14*k)+'" text-anchor="start"'
-   return `<g><title>${esc(i.node.name)} · ${esc(i.name)} · ${i.status}</title>
+   return `<g data-plug="${i.p.id}" class="lan-plug"><title>Перетащи конец · ${esc(i.node.name)} · ${esc(i.name)} · ${i.status}</title>
    ${i.up?`<circle class="net-led" cx="${x}" cy="${y}" r="5"/>`:`<path class="net-down" d="M${x-4} ${y-4}l8 8m-8 0 8-8"/>`}
    ${active?`<circle class="net-pulse" cx="${x}" cy="${y}" r="9"/>`:''}
-   <text ${pos} class="net-end ${i.p.fcs?'net-fcs':''}">${esc(label)}</text></g>`
+   <text ${pos} class="net-end ${i.p.fcs?'net-fcs':''}">${esc(label)}</text><circle class="lan-grip" cx="${x}" cy="${y}" r="${Math.max(9,11/s.view.zoom)}"/></g>`
   }
   return `<g data-line="${l.id}" class="net-link ${!a.up?'off':l.health==='noise'?'noisy':''} ${selected?'selected':''}">
    <path d="${d}" class="net-hit"/><path d="${d}" class="net-wire"/>
@@ -47,16 +47,18 @@ const LanDiagram=(()=>{
    <g transform="translate(${mx},${my})"><rect x="-67" y="-10" width="134" height="20" rx="7"/><text y="4" text-anchor="middle">${a.medium==='RJ45'?'UTP':'Оптика'} · ${text}</text></g>
    ${end(a,u,v,sign)}${end(b,r,t,-sign)}</g>`
  }
- function paint(net,s,active=[]){
+ function paint(net,s,active=[],op=null){
   const {x,y,zoom}=s.view
-  const wires=net.state.links.map(l=>cable(net,l,s,active.find(e=>e.id===l.id))).join('')
+  const wires=net.state.links.filter(l=>l.id!==op?.line).map(l=>cable(net,l,s,active.find(e=>e.id===l.id))).join('')
   const nodes=net.state.nodes.map(n=>{
    const pos=net.state.layout[n.id],up=n.ports.filter(p=>net.info(p.id).up).length
-   return `<g role="button" tabindex="0" aria-label="${esc(n.name)} · ${up} активных портов" data-node="${n.id}" class="net-node ${s.selected===n.id?'chosen':''}" transform="translate(${pos.x},${pos.y})">
+   return `<g role="button" tabindex="0" aria-label="${esc(n.name)} · ${up} активных портов" data-node="${n.id}" class="net-node ${op?.target===n.id?'snap':''} ${s.selected===n.id?'chosen':''}" transform="translate(${pos.x},${pos.y})">
    <rect x="-56" y="-42" width="112" height="84" rx="14"/><g transform="translate(-18 -34)">${icon(n.type)}</g>
    <text y="17" text-anchor="middle">${esc(n.name)}</text><text class="net-sub" y="32" text-anchor="middle">${up?'● '+up+' / '+n.ports.length:'○ Нет связи'}</text></g>`
   }).join('')
-  return `<g transform="translate(${x},${y}) scale(${zoom})">${nodes}${wires}</g>`
+  const loose=s.lead&&(!op||op.line)?LanCables.draw(net,s.lead,zoom):''
+  const ghost=op?LanCables.draw(net,op.ends,zoom,true):''
+  return `<g transform="translate(${x},${y}) scale(${zoom})">${nodes}${wires}${loose}${ghost}</g>`
  }
  return {icon,paint,fit,esc}
 })()

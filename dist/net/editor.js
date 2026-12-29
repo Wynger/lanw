@@ -1,7 +1,7 @@
 // Контроллер редактора. Все изменения физических соединений идут через ядро.
 const Topology=(()=>{
  const {esc,icon}=LanDiagram
- let tools,net,s,root,svg,panel,drag,pending,observer,timer,active=[],warning='',blocked=false
+ let drop,tools,net,s,root,svg,panel,drag,pending,observer,timer,active=[],warning='',blocked=false
  const $n=id=>root.querySelector('#net-'+id)
  const button=(act,text,css='')=>`<button type="button" class="${css}" data-act="${act}">${text}</button>`
  const opts=(list,value)=>list.map(([id,text])=>`<option value="${id}" ${value===id?'selected':''}>${esc(text)}</option>`).join('')
@@ -13,7 +13,7 @@ const Topology=(()=>{
   try{s=LanSession.restore(localStorage)}catch{blocked=true;s=LanSession.create();warning='Не удалось прочитать сохранение. Исходная копия сохранена, автозапись отключена.'}
   net=new LanCore.Network(s.state)
   if(!chosen())s.selected=nodes()[0]?.[0]||null
-  pending=null;active=[]
+  drop=null;pending=null;active=[]
   net.subscribe(e=>{if(e.kind==='frames')active.push(e)})
  }
  function stop(){
@@ -28,10 +28,11 @@ const Topology=(()=>{
   view.innerHTML=`<section class="network" id="network">
   <div class="net-head"><div><div class="label">LANW　 /　 ПРАКТИКА</div><h1 id="net-title">Топология</h1></div>
   <div class="net-tools">${button('exit','← К практике')}${button('wide','Развернуть')}${button('reset','Сбросить')}</div></div>
-  <div id="net-tabs" class="net-tools"></div><div id="net-map"><div class="net-palette"><b>Добавить</b>${[...LanCore.types].map(([key,v])=>button('add:'+key,icon(key)+esc(v.label))).join('')}</div>
+  <div id="net-tabs" class="net-tools"></div><div id="net-map"><div class="net-palette"><b>Добавить</b><span id="net-spool"></span>${[...LanCore.types].map(([key,v])=>button('add:'+key,icon(key)+esc(v.label))).join('')}</div>
   <div class="net-grid"><div class="net-work">
    <div class="net-controls">${button('out','−')}<output id="net-scale"></output>${button('in','+')}${button('fit','Уместить')}${button('undo','Отменить ход')}</div>
    <svg id="net-field" role="group" aria-label="Схема сети. Выбери устройство и перемещай стрелками." tabindex="0"></svg>
+   <div id="net-picker" hidden></div>
    <div class="net-legend"><span>● Связь</span><span>× Разрыв</span><span>! Ошибки</span><span>⇢ Передача</span></div>
    <div class="net-message" role="status" id="net-message"></div>
   </div><aside id="net-panel"></aside></div>
@@ -42,7 +43,7 @@ const Topology=(()=>{
   root.onclick=click;root.onchange=change;root.onkeydown=key;root.onsubmit=submit
   root.oninput=e=>{if(e.target.id==='net-input')LanPanels.session(tools,chosen()).draft=e.target.value}
   svg.onpointerdown=down;svg.onpointermove=move;svg.onpointerup=up;svg.onpointercancel=cancel
-  svg.onwheel=e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();zoom(e.deltaY<0?1.12:1/1.12,e.offsetX,e.offsetY)}
+  svg.onwheel=e=>{if(drop||drag)return;if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();zoom(e.deltaY<0?1.12:1/1.12,e.offsetX,e.offsetY)}
   observer=new ResizeObserver(()=>{if(!root||tools.tab!=='map')return;if(s.view.auto)fit();else paint()})
   observer.observe(svg)
   if(s.view.auto)fit()
@@ -53,16 +54,26 @@ const Topology=(()=>{
   $n('save').textContent=warning||'Схема сохранена в этом браузере · Виртуальное время '+net.state.time+' с'
  }
  function paint(){
-  svg.innerHTML=LanDiagram.paint(net,s,active)
+  const op=drop||(drag?.moved&&drag.plug)||null
+  svg.innerHTML=LanDiagram.paint(net,s,active,op)
+  if(drop){
+   const picker=$n('picker'),pt=net.state.layout[drop.target],v=s.view
+   const x=pt.x*v.zoom+v.x,y=pt.y*v.zoom+v.y
+   const left=x+72*v.zoom+picker.offsetWidth<svg.clientWidth?x+72*v.zoom:x-72*v.zoom-picker.offsetWidth
+   picker.style.left=(svg.offsetLeft+Math.max(4,Math.min(svg.clientWidth-picker.offsetWidth-4,left)))+'px'
+   picker.style.top=(svg.offsetTop+Math.max(4,Math.min(svg.clientHeight-picker.offsetHeight-4,y-picker.offsetHeight/2)))+'px'
+  }
   $n('scale').textContent=Math.round(100*s.view.zoom)+'%'
   root.querySelector('[data-act="undo"]').disabled=!s.undo
  }
- function fit(){s.view=LanDiagram.fit(net,svg.clientWidth,svg.clientHeight);paint()}
+ function fit(){s.view=LanDiagram.fit(net,svg.clientWidth,svg.clientHeight,s.lead||[]);paint()}
  function zoom(factor,x=svg.clientWidth/2,y=svg.clientHeight/2){
   const v=s.view,z=Math.max(.16,Math.min(3,v.zoom*factor)),r=z/v.zoom
   s.view={x:x+(v.x-x)*r,y:y+(v.y-y)*r,zoom:z,auto:false};paint();save()
  }
  function redraw(message=''){
+  if(s.lead&&!LanCables.valid(net,s.lead))s.lead=null
+  $n('spool').innerHTML=s.lead?button('discard','Убрать кабель'):button('lead','＋ Кабель','cta')
   const map=tools.tab==='map'
   $n('map').hidden=!map;$n('pane').hidden=map
   $n('tabs').innerHTML=LanPanels.nav(tools)
@@ -83,7 +94,7 @@ const Topology=(()=>{
   <div class="net-ports">${list}</div>${s.port?details(net.info(s.port)):''}
   <details><summary>Положение и удаление</summary><div class="net-tools">${['←','↑','↓','→'].map((v,i)=>button('move:'+i,v)).join('')}${button('remove','Удалить узел')}</div></details>`:'Добавь устройство из палитры.'
   const line=pending?net.port(pending.origin):null
-  $n('message').innerHTML=esc(message||'Перетащи узел или полотно. Выбери порт в карточке устройства, чтобы подключить кабель.')+
+  $n('message').innerHTML=esc(message||(s.lead?'Перетащи жёлтый штекер на устройство и выбери порт.':'Нажми «＋ Кабель» или перетащи конец существующей линии на другой порт.'))+
    (line?'<div>От '+esc(line.node.name)+' / '+esc(line.name)+' · Выбери другой узел и порт. '+button('cancel','Отмена')+'</div>':'')
   const result=last()
   // На маленьком экране подписи схемы можно прочесть и без масштабирования.
@@ -129,6 +140,25 @@ const Topology=(()=>{
  function command(act,arg){
   let msg=''
   const id=s.selected,port=s.port,l=net.cable(port)
+  if(drag?.plug)return
+  if(drop){
+   const op=drop
+   drop=null;$n('picker').hidden=true
+   if(act==='plug'){
+    const next=LanCables.attach(net,op,arg)
+    if(!op.line)s.lead=next
+    s.selected=op.target;s.port=arg
+    if(!next){active=[];s.last=null}
+    redraw(next?'Первый конец закреплён. Перетащи второй штекер.':'Кабель подключён.')
+    return
+   }
+   paint()
+  }
+  if(act==='lead'){
+   pending=null;s.view.auto=false
+   s.lead=LanCables.create(s.view,svg.clientWidth,svg.clientHeight)
+  }
+  if(act==='discard')s.lead=null
   if(act==='exit'){stop();go(2);return}
   if(act==='tab'){tools.tab=arg;pending=null}
   if(act==='page')tools.page=arg
@@ -181,11 +211,13 @@ const Topology=(()=>{
   }
   if(act==='port'){
    if(pending){
+    if(s.lead?.some(p=>p.port&&(p.port===arg||p.port===pending.origin)))throw Error('Порт занят свободным кабелем. Заверши подключение или убери кабель.')
     net.connect(pending.origin,arg,pending.id)
     msg='Кабель подключён';pending=null;s.last=null;active=[]
    }
    s.port=arg
   }
+  if(act==='wire'&&s.lead?.some(p=>p.port===port))throw Error('Перетащи свободный штекер на второе устройство.')
   if(act==='wire'||act==='rewire'){
    pending={origin:port,id:l?.id};msg='Закреплён выбранный конец кабеля.'
   }
@@ -206,6 +238,14 @@ const Topology=(()=>{
  // Мышь и касание работают в одной системе координат. Сдвиг схемы не меняет сеть.
  function down(e){
   if(e.button!==0||drag)return
+  if(drop){command('cancel');return}
+  const key=e.target.closest('[data-plug]')?.dataset.plug
+  if(key){
+   pending=null
+   drag={plug:LanCables.begin(net,s.lead,key),key,x:e.clientX,y:e.clientY,pointer:e.pointerId}
+   svg.setPointerCapture(e.pointerId)
+   return
+  }
   const id=e.target.closest('[data-node]')?.dataset.node
   const line=e.target.closest('[data-line]')?.dataset.line
   const pos=id?net.state.layout[id]:s.view
@@ -217,6 +257,11 @@ const Topology=(()=>{
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y
   if(!drag.moved&&Math.hypot(dx,dy)<4)return
   drag.moved=true
+  if(drag.plug){
+   const rect=svg.getBoundingClientRect()
+   LanCables.track(net,s.view,drag.plug,e.clientX-rect.left,e.clientY-rect.top)
+   paint();return
+  }
   const {id,start}=drag
   s.view.auto=false
   if(id)net.move(id,start.x+dx/s.view.zoom,start.y+dy/s.view.zoom)
@@ -224,12 +269,34 @@ const Topology=(()=>{
   paint()
  }
  function cancel(){if(!drag)return
+  if(drag.plug){drag=null;paint();return}
   if(drag.id)net.move(drag.id,drag.start.x,drag.start.y)
   else s.view=drag.start
   drag=null;paint()
  }
  function up(e){
   if(!drag||drag.pointer!==e.pointerId)return
+  if(drag.plug){
+   move(e)
+   const {plug:op,key,moved}=drag
+   drag=null
+   if(!moved){
+    if(op.line){s.port=key;s.selected=net.port(key).node.id}
+    redraw();return
+   }
+   if(op.target){
+    drop=op
+    const picker=$n('picker')
+    picker.innerHTML=LanCables.menu(net,op);picker.hidden=false
+    paint();picker.querySelector('button:not(:disabled)').focus({preventScroll:true})
+    return
+   }
+   // Промах при переносе рабочего конца не обрывает линию.
+   const rect=svg.getBoundingClientRect()
+   if(!op.line&&e.clientX>=rect.left+14&&e.clientX<=rect.left+svg.clientWidth-14&&
+     e.clientY>=rect.top+14&&e.clientY<=rect.top+svg.clientHeight-14)s.lead=op.ends
+   redraw();return
+  }
   const {id,line,start,moved}=drag;drag=null
   if(id){
    if(moved)s.undo={id,...start}
@@ -277,6 +344,8 @@ const Topology=(()=>{
    e.target.value=t.history[t.cursor]??t.draft
    return
   }
+  if(e.key==='Escape'&&drag){cancel();return}
+  if(e.key==='Escape'&&drop){command('cancel');svg.focus();return}
   if(e.key==='Escape'){command(pending?'cancel':root.classList.contains('net-full')?'wide':'cancel');return}
   const id=e.target.closest('[data-node]')?.dataset.node
   if(!id)return

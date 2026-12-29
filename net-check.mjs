@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 
 // Подключаем ровно те модули, которые открывает пользователь.
-const files=['core','ethernet','scenarios','session','diagram','operations','panels','editor']
+const files=['core','ethernet','scenarios','session','diagram','operations','panels','cables','editor']
 const source=files.map(f=>readFileSync('dist/net/'+f+'.js','utf8')).join('\n;')
 const api=runInNewContext(source+'\n;({LanCore,LanScenarios,LanSession,LanDiagram})')
 const {LanCore:C,LanScenarios:S,LanSession:L,LanDiagram:D}=api
@@ -181,4 +181,59 @@ test('Панель, журнал, терминал и эхо работают с
  assert.deepEqual(net.snapshot(),snapshot)
  net.remove('n4')
  assert(ops.events(net).some(e=>/CAM-03.*кабель снят/.test(e.text)))
+})
+
+test('Два свободных штекера, выбор порта, отмена и перенос подключённого конца',()=>{
+ for(const width of [360,409,1200]){
+  const fields={},db=new Map()
+  function element(id){
+   return fields[id]??={classList:{contains:()=>false},clientWidth:width,clientHeight:410,
+    offsetLeft:0,offsetTop:40,offsetWidth:254,offsetHeight:290,style:{},
+    getBoundingClientRect:()=>({left:35,top:100}),focus(){},pause(){},setPointerCapture(){},querySelector:element,querySelectorAll:()=>[]}
+  }
+  const storage={getItem:k=>db.get(k),setItem:(k,v)=>db.set(k,v)}
+  const ui=runInNewContext(source+'\n;Topology',{view:{},document:{},window:{scrollTo(){}},location:{protocol:'file:'},renderMenu(){},Template:{leave(){}},$:element,
+   ResizeObserver:class{observe(){}disconnect(){}},localStorage:storage,setTimeout(){},clearTimeout(){}})
+  ui.open()
+  const root=fields.network,field=fields['#net-field']
+  const click=act=>root.onclick({target:{closest:()=>({dataset:{act}})}})
+  const state=()=>JSON.parse(storage.getItem(L.key))
+  function drop(key,id){
+   const {view,state:{layout}}=state(),p=layout[id]
+   const e={button:0,pointerId:6,target:{closest:k=>k==='[data-plug]'?{dataset:{plug:key}}:null},clientX:60,clientY:120}
+   field.onpointerdown(e)
+   const end={...e,clientX:35+view.x+view.zoom*p.x,clientY:100+view.y+view.zoom*p.y}
+   field.onpointermove(end)
+   assert.match(field.innerHTML,/net-node snap/)
+   field.onpointerup(end)
+   const picker=fields['#net-picker']
+   assert.equal(picker.hidden,false)
+   assert.match(picker.style.left,/^\d+(\.\d+)?px$/)
+   return picker.innerHTML
+  }
+  click('in');click('lead')
+  assert.match(field.innerHTML,/data-plug="1"/)
+  const before=state().state
+  assert.match(drop('1','n1'),/Занят/)
+  click('plug:n1p1')
+  assert.deepEqual(state().state,before)
+  ui.open()
+  assert.equal(state().lead[1].port,'n1p1')
+  assert.match(drop('0','n1'),/Тот же узел/)
+  root.onkeydown({key:'Escape',target:field})
+  assert.match(drop('0','n2'),/Нужен RJ45/)
+  click('plug:n2p3')
+  const line=state().state.links.at(-1)
+  assert.deepEqual([line.a,line.b],['n2p3','n1p1'])
+  assert.equal(state().lead,null)
+  drop('n2p3','n2');click('cancel')
+  assert.deepEqual(state().state.links.at(-1),line)
+  drop('n2p3','n2');click('plug:n2p4')
+  assert.deepEqual(state().state.links.at(-1),{...line,a:'n2p4'})
+  drop('n2p2','n1');click('plug:n1p2')
+  click('send');assert.equal(state().last.delivered,0)
+  drop('n1p2','n2');click('plug:n2p2')
+  click('send');assert.equal(state().last.delivered,6000)
+  ui.stop()
+ }
 })

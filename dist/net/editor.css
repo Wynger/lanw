@@ -136,3 +136,16 @@ body.net-lock{overflow:hidden}
  #net-form button{width:100%}
  #net-output{white-space:pre-wrap;overflow-wrap:anywhere}
 }
+/* Меню привязано к полю, поэтому не уезжает при прокрутке страницы. */
+.net-work{position:relative}
+.net-node.snap rect{stroke:#ffce67;stroke-width:4;fill:#504482}
+.lan-plug{cursor:grab}
+.lan-grip{fill:transparent;stroke:#abdefc;stroke-width:1;stroke-opacity:.55;vector-effect:non-scaling-stroke}
+.lan-grip:hover,.lan-plug:hover .lan-grip{stroke:#ffce67;stroke-width:3;stroke-opacity:1}
+#net-picker{position:absolute;z-index:4;width:min(254px,96%);padding:10px;background:#fff;border-radius:13px;border:1px solid #bec7ed;box-shadow:0 12px 32px #10143370}
+#net-picker>div{max-height:182px;overflow:auto;margin:8px 0}
+#net-picker button{display:flex;width:100%;justify-content:space-between;align-items:center;padding:8px;font-size:13px;margin:2px 0}
+#net-picker button:disabled{opacity:.68}
+#net-picker button small{color:#246550}
+#net-picker button:disabled small{color:#923744}
+#net-spool button{width:100%;justify-content:center}
