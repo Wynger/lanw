@@ -38,7 +38,7 @@ test('Hosting pages',()=>{
 })
 test('Twenty-two lessons, legacy progress, trainers, retries and sharing',()=>{
  const box={assert,location:{origin:'https://demo.test',pathname:'/',hash:''},Image:class {},window:{addEventListener(){},scrollTo(){}},menu:{},view:{},localStorage:{getItem(){},setItem(k,v){this.save=v}},document:{getElementById(){return {pause(){},addEventListener(){}}}}}
- for(const file of ['router','lesson000','videos','poster','lesson001','lessons23','lessons456','lessons789','lessons1013','lessons1416','lessons1718','lessons1920','lesson021','course'])runInNewContext(read('dist/'+file+'.js','utf8'),box,{filename:file})
+ for(const file of ['router','lesson000','videos','poster','lesson001','lessons23','lessons456','lessons789','lessons1013','lessons1416','lessons1718','lessons1920','lesson021','study','template','template-example','course'])runInNewContext(read('dist/'+file+'.js','utf8'),box,{filename:file})
  runInNewContext(`
  // Visiting a later lesson must never skip the first lesson without a credit.
  for(const [scores,visited,expected] of [

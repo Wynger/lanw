@@ -1,0 +1,203 @@
+// Каркас урока. Содержимое и операции стенда регистрируются в файле сценария.
+// В режиме предпросмотра используется отдельная попытка без зачёта в основном курсе.
+const Template=(()=>{
+ const entries=new Map()
+ const names=['Вспомнить','Теория','Три кейса','Прогноз','Лабораторная','Проверка','Разбор']
+ const times=[90,225,270,90,450,270,225]
+ const {esc,clock}=Study
+ const requiredSteps=['case0','case1','case2','forecast','lab','control']
+ let n,c,a,started=0,playing=false,visible=false
+ function register(id,data){
+  if(entries.has(id)||data.cases.length!==3||data.tests.length<2||data.hints.length!==3||data.reviews.length<2)throw Error('Проверь сценарий '+id)
+  entries.set(id,data)
+ }
+ function fresh(c){return {version:c.version,skill:c.skill,page:0,answers:{},first:{},errors:[],variant:0,hints:0,network:c.lab.init(),elapsed:times.map(()=>0),retries:times.map(()=>0),video:0,positions:{},selection:{},best:null,attempt:1}}
+ function validate(attempts){
+  for(const [id,x] of Object.entries(attempts)){
+   const cfg=entries.get(+id)
+   if(!cfg||x.version!==cfg.version||x.skill!==cfg.skill||!Number.isInteger(x.page)||!names[x.page]||typeof x.first!=='object'||!x.first||typeof x.answers!=='object'||!x.answers||!Array.isArray(x.errors)||!cfg.tests[x.variant]||!Number.isInteger(x.variant)||!Number.isInteger(x.hints)||x.hints<0||x.hints>3||!x.positions||!x.selection||!cfg.lab.valid(x.network))throw Error()
+   for(const arr of [x.elapsed,x.retries])if(!Array.isArray(arr)||arr.length!==7||arr.some(t=>!Number.isFinite(t)||t<0))throw Error()
+   if(typeof x.text!=='undefined'&&typeof x.text!=='string')throw Error()
+   if(!Number.isInteger(x.attempt)||x.attempt<1||requiredSteps.some(k=>[x.answers[k],x.first[k]].some(v=>v!=null&&typeof v!=='boolean')))throw Error()
+   if([x.best,x.score,x.attempt,x.video].some(v=>v!=null&&!Number.isFinite(v)))throw Error()
+  }
+ }
+ // Время скрытой вкладки и явной паузы исключаем. Секунды видео не дублируем в теории.
+ function tick(){
+  const now=Date.now()
+  if(started&&visible&&!a.paused){
+   const delta=Math.max(0,now-started)/1000
+   if(playing)a.video+=delta
+   else (a.retryPage===a.page||a.attempt>1?a.retries:a.elapsed)[a.page]+=delta
+  }
+  started=visible&&!a.paused&&!document.hidden?now:0
+ }
+ function leave(){
+  if(!visible)return
+  tick();visible=false;playing=false;started=0;keep()
+ }
+ window.addEventListener('pagehide',leave)
+ window.addEventListener('pageshow',e=>{if(e.persisted&&document.getElementById('study-lesson'))open(n)})
+ window.addEventListener('visibilitychange',()=>{if(visible){tick();keep()}})
+ function open(id,stage){
+  leave();$('voice')?.pause()
+  n=id;c=entries.get(id)
+  a=Study.book().attempts[id]??=fresh(c)
+  if(stage!=null)a.page=stage
+  if(location.protocol!=='file:')history.replaceState(null,'','/'+location.search+'#template-'+pad(n))
+  document.title=pad(n)+' · '+lessons[n][0]
+  renderMenu(2);visible=true;started=0;draw(true)
+ }
+ function nav(i){
+  if(!names[i])return
+  if(a.page===1&&i===2&&!a.paused)a.theory=true
+  tick();playing=false;a.page=i;a.notice='';draw(true)
+ }
+ function setText(v){a.text=v.slice(0,600);keep()}
+ const btn=(text,action,style='')=>`<button class="${style}" onclick="Template.${action}">${text}</button>`
+ const checks=()=>requiredSteps.slice(1)
+ const labels=['Кейс с опорой','Кейс без опоры','Прогноз','Лабораторная','Обоснование']
+ function required(){return requiredSteps.filter(k=>!a.answers[k])}
+ function mark(k,ok,why){
+  tick()
+  a.first[k]??=ok
+  if(ok){a.answers[k]=true;a.retryPage=null;a.notice=''}
+  else{
+   a.retryPage=a.page;a.notice=why;a.errors.push(why)
+   const sure=$('certainty')?.value==='yes'
+   Study.record(n,false,sure)
+  }
+  draw()
+ }
+ function respond(k,index){
+  if(a.answers[k]||!requiredSteps.includes(k))return
+  if(k==='control'&&!a.answers.lab)return
+  const q=question(k)
+  if(!q||!q[1][index])return
+  const correct=index===q[2]
+  if(k==='forecast')a.predicted??=index
+  if(k==='control'&&!correct)a.variant=(a.variant+1)%c.tests.length
+  mark(k,correct,q[4]?.[index]||q[3])
+ }
+ function question(k){
+  if(k==='control')return c.tests[a.variant]
+  if(k==='forecast')return c.forecast
+  return c.cases[Number(k.slice(-1))]
+ }
+ function task(k){
+  const [q,choices,correct,why]=question(k)
+  const done=a.answers[k]
+  return `<h2>${q}</h2>${k==='forecast'&&a.predicted!=null?c.demonstration(a.predicted):''}
+  ${done?`<p class="study-ok">✓ ${choices[correct]}</p><p>${why}</p>`:Study.confidence()+choices.map((v,i)=>btn(v,"respond('"+k+"',"+i+")",'choice')).join('')}`
+ }
+ function hint(){
+  if(a.hints===3)return
+  if(a.answers.lab)return
+  a.hints++
+  const s=Study.skill(n);s.hints++;s.status='С подсказкой'
+  if(a.hints===3){a.variant=(a.variant+1)%c.tests.length;delete a.answers.control}
+  draw()
+ }
+ function labAction(action){
+  if(a.answers.lab||!a.answers.forecast)return
+  const result=c.lab.apply(a.network,action)
+  a.notice=result.message||''
+  if(result.pass!=null)mark('lab',result.pass,result.message)
+  else draw()
+ }
+ function reveal(skip){
+  if(!skip&&!a.text?.trim()){a.notice='Напиши ответ или выбери «Не помню».';draw();return}
+  a.recall=true;a.notice='';draw()
+ }
+ function restart(){
+  if(a.score==null)return
+  tick()
+  const next=fresh(c);next.best=a.best;next.attempt=a.attempt+1;next.variant=(a.variant+1)%c.tests.length
+  next.previous={elapsed:a.elapsed,retries:a.retries,video:a.video,score:a.score}
+  a=Study.book().attempts[n]=next;draw(true)
+ }
+ function pause(){tick();a.paused=!a.paused;playing=false;draw()}
+ function media(el,key,event){
+  if(!visible||!el.isConnected)return
+  tick();a.positions[key]=el.currentTime
+  if(event==='play')view.querySelectorAll('video').forEach(other=>{if(other!==el)other.pause()})
+  playing=Array.from(view.querySelectorAll('video')).some(v=>!v.paused)
+  if(event!=='timeupdate'||Math.floor(el.currentTime)%5===0)keep()
+ }
+ function choose(i){const v=c.videos[i];a.selection[v.group]=v.id;draw()}
+ function films(){
+  const groups=new Set()
+  return c.videos.map((v,i)=>{
+   let menu=''
+   if(v.group){
+    if(groups.has(v.group))return ''
+    groups.add(v.group)
+    const group=c.videos.filter(t=>t.group===v.group)
+    v=group.find(t=>t.id===a.selection[v.group])||group[0];i=c.videos.indexOf(v)
+    menu=group.map(t=>btn(t.title,'choose('+c.videos.indexOf(t)+')',t===v?'active':'')).join('')
+   }
+   return menu+`<h3>${v.title}</h3><video controls preload="metadata" src="${v.src}#t=${Number(a.positions[i])||v.start||0}${v.end?','+v.end:''}" onplay="Template.media(this,${i},'play')" onpause="Template.media(this,${i},'pause')" ontimeupdate="Template.media(this,${i},'timeupdate')"></video>`
+  }).join('')
+ }
+ function summary(){
+  const pending=required()
+  if(pending.length)return '<h2>Осталось выполнить</h2>'+[...new Set(pending.map(k=>k.startsWith('case')?2:k==='forecast'?3:k==='lab'?4:5))].map(i=>btn(names[i]+' →','nav('+i+')')).join(' ')
+  if(a.score==null){
+   // Ошибка снижает балл первой попытки, но исправление открывает зачёт.
+   a.score=Math.round(100*checks().filter(k=>a.first[k]===true).length/checks().length)
+   a.best=Math.max(a.best||0,a.score)
+   Study.record(n,true)
+   if(!c.preview)c.credit(n,a.best)
+  }
+  return `<div class="label">${c.preview?'Пробный зачёт':'Зачёт'} · ${pad(n)}</div><h2>${c.success}</h2>
+  <div class="study-score"><b>${a.score}% за попытку</b><span>Лучший результат · ${a.best}%</span></div>
+  <p>С первого раза</p>${checks().map((k,i)=>`<div class="study-line">${labels[i]}<b>${a.first[k]?'✓ Верно':'Исправлено'}</b></div>`).join('')}
+  ${a.errors.length?'<p><b>Разбор Киры</b> · '+esc(a.errors[0])+'</p>':''}
+  <h3>Взгляд инфобезопасника</h3><p>${c.risk}</p>
+  <p>${Study.skill(n).due?'Повторить · '+Study.label(Study.skill(n).due):'Цикл повторений завершён'}</p>
+  <details><summary>Время по этапам</summary>${names.map((t,i)=>`<p>${t} · ${clock(Math.floor(a.elapsed[i]))} · повторы ${clock(Math.floor(a.retries[i]))}</p>`).join('')}Видео · ${clock(Math.floor(a.video))}</details>
+  <div class="row">${btn('Пройти заново','restart()')}<button onclick="go(0)">В кабинет</button></div>${nextLessonLink(n)}`
+ }
+ function content(){
+  switch(a.page){
+   case 0:return `<div class="study-intro"><div><div class="label">По памяти · без оценки</div><h2>${c.recall}</h2><p>${c.context}</p>
+    <textarea aria-label="Ответ по памяти" maxlength="600" oninput="Template.setText(this.value)" placeholder="Что проверишь первым?" ${a.recall?'readonly':''}>${esc(a.text)}</textarea>
+    ${a.recall?'<p class="study-ok">Кира · '+c.model+'</p>'+c.alternatives:`<div class="row">${btn('Сверить ответ','reveal(false)','cta')}${btn('Не помню','reveal(true)')}</div>`}</div>${c.picture||''}</div>`
+   case 1:return `<div class="label">Заявка · ${c.place}</div><h2>${c.issue}</h2><p>${c.goal}</p>${c.theory}${c.audio?'<audio controls src="'+c.audio+'"></audio>':''}${films()}`
+   case 2:{
+    const i=[0,1,2].find(i=>!a.answers['case'+i])
+    return c.cases.map((q,j)=>a.answers['case'+j]?'<p class="study-ok">✓ '+q[0]+' '+q[3]+'</p>':'').join('')+
+     (i===undefined?'<h2>Все три случая разобраны</h2>':i===0?`<div class="label">01 · Вместе с Кирой</div><h2>${c.cases[0][0]}</h2><p>${c.cases[0][3]}</p>${btn('Понятно, к следующему','example()','cta')}`:
+     '<div class="label">'+(i===1?'02 · С опорой':'03 · Самостоятельно')+'</div>'+(i===1?'<p>'+c.cue+'</p>':'')+task('case'+i))
+   }
+   case 3:return task('forecast')
+   case 4:return !a.answers.forecast?btn('Сначала сделай прогноз →','nav(3)','cta'):c.lab.render(a.network,a.answers.lab)+
+    c.hints.slice(0,a.hints).map((t,i)=>'<p class="study-tip">Кира · '+(i+1)+' / 3　'+t+'</p>').join('')+
+    (!a.answers.lab&&a.hints<3?btn('Подсказка Киры · '+(a.hints+1)+' / 3','hint()'):'')
+   case 5:return a.answers.lab?'<p class="study-target">На другом порту выбери вывод, который подтверждают оба замера. Обрати внимание на число кадров.</p>'+task('control'):btn('Сначала выполни лабораторную →','nav(4)','cta')
+   case 6:return summary()
+  }
+ }
+ function draw(top=false){
+  tick();playing=false
+  const i=a.page,body=a.paused?'<h2>Занятие на паузе</h2>':content()
+  const t=Study.duration(c.videos,a.selection)
+  const completed=[a.recall,a.theory,a.answers.case2,a.answers.forecast,a.answers.lab,a.answers.control,a.score!=null]
+  const ready=[a.recall,true,a.answers.case2,a.answers.forecast,a.answers.lab,a.answers.control,false][i]
+  view.innerHTML=`<article id="study-lesson" class="study">
+  <div class="study-head"><div class="label">${c.preview?'ПРЕДПРОСМОТР · ':''}УРОК ${pad(n)} · ${c.place}</div>
+  <h1>${lessons[n][0]}</h1><p>${Study.estimate(c.videos,a.selection)}</p>
+  <div class="row">${btn(a.paused?'Продолжить':'Пауза','pause()')}<button onclick="go(3)">Словарь</button></div></div>
+  <nav aria-label="Этапы урока" class="study-nav">${names.map((v,k)=>btn((completed[k]?'✓ ':k+1+' · ')+v,'nav('+k+')',i===k?'active':'')).join('')}</nav>
+  <section class="panel study-body"><div class="label">ЭТАП ${i+1} ИЗ 7　 /　 ${clock(times[i]+(i===1?t||0:0))}${i===1&&t===null?' + видео':''}</div>
+  ${i===0&&!a.paused?'<p class="study-target"><b>Цель</b> · '+c.goal+'.</p>':''}
+  ${body}${!a.paused&&a.notice?'<aside role="status" class="study-error">'+esc(a.notice)+'</aside>':''}
+  ${a.paused?'':`<footer class="row">${i?btn('← Назад','nav('+(i-1)+')'):''}${ready?btn(names[i+1]+' →','nav('+(i+1)+')','cta'):''}</footer>`}</section>
+  ${c.preview?'<p><small>Пробная попытка сохраняется отдельно. Прогресс основного курса не меняется.</small></p>':''}</article>`
+  keep()
+  if(top)window.scrollTo(0,0)
+  else if(a.notice)view.querySelector?.('.study-error')?.scrollIntoView({block:'nearest'})
+ }
+ return {register,open,nav,setText,reveal,respond,example:()=>mark('case0',true),hint,labAction,leave,pause,restart,media,choose,validate,
+  entry:id=>entries.get(id),reviews:id=>entries.get(id).reviews,active:()=>visible?n:null}
+})()

@@ -12,9 +12,9 @@ System:'Certificates|Clock|Console|Disks|Health|History|Identity|LEDs|License|Lo
 Tools:'Bandwidth Server|Bandwidth Test|E-mail|Flood Ping|Graphing|IP Scan|MAC Server|Netwatch|Packet Sniffer|Ping|Ping Speed|Profile|RoMON|SMS|Speed Test|Telnet|Torch|Traceroute|Traffic Monitor|Wake on LAN'}
 const paths={Search:'M10 3a7 7 0 1 0 0 14 7 7 0 1 0 0-14M15 15l6 6',WiFi:'M2 8Q12 -1 22 8M5 11Q12 5 19 11M8 14Q12 10 16 14M12 16v5M6 21h12',Interfaces:'M2 5h20v13H2zM6 9h6v5H6zM16 9h2M16 13h2M5 18v3M19 18v3',WireGuard:'M12 2l9 4v6q0 6-9 10Q3 18 3 12V6zM8 8h8v6h-3v3h-2v-3H8z',PPP:'M2 3h15v12H2zM7 16v5h15V9h-4M6 7h7M6 11h3',Bridge:'M3 19V5M21 19V5M3 7q9 12 18 0M3 16h18M8 12v4M16 12v4',Switch:'M2 4h20v6H2zM5 13v7M10 13v7M15 13v7M20 13v7',Mesh:'M4 4L20 9L11 21ZM4 4l1 12 6 5M5 16l15-7',MPLS:'M3 12L13 2h8v8L11 20zM16 6h1M6 18l-3 3',Routing:'M3 5h4l10 14h4M3 19h4L17 5h4M18 2l3 3-3 3M18 16l3 3-3 3',System:'M10 2h4l1 3 3 1 3-1 2 4-3 2v3l2 2-2 3-3-1-3 2v2h-4l-1-3-3-1-2 1-3-4 3-2v-3L1 8l2-3 3 1 3-1zM12 8a4 4 0 1 1 0 8 4 4 0 1 1 0-8',Queues:'M2 18a10 10 0 1 1 20 0zM12 16l5-8M6 14l-2-1M8 9L7 7M12 8V5',Files:'M2 5h8l2 3h9v3M2 5v15h18l3-9H5L2 20',Log:'M4 3h16v18H4zM8 8h8M8 12h8M8 16h5',Tools:'M19 3q-8-2-8 7L3 18l3 3 8-8q8 0 7-8l-5 5-3-3z',Partition:'M12 2a10 10 0 1 0 10 10H12ZM15 2v7h7Q21 3 15 2Z',RADIUS:'M9 3a4 4 0 1 0 0 8 4 4 0 1 0 0-8M2 21q0-8 8-8M20 13a4 4 0 1 0-5 6L20 14M15 19l-3 3'}
 function icon(n){return n==='IP'||n==='IPv6'?'<b class="ipr">'+(n==='IP'?'v4':'v6')+'</b>':'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+(paths[n]||paths.WireGuard)+'"/></svg>'}
-let skin='WinBox',page='',branch='',picked=false,switching=false
+let skin='Интерфейс',page='',branch='',picked=false,switching=false
 function resetView(){
- if(!switching){page='';branch='';skin='WinBox';picked=false}
+ if(!switching){page='';branch='';skin='Интерфейс';picked=false}
  switching=false
 }
 const pages=new Map()
@@ -42,11 +42,11 @@ register('System / Identity',()=>'<p>Identity　<b>LAB-'+pad(current)+'</b></p><
 function rail(){return menu.map(n=>'<button data-nav="'+n+'" '+(branches[n]?'aria-expanded="'+(branch===n)+'"':'')+' class="'+(branch===n||page.split(' / ')[0]===n?'sel':'')+'">'+icon(n)+n+(branches[n]?'<span>'+(branch===n?'‹':'›')+'</span>':'')+'</button>').join('')}
 function render(){
 
- return `<div class="rlintro"><h2>${current>1?extraLessons[current].title:current?'Куда подключена точка доступа?':'Где посмотреть версию RouterOS?'}</h2><div class="rlswitch">${['WinBox','WebFig'].map(n=>'<button data-mode="'+n+'" aria-pressed="'+(skin===n)+'">'+n+'</button>').join('')}</div></div>
- <p>${skin==='WinBox'?'WinBox - приложение для настройки RouterOS.':'WebFig - веб-интерфейс RouterOS в браузере.'} ${current>1?extraLessons[current].guide:current?'Ты на коммутаторе теплицы. Открой <b>Interfaces</b> (интерфейсы) и выбери строку порта, к которому подключена точка <b>AP-01</b>. Монтажник сверил кабели и подписал их в <b>Comment</b>.':'Открой <b>System</b> (система), затем <b>Resources</b> (ресурсы). Нажми на строку с установленной версией системы.'}</p>
+ return `<div class="rlintro"><h2>${current>1?extraLessons[current].title:current?'Куда подключена точка доступа?':'Где посмотреть версию RouterOS?'}</h2><div class="rlswitch">${['Интерфейс','WebFig'].map(n=>'<button data-mode="'+n+'" aria-pressed="'+(skin===n)+'">'+n+'</button>').join('')}</div></div>
+ <p>${skin==='Интерфейс'?'Учебная панель LANW для настройки RouterOS.':'WebFig - веб-интерфейс RouterOS в браузере.'} ${current>1?extraLessons[current].guide:current?'Ты на коммутаторе теплицы. Открой <b>Interfaces</b> (интерфейсы) и выбери строку порта, к которому подключена точка <b>AP-01</b>. Монтажник сверил кабели и подписал их в <b>Comment</b>.':'Открой <b>System</b> (система), затем <b>Resources</b> (ресурсы). Нажми на строку с установленной версией системы.'}</p>
  <div id="rl" class="${skin==='WebFig'?'web':'box'} ${page?'showpage':''}">
- <div class="rltop">${skin==='WinBox'?'◈　WinBox　 ·　 admin@192.0.2.1　 ·　 LAB-'+pad(current)+'':'MikroTik　 /　 WebFig　 ·　 LAB-'+pad(current)+''}<span>Учебный стенд</span></div>
- <div class="rlbar"><button data-menu>☰ Меню</button>${skin==='WinBox'?'<span>Session　 Settings　 Dashboard</span><span>↶　 ↷　 ⛨ Safe Mode</span>':'<span>WebFig　 Quick Set　 Terminal</span>'}</div>
+ <div class="rltop"><strong>LANW · ${skin}</strong><span>LAB-${pad(current)}</span></div>
+ <div class="rlbar"><button data-menu>☰ Меню</button><span>admin@192.0.2.1</span><span>Учебная среда</span></div>
  <div class="rlbody"><div class="rlrail"><label>${icon('Search')}<input type="search" placeholder="Search" aria-label="Поиск по меню"></label><div class="rlitems">${rail()}</div></div>
  <div class="rldesk"></div><div class="rlpopup" hidden></div></div>
  <div class="rlstatus">LAB-${pad(current)}　 ·　 ${skin} <span>CPU 3%　 ·　 196.2 MiB free</span></div></div>
@@ -55,7 +55,15 @@ function render(){
 function mount(){
  let host=$('rl'),desk=host.querySelector('.rldesk'),pop=host.querySelector('.rlpopup'),items=host.querySelector('.rlitems'),input=host.querySelector('input')
  const buttons=a=>a.map(p=>'<button data-path="'+p+'">'+p.split(' / ').pop()+'</button>').join('')
- const draw=()=>{desk.innerHTML=page?`<section class="rlwindow"><div class="rltitle">${icon(page.split(' / ')[0])} ${page}<button aria-label="Закрыть окно" data-close>×</button></div><div class="rlcontent">${bench456[current]?benchView(current,page,picked):pages.has(page)?pages.get(page)():'<p>Этот раздел пока доступен только в меню.</p><p>Для задания открой '+(current===2?'System → RouterBOARD':current?'Interfaces':'System → Resources')+'.</p>'}</div></section>`:'<div class="rlblank">MikroTik</div>';desk.scrollTop=0}
+ const draw=()=>{desk.innerHTML=page?`<section class="rlwindow"><div class="rltitle">${icon(page.split(' / ')[0])} ${page}<button aria-label="Закрыть окно" data-close>×</button></div><div class="rlcontent">${bench456[current]?benchView(current,page,picked):pages.has(page)?pages.get(page)():'<p>Этот раздел пока доступен только в меню.</p><p>Для задания открой '+(current===2?'System → RouterBOARD':current?'Interfaces':'System → Resources')+'.</p>'}</div></section>`:'<div class="rlblank" aria-hidden="true"></div>'
+  // Берём форму очков из шапки. Одноцветный контур задаётся только в тренажёре.
+  if(!page){
+   const mark=desk.querySelector('.rlblank')
+   mark.innerHTML=$('brand').innerHTML
+   mark.querySelector('defs')?.remove?.()
+  }
+  desk.scrollTop=0
+ }
  function hide(){pop.hidden=true;branch='';items.innerHTML=rail();input.value=''}
  function menuOpen(){host.classList.remove('showpage');hide()}
  function show(n){

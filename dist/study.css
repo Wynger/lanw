@@ -1,0 +1,53 @@
+/* Сетка учебного кабинета и адаптивные карточки этапов. */
+.study,.study-hub,.study-plan{overflow-wrap:anywhere}
+.study-hub,.study-intro{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:18px 0}
+.study-hub h2,.study-body h2{margin:12px 0}
+.study-hub summary{cursor:pointer;font-size:1.25rem;font-weight:800}
+.skill-row{display:grid;gap:6px;border-top:1px solid #e4e6f4;padding:14px 0}
+.skill-row button{justify-self:start}
+.study-plan{font-size:.94rem;padding:12px 0;line-height:1.65}
+.study-head{background:radial-gradient(ellipse at 92% 120%,#7531bd,transparent 58%),linear-gradient(115deg,#17153f,#253490);color:white;padding:clamp(18px,3vw,38px);border-radius:22px}
+.study-head h1{font-size:clamp(1.7rem,3.8vw,3rem);margin:.25em 0;line-height:1.1;color:white}
+.study-head .label{color:#afdfff}
+.study-head button{background:#ffffff19;color:white;border:1px solid #ffffff47}
+.study-nav{display:flex;flex-wrap:wrap;gap:6px;padding:14px 0}
+.study-nav button{flex:1 1 auto;padding:10px;font-size:.95rem}
+.study-nav .active{color:white;background:linear-gradient(110deg,#294eea,#9228bc)}
+.study-body{padding:clamp(16px,3vw,40px);font-size:1.06rem;line-height:1.6}
+.study-body footer{margin-top:20px;justify-content:space-between}
+.study-art{width:100%;border-radius:16px;aspect-ratio:1.5;object-fit:cover}
+.study :is(video,audio,textarea,select,button){max-width:100%}
+.study textarea{width:100%;min-height:110px;padding:14px;border:1px solid #c7c9e6;border-radius:12px;font:inherit;resize:vertical;margin-bottom:12px}
+.study .choice{display:block;width:100%;text-align:left;margin:9px 0;white-space:normal}
+.study :is(.study-ok,.study-tip,.study-error){padding:14px 18px;border-radius:12px}
+.study-ok{color:#125239;background:#e2faef}
+.study-tip{color:#362783;background:#eeeeff}
+.study-error{color:#802d0b;background:#fff0dd;margin-top:12px}
+.certainty{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:15px 0}
+.certainty select{font:inherit;background:white;border:1px solid #d5d9ef;border-radius:10px;padding:8px;color:#332c65}
+.study-bench{background:#181740;color:#ecedff;border-radius:16px;padding:20px;margin:18px 0}
+.study-bench b{color:#b4d7ff}
+.study-line,.study-score,.study-metrics{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;padding:10px 0}
+.study-metrics span{display:grid;min-width:0}
+.study-metrics b,.study-score b{font-size:1.6rem}
+.study-score{align-items:center;color:#493499}
+@media(max-width:760px){
+ .study-hub,.study-intro{grid-template-columns:minmax(0,1fr)}
+ .study-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .study-nav button{padding:9px 4px;white-space:normal;font-size:.85rem}
+ .study .row{flex-wrap:wrap}
+ .study .row button{white-space:normal;min-width:0}
+ .study-art{grid-row:1;aspect-ratio:2}
+}
+.study-target{padding:10px 15px;border-left:4px solid #6f46db;background:#f4f3ff}
+.study-body :is(h2,h3){line-height:1.28}
+.study .study-nav button:focus-visible,.study button:focus-visible{outline:3px solid #5476ed;outline-offset:3px}
+.study-head .row{gap:10px}
+.study .study-head button:hover{background:#ffffff36}
+.study .study-body .row{display:flex;flex-wrap:wrap}
+.study .study-body .row button{white-space:normal}
+.study-body details{padding:14px}
+.study-body video{display:block;width:min(100%,820px);margin:auto}
+.study-hub .panel{min-width:0}
+.study-hub .item{white-space:normal}
+.glossary button{max-width:100%;white-space:normal}
