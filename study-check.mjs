@@ -421,7 +421,7 @@ test('Повторная попытка · ошибка и пауза сохра
  assert.equal(done(10),false)
  `)
 })
-test('План · 401 уроков, словарь, награды и поиск после вставки RADIUS',()=>{
+test('План · 401 урок, словарь, награды и поиск после вставки RADIUS',()=>{
  const b=run(null)
  b.js(`
  assert.equal(lessons.length,401)
