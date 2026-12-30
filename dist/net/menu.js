@@ -3,7 +3,23 @@
 const LanMenu=(()=>{
 const split=s=>s.split('|')
 const menu=split('WiFi|Interfaces|WireGuard|PPP|Bridge|Switch|Mesh|IP|IPv6|MPLS|Routing|System|Queues|Dot1X|Files|Log|RADIUS|Tools|Partition|Make Supout.rif')
+// План разработки. При подготовке урока сначала проверяем его зависимости.
+// Названия окон на стенде и в каталоге получаются из одного списка.
+const planned=[
+ {name:'Сервер RADIUS',lessons:[176,177,180,182,183,216,223],group:'RADIUS',label:'Server'},
+ {name:'Windows Server NPS',lessons:[178,179,183,217,219,223],group:'RADIUS',label:'Windows NPS'},
+ {name:'Active Directory · пользователи и группы',lessons:[179,181,221,223],group:'RADIUS',label:'Active Directory'},
+ {name:'Настройки RADIUS в LANW',lessons:[180,181,183,194,205,219,228],group:'RADIUS',label:'Client'},
+ {name:'Обмен запросами RADIUS',lessons:[177,180,183,216,217],group:'RADIUS',label:'Request Flow'},
+ {name:'Журнал входов и отказов',lessons:[180,181,183,222,223,308],group:'RADIUS',label:'Access Log'},
+ {name:'Dot1X · контроль порта',lessons:[216,220,222,223,300],group:'Dot1X',label:'Authenticator'},
+ {name:'Клиент 802.1X и EAP',lessons:[216,217,219,220],group:'Dot1X',label:'Supplicant'},
+ {name:'Выдача и проверка сертификатов',lessons:[218,219,223],group:'Dot1X',label:'Certificates'},
+ {name:'Динамическое назначение VLAN',lessons:[221,222,223],group:'Dot1X',label:'Dynamic VLAN'}
+]
+const pending=path=>path==='System / Users / AAA'?{name:'Доступ через RADIUS',lessons:[181]}:planned.find(t=>t.group+' / '+t.label===path)
 const branches={
+...Object.fromEntries(['RADIUS','Dot1X'].map(g=>[g,planned.filter(t=>t.group===g).map(t=>t.label).join('|')])),
 Switch:'Switch|Port|VLAN|Rule|Host',
 IP:'ARP|Accounting|Addresses|Cloud|DHCP Client|DHCP Relay|DHCP Server|DNS|Firewall|Hotspot|IPsec|Kid Control|Neighbors|Packing|Pool|Routes|SMB|SNMP|Services|Settings|Socks|TFTP|Traffic Flow|UPnP|Web Proxy',
 IPv6:'Addresses|DHCP Client|DHCP Relay|DHCP Server|Firewall|ND|Neighbors|Pool|Routes|Settings',
@@ -31,7 +47,7 @@ function icon(n){return n==='IP'||n==='IPv6'?'<b class="ipr">'+(n==='IP'?'v4':'v
   'IP / DHCP Server':'DHCP|Networks|Leases|Options',
   'Routing / OSPF':'Instances|Areas|Interface Templates|Interfaces|Neighbors',
   'Routing / BGP':'Connections|Templates|Sessions',
-  'System / Users':'Users|Groups|Active Users|SSH Keys',
+  'System / Users':'Users|Groups|AAA|Active Users|SSH Keys',
   'Tools / MAC Server':'MAC Telnet|MAC WinBox|MAC Ping'
  }
  const roots=[...menu,'Terminal']
@@ -48,20 +64,25 @@ function icon(n){return n==='IP'||n==='IPv6'?'<b class="ipr">'+(n==='IP'?'v4':'v
  const all=[...walk(''),...interfaceTabs.map(name=>'Interfaces / '+name)]
  const compact=s=>s.toLowerCase().replace(/[^a-zа-яё0-9]/g,'')
  function search(q){
-  const words=q.toLowerCase().split(/[\s/→]+/).map(compact).filter(Boolean)
+  const words=q.toLowerCase().replace('радиус','radius').split(/[\s/→]+/).map(compact).filter(Boolean)
   if(!words.length)return []
-  return all.filter(path=>words.every(w=>compact(path).includes(compact(w)))).sort((a,b)=>Number(!!actions[b])-Number(!!actions[a]))
+  return all.filter(path=>words.every(w=>compact(path+' '+(pending(path)?.name||'')).includes(w))).sort((a,b)=>Number(!!actions[b])-Number(!!actions[a]))
  }
  // Иконка следует цвету подписи. Текст доступен при наведении и для экранного диктора.
  const clock='<svg class="lan-clock" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" role="img" aria-label="В разработке"><title>В разработке</title><circle cx="10" cy="10" r="8"/><path d="M10 5.5V10l3 2"/></svg>'
+ function roadmap(){
+  return `<details class="future-labs"><summary>${clock} В разработке · RADIUS и 802.1X</summary>
+   <div>${planned.map(t=>`<button type="button" disabled><span>${t.name}<small>С урока ${t.lessons[0]}</small></span>${clock}</button>`).join('')}</div></details>`
+ }
  function item(path,page,full=false){
   const branch=Object.hasOwn(sections,path),active=titles[page]?.replaceAll(' → ',' / ')
   const selected=path===active||active?.startsWith(path+' / ')
   const name=path.split(' / ').at(-1)
   const attr=branch?'data-branch="'+path+'" aria-expanded="false" aria-controls="lan-fly"':actions[path]?'data-act="'+actions[path]+'"':'disabled'
+  const future=pending(path)
   const text=full?path.replaceAll(' / ',' → '):name
   return `<button type="button" ${attr} class="${selected?'current':''}" ${path===active?'aria-current="page"':''}>
-   ${!full&&!path.includes('/')?icon(name):''}<span>${text}</span>${branch?'<b aria-hidden="true">›</b>':!actions[path]?clock:''}</button>`
+   ${!full&&!path.includes('/')?icon(name):''}<span>${text}${future?'<small>Урок '+future.lessons[0]+'</small>':''}</span>${branch?'<b aria-hidden="true">›</b>':!actions[path]?clock:''}</button>`
  }
  function render(page){
   return `<div role="group" class="lan-menu" aria-label="Разделы LANW">
@@ -146,5 +167,5 @@ function icon(n){return n==='IP'||n==='IPv6'?'<b class="ipr">'+(n==='IP'?'v4':'v
   document.addEventListener('focusin',outside)
   return ()=>{document.removeEventListener('pointerdown',outside);document.removeEventListener('focusin',outside)}
  }
- return {clock,menu,branches,split,icon,titles,interfaceTabs,render,mount,search,children,actions}
+ return {planned,pending,roadmap,clock,menu,branches,split,icon,titles,interfaceTabs,render,mount,search,children,actions}
 })()

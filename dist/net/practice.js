@@ -24,7 +24,7 @@ const Practice=(()=>{
     <button class="cta" onclick="Template.open(${id})">Открыть урок →</button></div>
    </section>`]
   })
-  return controls+labs.join('')
+  return controls+LanMenu.roadmap()+labs.join('')
  }
  function enter(title,body){
   Template.leave();Topology.stop();renderMenu(2)

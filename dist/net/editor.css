@@ -188,3 +188,13 @@ body.net-lock{overflow:hidden}
 .lan-interface-tabs{background:none;border:0;box-shadow:none;border-radius:0;margin:0 0 10px}
 .lan-interface-tabs summary{cursor:pointer;color:#4c418a;font-size:14px;padding:4px 0}
 .lan-interface-tabs[open] .net-tools{padding-top:6px}
+/* Список будущих инструментов не закрывает рабочие вкладки стенда. */
+.future-labs{margin:0 0 16px;border:1px solid #dcdcf2;background:#f9f9ff;border-radius:14px;box-shadow:none}
+.future-labs summary{padding:12px 16px;color:#433582;font-size:15px;cursor:pointer}
+.future-labs>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:8px;padding:0 12px 12px}
+.future-labs button:disabled,#rl button:disabled{display:flex;align-items:center;gap:8px;text-align:left;background:white;color:#535778;opacity:1;cursor:default}
+.future-labs button:disabled{padding:12px;border:1px solid #e1e2f5;border-radius:10px;font-size:14px;white-space:normal}
+.future-labs button .lan-clock,#rl button:disabled .lan-clock{margin-left:auto;flex:none;color:inherit}
+.future-labs small,.lan-options small,.lan-items small{display:block;color:inherit;font-weight:500;font-size:12px}
+.lab-pending{display:block;margin-top:8px;color:#585183;font-size:13px;line-height:1.5}
+.lab-pending svg,.future-labs summary svg{vertical-align:-2px;margin-right:4px}

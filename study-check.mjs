@@ -421,3 +421,46 @@ test('Повторная попытка · ошибка и пауза сохра
  assert.equal(done(10),false)
  `)
 })
+test('План · 313 уроков, словарь, награды и поиск после вставки RADIUS',()=>{
+ const b=run(null)
+ b.js(`
+ assert.equal(lessons.length,313)
+ assert.equal(blocks.length,40)
+ assert.ok(blocks.slice(0,-1).every(g=>g.length===9))
+ assert.equal(blocks.at(-1).length,2)
+ assert.equal(topics.length,blocks.length)
+ assert.equal(Object.keys(modules).length,24)
+ assert.equal(specials[200],'Укротитель точек')
+ assert.equal(specials[211],'Верните адрес!')
+ assert.match(security[308],/учётной записи/)
+ for(const [key,n] of Object.entries({'CAPsMAN':200,'RADIUS':177,'802.1X':216,'ИБ':280,'Уязвимость':282,'Минимальные привилегии':285,'Zero Trust':286,'Матрица доступа':297,'Инцидент ИБ':304})){
+  assert.equal(lex.find(row=>row[1]===key)[0],n)
+ }
+ const search={value:'радиус'},passed={checked:false},list={}
+ mapBlocks()
+ for(const n of [176,183,216,223])assert.ok(list.innerHTML.includes('id="row'+n+'"'))
+ search.value='312';mapBlocks()
+ assert.ok(list.innerHTML.includes('id="row312"'))
+ assert.equal(list.innerHTML.match(/class="entry"/g).length,1)
+ `)
+})
+test('Лаборатория · будущие инструменты показаны без активных команд',()=>{
+ const b=run(null)
+ b.js(`
+ go(2)
+ assert.ok(view.innerHTML.includes('В разработке · RADIUS и 802.1X'))
+ assert.equal(LanMenu.roadmap().match(/ disabled/g).length,LanMenu.planned.length)
+ assert.doesNotMatch(LanMenu.roadmap(),/onclick|data-act=/)
+ for(const t of LanMenu.planned){
+  const path=t.group+' / '+t.label
+  assert.ok(LanMenu.children(t.group).includes(path))
+  assert.equal(LanMenu.actions[path],undefined)
+  assert.equal(LanMenu.pending(path),t)
+  for(const n of t.lessons)assert.ok(full(n).includes(t.name))
+ }
+ assert.ok(LanMenu.search('радиус').includes('RADIUS / Client'))
+ assert.ok(LanMenu.search('сертификат').includes('Dot1X / Certificates'))
+ Topology.open()
+ assert.ok(view.innerHTML.includes('В разработке · RADIUS и 802.1X'))
+ `)
+})

@@ -41,9 +41,15 @@ function render(){
  <div class="rlstatus">LAB-${pad(current)}　 ·　 ${skin} <span>CPU 3%　 ·　 196.2 MiB free</span></div></div>
  <aside id="feedback" role="status">${picked?current>1?extraLessons[current].ok:current?portOK:'Верно! Version - установленная версия RouterOS. Board Name - модель платы.':'Это отдельная учебная модель с примерными данными. Состав меню зависит от устройства, версии и пакетов. Подключения к роутеру нет.'}</aside>`
 }
+// В дополнительном стенде будущие пункты также доступны только для просмотра.
+function menuButton(p,search=false){
+ const future=LanMenu.pending(p),label=search?p:p.split(' / ').pop()
+ if(future)return '<button disabled title="Урок '+future.lessons[0]+'">'+label+LanMenu.clock+'</button>'
+ return '<button '+(branches[p]?'data-nav':'data-path')+'="'+p+'">'+label+'</button>'
+}
 function mount(){
  let host=$('rl'),desk=host.querySelector('.rldesk'),pop=host.querySelector('.rlpopup'),items=host.querySelector('.rlitems'),input=host.querySelector('input')
- const buttons=a=>a.map(p=>'<button data-path="'+p+'">'+p.split(' / ').pop()+'</button>').join('')
+ const buttons=a=>a.map(p=>menuButton(p)).join('')
  const draw=()=>{desk.innerHTML=page?`<section class="rlwindow"><div class="rltitle">${icon(page.split(' / ')[0])} ${page}<button aria-label="Закрыть окно" data-close>×</button></div><div class="rlcontent">${bench456[current]?benchView(current,page,picked):pages.has(page)?pages.get(page)():'<p>Этот раздел пока доступен только в меню.</p><p>Для задания открой '+(current===2?'System → RouterBOARD':current?'Interfaces':'System → Resources')+'.</p>'}</div></section>`:'<div class="rlblank" aria-hidden="true"></div>'
   // Берём форму очков из шапки. Одноцветный контур задаётся только в тренажёре.
   if(!page){
@@ -63,7 +69,7 @@ function mount(){
  if((!current||[2,4,5,7].includes(current))&&n==='System'||current===9&&n==='IP'){z.inspect=Math.max(1,z.inspect);keep()}
  }
  function open(p){hide();page=p;host.classList.add('showpage');if(current===6&&p==='Bridge'||current===9&&p==='IP / Firewall'){z.inspect=Math.max(1,z.inspect);keep()}if(bench456[current]?p===bench456[current].path:(!current&&p==='System / Resources')||(current===2?p==='System / RouterBOARD':current&&p==='Interfaces')){z.inspect=Math.max(2,z.inspect);keep()}draw()}
- input.oninput=()=>{let q=input.value.trim().toLowerCase();branch='';pop.hidden=true;items.innerHTML=q?menu.flatMap(n=>[n,...(branches[n]?split(branches[n]).map(p=>n+' / '+p):[])]).filter(x=>x.toLowerCase().includes(q)).map(p=>'<button '+(branches[p]?'data-nav':'data-path')+'="'+p+'">'+p+'</button>').join('')||'<small>Нет совпадений</small>':rail()}
+ input.oninput=()=>{let q=input.value.trim().toLowerCase();branch='';pop.hidden=true;items.innerHTML=q?menu.flatMap(n=>[n,...(branches[n]?split(branches[n]).map(p=>n+' / '+p):[])]).filter(x=>x.toLowerCase().includes(q)) .map(p=>menuButton(p,true)).join('')||'<small>Нет совпадений</small>':rail()}
  host.onclick=e=>{
  let b=e.target.closest('button')
  if(!b){if(!pop.contains(e.target)&&e.target!==input)hide();return}

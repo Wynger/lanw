@@ -98,7 +98,7 @@ const Topology=(()=>{
   el.innerHTML=`<section class="network" id="network">
   <div class="net-head"><div><div class="label">LANW　 /　 ПРАКТИКА</div><h1 id="net-title">Топология</h1></div>
   <div class="net-tools">${lessonHost?'':button('exit','← В лабораторию')}${button('wide','Развернуть')}${button('reset','Сбросить')}</div></div>
-  <div id="net-tabs" class="net-tools"></div><div id="net-map"><div class="net-palette"><b>Добавить</b><span id="net-spool"></span>${lessonHost?'':[...LanCore.types].map(([key,v])=>button('add:'+key,icon(key)+esc(v.label))).join('')}</div>
+  <div id="net-tabs" class="net-tools"></div>${lessonHost?'':LanMenu.roadmap()}<div id="net-map"><div class="net-palette"><b>Добавить</b><span id="net-spool"></span>${lessonHost?'':[...LanCore.types].map(([key,v])=>button('add:'+key,icon(key)+esc(v.label))).join('')}</div>
   <div class="net-grid"><div class="net-work">
    <div class="net-controls">${button('out','−')}<output id="net-scale"></output>${button('in','+')}${button('fit','Уместить')}${button('undo','Отменить ход')}</div>
    <svg id="net-field" role="group" aria-label="Схема сети. Выбери устройство и перемещай стрелками." tabindex="0"></svg>
