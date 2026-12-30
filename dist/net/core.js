@@ -78,7 +78,7 @@ const LanCore=(()=>{
   info(id){
    const local=this.port(id),l=this.cable(id)
    const remote=l?this.port(l.a===id?l.b:l.a):null
-   const status=!local.p.on?'Выключен':!remote?'Свободен':!remote.p.on?'Сосед выключен':l.health==='broken'?'Обрыв':'Link up'
+   const status=local.node.powered===false||remote?.node.powered===false?'Нет питания':!local.p.on?'Выключен':!remote?'Свободен':!remote.p.on?'Сосед выключен':l.health==='broken'?'Обрыв':'Link up'
    return {...local,remote,l,status,up:status==='Link up',rate:status==='Link up'?Math.min(local.speed,remote.speed):0}
   }
   // Перед изменением проверяем оба конца. При ошибке исходная линия остаётся целой.
@@ -99,6 +99,16 @@ const LanCore=(()=>{
   resetCounters(id){
    const {p}=this.port(id)
    p.tx=0;p.rx=0;p.fcs=0;this.emit('reset',{id})
+  }
+  // Старые снимки без поля powered считаем включёнными.
+  setPower(id,on){
+   const node=this.node(id)
+   const prev=node.ports.map(p=>this.info(p.id).up)
+   node.powered=on
+   node.ports.forEach((p,i)=>{
+    const info=this.info(p.id)
+    if(info.up!==prev[i])this.emit('link',{id:info.l.id,up:info.up})
+   })
   }
   setPort(id,on){
    const old=this.info(id)

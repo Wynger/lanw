@@ -121,7 +121,15 @@ const Template=(()=>{
  function measure(value){
   if(visible&&a.page===5&&!a.answers.lab){a.network.delta=value.slice(0,6);keep()}
  }
- function findGuest(){states[n].found=true;keep();draw()}
+ function findGuest(){
+  states[n].found=true;keep()
+  // Находка не должна прерывать рассказ Киры.
+  const guest=$('visitor')
+  if(guest?.setAttribute){
+   guest.classList.add('caught');guest.setAttribute('aria-pressed','true')
+   view.querySelector('.study-scene small').textContent='👽 Пасхалка найдена'
+  }else draw()
+ }
  function labAction(action){
   if(!visible||a.paused||a.page!==5||a.answers.lab||!a.answers.forecast)return
   const result=c.lab.apply(a.network,action)
@@ -185,13 +193,41 @@ const Template=(()=>{
   <details><summary>Время по этапам</summary>${names.map((t,i)=>`<p>${t} · ${clock(Math.floor(a.elapsed[i]))} · повторы ${clock(Math.floor(a.retries[i]))}</p>`).join('')}Видео · ${clock(Math.floor(a.video))}</details>
   <div class="row">${btn('Пройти заново','restart()')}<button onclick="go(0)">В кабинет</button></div>${nextLessonLink(n)}`
  }
+ // Сцену ведёт одна звуковая дорожка. Номер кадра определяется временем,
+ // поэтому перемотка и ручной выбор работают и без автозапуска звука.
+ function slideAt(time){return Math.max(0,c.scene.slides.findLastIndex(row=>row[0]<=time))}
+ function syncScene(el){
+  if(!visible||a.page!==0||!el.isConnected)return
+  a.positions.scene=el.currentTime
+  const i=slideAt(el.currentTime)
+  if($('scene-caption').dataset.slide!==String(i)){
+   $('scene-caption').dataset.slide=i
+   $('scene-caption').textContent=c.scene.slides[i][2]
+   $('scene-overlay').textContent=c.scene.slides[i][1]
+   view.querySelectorAll('.scene-strip button').forEach((b,k)=>{b.classList.toggle('active',k===i);b.setAttribute('aria-pressed',String(k===i))})
+   keep()
+  }
+ }
+ function jumpScene(i){
+  const el=$('scene-sound')
+  el.currentTime=c.scene.slides[i][0]
+  syncScene(el);keep()
+ }
+ function scene(){
+  const time=Number(a.positions.scene)||0,i=slideAt(time),slides=c.scene.slides
+  return `<div class="duo study-scene"><div class="scene-shot">${c.picture()}<div id="scene-overlay">${slides[i][1]}</div></div>
+   <div><div class="label">КИРА · ОЗВУЧКА И СУБТИТРЫ</div><h2>${c.scene.title}</h2>
+   <p id="scene-caption" data-slide="${i}">${slides[i][2]}</p>
+   <audio id="scene-sound" controls preload="metadata" src="${c.scene.src}" onloadedmetadata="this.currentTime=${time}" ontimeupdate="Template.syncScene(this)" onpause="Template.syncScene(this)"></audio>
+   <div class="scene-strip">${slides.map((row,k)=>`<button aria-label="Кадр ${k+1} · ${row[1]}" aria-pressed="${i===k}" class="${i===k?'active':''}" onclick="Template.jumpScene(${k})">${k+1}</button>`).join('')}</div>
+   <div class="study-target"><b>Задача</b> · ${c.goal}.</div>
+   <small>${states[n].found?'👽 Пасхалка найдена':'Кто ещё заглянул на ферму?'}</small></div></div>`
+ }
  function content(){
   switch(a.page){
-   case 0:return `<div class="duo study-scene">${c.picture()}<div>
-    ${c.scene}<p class="study-target"><b>Задача</b> · ${c.goal}.</p>
-    </div></div>`
+   case 0:return scene()
    case 1:return `<div class="study-intro">${c.recallDiagram(a.recall)}<div><div class="label">По памяти · без оценки</div><h2>${c.recall}</h2><p>${c.context}</p>
-    <textarea aria-label="Ответ по памяти" maxlength="600" oninput="Template.setText(this.value)" placeholder="Какая скорость и почему?" ${a.recall?'readonly':''}>${esc(a.text)}</textarea>
+    <textarea aria-label="Ответ по памяти" maxlength="600" oninput="Template.setText(this.value)" placeholder="${c.placeholder||'Какая скорость и почему?'}" ${a.recall?'readonly':''}>${esc(a.text)}</textarea>
     ${a.recall?'<p class="study-ok">Кира · '+c.model+'</p>'+c.alternatives:`<div class="row">${btn('Сверить ответ','reveal(false)','cta')}${btn('Не помню','reveal(true)')}</div>`}</div></div>`
    case 2:return `<div class="label">Заявка · ${c.place}</div><h2>${c.issue}</h2><p>${c.goal}</p>${c.theory}${c.audio?'<audio controls src="'+c.audio+'"></audio>':''}${films()}`
    case 3:{
@@ -201,10 +237,10 @@ const Template=(()=>{
      '<div class="label">'+(i===1?'02 · С опорой':'03 · Самостоятельно')+'</div>'+(i===1?'<p>'+c.cue+'</p>':'')+task('case'+i))
    }
    case 4:return task('forecast')
-   case 5:return !a.answers.forecast?btn('Сначала сделай прогноз →','nav(4)','cta'):c.lab.render(a.network,a.answers.lab)+
+   case 5:return !a.answers.forecast?btn('Сначала сделай прогноз →','nav(4)','cta'):c.lab.render(a.network,a.answers.lab)+btn('Попробовать в песочнице','fork()')+
     c.hints.slice(0,a.hints).map((t,i)=>'<p class="study-tip">Кира · '+(i+1)+' / 3　'+t+'</p>').join('')+
     (!a.answers.lab&&a.hints<3?btn('Подсказка Киры · '+(a.hints+1)+' / 3','hint()'):'')
-   case 6:return a.answers.lab?'<p class="study-target">На другом порту выбери вывод, который подтверждают оба замера. Обрати внимание на число кадров.</p>'+task('control'):btn('Сначала выполни лабораторную →','nav(5)','cta')
+   case 6:return a.answers.lab?`<p class="study-target">${c.controlIntro||'На другом порту выбери вывод, который подтверждают оба замера. Обрати внимание на число кадров.'}</p>`+task('control'):btn('Сначала выполни лабораторную →','nav(5)','cta')
    case 7:return summary()
   }
  }
@@ -235,6 +271,6 @@ const Template=(()=>{
   if(top)window.scrollTo(0,0)
   else if(a.notice)view.querySelector?.('.study-error')?.scrollIntoView({block:'nearest'})
  }
- return {register,open,measure,findGuest,nav,setText,reveal,respond,example:()=>mark('case0',true),hint,labAction,leave,pause,restart,media,choose,validate,
+ return {fork:()=>Topology.fork(n,a.network.s),register,open,syncScene,jumpScene,measure,findGuest,nav,setText,reveal,respond,example:()=>mark('case0',true),hint,labAction,leave,pause,restart,media,choose,validate,
   entry:id=>entries.get(id),reviews:id=>entries.get(id).reviews,active:()=>visible?n:null}
 })()

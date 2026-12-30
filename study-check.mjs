@@ -6,14 +6,14 @@ import {test} from 'node:test'
 const shell=read('dist/index.html','utf8')
 function run(saved,hash=''){
  let now=1000
- const fields={}
+ const fields={},otherKeys=new Map()
  function el(id){return fields[id]??={id,addEventListener(){},pause(){},focus(){},scrollIntoView(){},value:'',classList:{contains:()=>false},
     querySelector:el,querySelectorAll:()=>[],clientWidth:820,clientHeight:410}}
  const view=el('view'),location={hash,pathname:'/',search:'',protocol:'https:'}
  const box=createContext({assert,location,view,Image:class {},window:{addEventListener(){},scrollTo(){}},
   history:{replaceState(a,b,url){location.hash=new URL(url,'https://example.test').hash}},
   document:{getElementById:el},ResizeObserver:class{observe(){}disconnect(){}},setTimeout(){},clearTimeout(){},confirm:()=>true,menu:{querySelectorAll(){return []}},
-  localStorage:{getItem(){return saved},setItem(k,data){assert.equal(k,'oleg.path.v1');saved=data}},now:()=>now,fields})
+  localStorage:{getItem(k){return k==='oleg.path.v1'?saved:otherKeys.get(k)},setItem(k,data){if(k==='oleg.path.v1')saved=data;else otherKeys.set(k,data)}},now:()=>now,fields})
  const js=s=>runInContext(s,box)
  js(`Date.now=now
  const click=act=>fields.network.onclick({target:{closest:()=>({dataset:{act}})}})
@@ -197,4 +197,74 @@ test('022 · шапка, вопрос по сцене и остановка уч
  b.js('Template.pause()')
  b.wait(2000)
  b.js('Template.nav(1);assert.equal(pilotAttempt().elapsed[0],5)')
+})
+
+test('023 · ИК, журнал, повторная загрузка, контроль датчика и зачёт',()=>{
+ let b=run(null,'#template-023')
+ assert.match(b.view.innerHTML,/scene023.mp3/)
+ b.js('Template.nav(2)')
+ assert.match(b.view.innerHTML,/40:57/)
+ b.js(`
+ Template.nav(3);Template.example();Template.respond('case1',0);Template.respond('case2',1)
+ Template.nav(4);Template.respond('forecast',1);Template.nav(5)
+ click('power:night')
+ const n=Study.book().attempts[23].network
+ assert.ok(n.baseline)
+ assert.deepEqual(n.s.state.events.filter(e=>e.kind==='link').slice(-2).map(e=>e.up),[false,true])
+ click('power:supply');click('send');click('probe')
+ assert.equal(Lab023.apply(n,'check').pass,false)
+ click('power:night')
+ assert.equal(Lab023.apply(n,'check').pass,false)
+ `)
+ b=run(b.save(),'#template-023')
+ b.js(`click('probe');Template.labAction('check');Template.nav(6);Template.respond('control',1);Template.nav(7);assert.equal(demo[23],100)`)
+ assert.match(b.view.innerHTML,/victory-023.png/)
+})
+test('Практика · отдельная тренировка и свободная копия без зачёта',()=>{
+ const b=run(null,'#template-022')
+ b.js(`
+ go(2);Practice.train(22);click('send');Practice.delta('30');click('health:ok');click('send');click('probe');Practice.grade(22)
+ assert.match(fields['training-result'].textContent,/пройдена/)
+ assert.equal(done(22),false)
+ Topology.open()
+ const orig=localStorage.getItem('lanw.topology')
+ Template.open(22,4);Template.respond('forecast',1);Template.nav(5);Template.fork()
+ click('health:ok')
+ assert.equal(localStorage.getItem('lanw.topology'),orig)
+ assert.equal(pilotAttempt().network.s.state.links[2].health,'noise')
+ assert.equal(JSON.parse(localStorage.getItem('lanw.copy.1')).state.links[2].health,'ok')
+ `)
+})
+test('Смена · откат второй заявки сохраняет первую и не даёт зачёт урока',()=>{
+ const b=run()
+ b.js(`
+ Practice.shift();Practice.note('проверить линию')
+ const status=()=>JSON.parse(localStorage.getItem('lanw.shift'))
+ const close=cause=>{fields['shift-cause']={value:cause};fields['shift-proof']={value:'test'};Practice.finish()}
+ click('send');click('health:ok');click('send');click('probe');close('line')
+ assert.equal(status().stage,1)
+ go(2);Practice.shift();click('reset')
+ assert.equal(status().stage,1)
+ assert.equal(new LanCore.Network(status().s.state).info('n2p5').l.health,'ok')
+ Practice.note('проверить порт');click('probe');click('enable');click('send');click('probe');close('port')
+ assert.equal(status().stage,2)
+ assert.equal(done(22),false)
+ `)
+})
+test('Кадры сцены · ручной переход, синхронизация и возврат из словаря',()=>{
+ const b=run(null,'#template-022')
+ b.js(`
+ fields['scene-sound']={currentTime:0,isConnected:true}
+ fields['scene-caption']={dataset:{slide:'0'}}
+ Template.jumpScene(1)
+ assert.equal(fields['scene-sound'].currentTime,5.8)
+ assert.match(fields['scene-overlay'].textContent,/Бассейн/)
+ fields['scene-sound'].currentTime=19
+ Template.syncScene(fields['scene-sound'])
+ assert.match(fields['scene-overlay'].textContent,/Датчик/)
+ go(3)`)
+ assert.match(b.view.innerHTML,/glossary-note/)
+ assert.match(b.view.innerHTML,/term-task/)
+ b.js('Template.open(22)')
+ assert.match(b.view.innerHTML,/Датчик рядом/)
 })

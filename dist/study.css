@@ -75,3 +75,13 @@
 #study-network .study-bench{margin:10px 0;padding:12px 18px}
 #study-network .study-line{padding:4px 0}
 @media(max-width:720px){#study-network{margin-inline:-12px}.study-intro .pilot-art{width:100%}}
+/* Отделяем пояснение поровну от кнопки возврата и от сетки. */
+.glossary-note{margin:10px 0;color:#36325c;line-height:1.55}
+.glossary-grid .inside p:last-child{margin-bottom:0}
+.glossary-grid .term-task{display:block;width:fit-content;max-width:calc(100% - 24px);margin:0 auto 12px;padding:9px 12px}
+.scene-shot{position:relative;width:100%;max-width:570px;justify-self:center}
+#scene-overlay{position:absolute;inset:auto 5% 5%;padding:10px;color:white;background:#17133ee8;border:1px solid #ffffff50;border-radius:12px;text-align:center;font-weight:700;pointer-events:none}
+.scene-strip{display:flex;gap:8px;margin:12px 0 18px}
+.scene-strip button{min-width:40px;padding:8px}
+.study-scene small{display:block;margin-top:12px}
+@media(max-width:850px){.scene-shot{max-width:360px}}

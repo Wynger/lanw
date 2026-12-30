@@ -1,0 +1,97 @@
+// У копий, смены и тренировок независимые ключи. Зачёты курса здесь не меняются.
+const Practice=(()=>{
+ const clone=x=>JSON.parse(JSON.stringify(x))
+ const get=k=>JSON.parse(localStorage.getItem('lanw.'+k)||'null')
+ function put(k,v){localStorage.setItem('lanw.'+k,JSON.stringify(v))}
+ function catalog(){
+  return `<section class="panel"><div class="row"><button class="cta" onclick="Practice.train(22)">Лабораторная 022</button><button onclick="Practice.train(23)">Лабораторная 023</button></div><p>Тренировочные копии без зачёта. Можно продолжить с сохранённого места.</p>
+  <button class="cta" onclick="Topology.open()">Песочница</button><p>Свободная топология, снимки и копии из уроков.</p>
+  <button class="cta" onclick="Practice.shift()">Рабочая смена · Рыбная ферма</button><p>Две заявки в одной сети. При выходе смена сохраняется.</p></section>`
+ }
+ function enter(title,body){
+  Template.leave();Topology.stop();renderMenu(2)
+  if(location.protocol!=='file:')history.replaceState(null,'','/'+location.search+'#practice')
+  view.innerHTML=`<section class="panel"><button onclick="go(2)">← К практике</button><h2>${title}</h2>${body}</section>`
+  window.scrollTo(0,0)
+ }
+ function train(id,reset=false){
+  const lab=Template.entry(id).lab,k='training.'+id,x=!reset&&get(k)||lab.init()
+  enter('Тренировка · '+pad(id),lab.render(x,false).replace("Template.labAction('check')","Practice.grade("+id+")").replace('Сдать лабораторную','Проверить без зачёта')+'<p role="status" id="training-result"></p>')
+  const host=lab.host(x,()=>put(k,x),()=>train(id,true))
+  const save=host.save
+  host.save=net=>save(net).replace('Template.measure(this.value)','Practice.delta(this.value)')
+  updateDelta=v=>{x.delta=v.slice(0,6);put(k,x)}
+  Topology.embed($('study-network'),host)
+ }
+ function grade(id){
+  const r=Template.entry(id).lab.apply(get('training.'+id),'check')
+  $('training-result').textContent=r.pass?'Проверка пройдена. Для зачёта выполни задание в уроке.':r.message
+ }
+ function start(){
+  const s=LanSession.create(LanScenarios.cameraTest),net=new LanCore.Network(s.state)
+  // На смене порты отличаются от схемы урока.
+  for(const [old,next,target] of [[2,5,'n4'],[3,6,'n5']]){
+   net.disconnect(net.cable('n2p'+old).id);net.connect('n2p'+next,target+'p0')
+  }
+  net.setCable(net.cable('n2p5').id,'noise')
+  s.state=net.snapshot();s.port='n2p5';s.from='n4';s.to='n3';s.initial=clone(s.state)
+  return {s,checkpoint:clone(s),stage:0,log:[],hyp:'',hint:false}
+ }
+ let x,updateDelta
+ function shift(fresh=false){
+  x=!fresh&&get('shift')||start()
+  if(x.stage===2){
+   enter('Смена завершена · 2 из 2',`<p>Кира · Обе службы проверены. Итог смены хранится отдельно от курса.</p>
+    ${x.log.map(t=>'<p>'+Study.esc(t)+'</p>').join('')}<button onclick="Practice.shift(true)">Новая смена</button>`)
+   return
+  }
+  const task=x.stage?'Диспетчер не получает показания датчика. Сохрани видеопоток.':'Изображение прерывается. Датчик должен оставаться доступным.'
+  enter('Рыбная ферма · Заявка '+(x.stage+1)+' из 2',`<p>${task}</p>
+   <label>Моя гипотеза <input maxlength="180" value="${Study.esc(x.hyp)}" oninput="Practice.note(this.value)"></label>
+   <button onclick="Practice.help()">Подсказка Киры</button><p id="shift-tip"></p>
+   <div id="shift-net"></div>
+   <label>Причина <select id="shift-cause"><option value="">Выбери</option><option value="port">Порт выключен</option><option value="line">Помехи на линии</option></select></label>
+   <label>Доказательство <select id="shift-proof"><option value="">Выбери</option><option value="led">Горит индикатор</option><option value="test">Дошли все кадры и ответы датчика</option></select></label>
+   <button class="cta" onclick="Practice.finish()">Закрыть заявку</button><p id="shift-status" role="status"></p>`)
+  if(x.hint)help()
+  Topology.embed($('shift-net'),{session:x.s,allow(){},reset(){
+   x.s=clone(x.checkpoint);x.before=x.stream=x.ping=false;put('shift',x);shift()
+  },observe(net,e){
+   if(['admin','connect','disconnect','cable'].includes(e.kind))x.stream=x.ping=false
+   if(e.kind==='test'&&e.from==='n4'&&e.to==='n3'){
+    if(e.delivered>0&&e.delivered<e.frames)x.before=true
+    x.stream=e.delivered===6000
+   }
+   if(e.kind==='ping'&&e.from==='n3'&&e.to==='n5')x.ping=e.replies===e.count
+  },probe(net){
+   const r=net.send('ping',{from:'n3',to:'n5'})
+   if(x.stage&&!r.replies)x.before=true
+   return 'Датчик · '+r.replies+' / '+r.count
+  },save(){
+   put('shift',x)
+   return `<p>Запусти передачу CAM-03 → PC-01 и проверь датчик до и после изменений.</p><button data-act="probe">Проверить датчик</button> Видео ${x.stream?'✓':'·'} Датчик ${x.ping?'✓':'·'}`
+  }})
+ }
+ function note(v){x.hyp=v.slice(0,180);put('shift',x)}
+ function help(){
+  x.hint=true;put('shift',x)
+  $('shift-tip').textContent=x.stage?'Проверь административное состояние ether7 на SW-01.':'Сравни принятые кадры и ошибки на ether6. Измени только линию камеры.'
+ }
+ function finish(){
+  const net=new LanCore.Network(x.s.state)
+  const service=['n1','n3','n4','n5'].every((id,i)=>{
+   const p=net.info('n2p'+[0,1,5,6][i]);return p.up&&p.remote.node.id===id&&p.l.health==='ok'
+  })
+  if(!x.hyp.trim()||!x.before||!x.stream||!x.ping||!service||$('shift-cause').value!==(x.stage?'port':'line')||$('shift-proof').value!=='test'){
+   $('shift-status').textContent='Нужны гипотеза, исходный сбой, причина, доказательство и два успешных теста после ремонта. Если пропустил исходный сбой, сбрось текущую заявку.';return
+  }
+  x.log.push((x.stage?'Датчик · порт включён':'Камера · линия заменена')+' · 6 000 / 6 000 кадров, 4 / 4 ответа. '+(x.hint?'С помощью Киры. Повтори диагностику порта.':'Самостоятельно.'))
+  if(!x.stage){
+   net.setPort('n2p6',false);x.s.state=net.snapshot();x.s.port='n2p6';x.s.last=null;x.s.undo=null
+   x.checkpoint=clone(x.s)
+  }
+  x.stage++;x.hyp='';x.hint=x.before=x.stream=x.ping=false
+  put('shift',x);shift()
+ }
+ return {delta:v=>updateDelta(v),catalog,train,grade,shift,finish,help,note}
+})()

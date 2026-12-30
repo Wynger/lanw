@@ -1,6 +1,7 @@
 // Контроллер редактора. Все изменения физических соединений идут через ядро.
 const Topology=(()=>{
  const {esc,icon}=LanDiagram
+ let slot=0,storage
  let lessonHost,drop,tools,net,s,root,svg,panel,drag,pending,observer,timer,active=[],warning='',blocked=false
  const $n=id=>root.querySelector('#net-'+id)
  const button=(act,text,css='')=>`<button type="button" class="${css}" data-act="${act}">${text}</button>`
@@ -13,7 +14,7 @@ const Topology=(()=>{
   // Встроенный стенд получает снимок попытки и не открывает свободную сеть.
   lessonHost=host
   if(host)s=host.session
-  else try{s=LanSession.restore(localStorage)}catch{blocked=true;s=LanSession.create();warning='Не удалось прочитать сохранение. Исходная копия сохранена, автозапись отключена.'}
+  else try{s=LanSession.restore(storage)}catch{blocked=true;s=LanSession.create();warning='Не удалось прочитать сохранение. Исходная копия сохранена, автозапись отключена.'}
   net=new LanCore.Network(s.state)
   if(!chosen())s.selected=nodes()[0]?.[0]||null
   drop=null;pending=null;active=[]
@@ -24,11 +25,29 @@ const Topology=(()=>{
   if(root?.classList.contains('net-full'))document.body.classList.remove('net-lock')
   root=null;lessonHost=null
  }
- function open(){
+ // Каждая копия получает отдельный ключ. Возврат к основной сети не меняет копию.
+ function slots(){try{return JSON.parse(localStorage.getItem('lanw.copies')||'[]')}catch{return []}}
+ function snapshot(title,session){
+  const list=slots(),id=list.length+1
+  const copy={...session,initial:session.state,undo:null,mode:'editor'}
+  localStorage.setItem('lanw.copy.'+id,JSON.stringify(copy))
+  localStorage.setItem('lanw.copies',JSON.stringify([...list,{title,base:copy}]))
+  return id
+ }
+ function fork(id,session){
+  const key=snapshot('Урок '+String(id).padStart(3,'0'),{...session,origin:id})
+  open(key)
+ }
+ function open(index=0){
+  slot=slots()[index-1]?index:0
+  storage=slot?{getItem:()=>localStorage.getItem('lanw.copy.'+slot),setItem:(_,v)=>localStorage.setItem('lanw.copy.'+slot,v)}:localStorage
   Template.leave();$('voice')?.pause();start()
-  if(location.protocol!=='file:')history.replaceState(null,'','/'+location.search+'#topology')
+  if(location.protocol!=='file:')history.replaceState(null,'','/'+location.search+'#topology'+(slot?'-'+slot:''))
   renderMenu(2);document.title='Топология · LANW'
   mount(view)
+  $n('report').innerHTML=`<div class="net-tools">${button('snapshot','Сохранить снимок')}${button('slot:0','Основная сеть'+(!slot?' ✓':''))}
+   ${slots().map((v,i)=>button('slot:'+(i+1),esc(v.title)+' #'+(i+1)+(slot===i+1?' ✓':''))).join('')}
+   ${s.origin?button('backlesson','Вернуться к уроку'):''}</div>`
  }
  function embed(el,host){
   start(host)
@@ -69,7 +88,7 @@ const Topology=(()=>{
    $n('save').textContent='Сеть урока · Время стенда '+LanOps.stamp(net.state.time)
    return
   }
-  if(!blocked)try{LanSession.save(localStorage,s,net);warning=''}catch{warning='Нет доступа к хранилищу. Изменения действуют до выхода.'}
+  if(!blocked)try{LanSession.save(storage,s,net);warning=''}catch{warning='Нет доступа к хранилищу. Изменения действуют до выхода.'}
   $n('save').textContent=warning||'Схема сохранена в этом браузере · Виртуальное время '+net.state.time+' с'
  }
  function paint(){
@@ -168,6 +187,10 @@ const Topology=(()=>{
    if(['add','remove'].includes(act)||act==='health'&&arg!=='ok')return
    if(act==='health'||act==='unlink'||act==='rewire'||act==='plug'&&drop?.line)
     lessonHost.allow(net,drop?.line||l?.id)
+   if(act==='power'&&lessonHost.power){
+    const result=lessonHost.power(net,arg)
+    animate();redraw(result);return
+   }
    if(act==='probe'){
     const result=lessonHost.probe(net)
     animate();redraw(result);return
@@ -191,6 +214,13 @@ const Topology=(()=>{
    s.lead=LanCables.create(s.view,svg.clientWidth,svg.clientHeight)
   }
   if(act==='discard')s.lead=null
+  if(act==='slot'){open(+arg);return}
+  if(act==='backlesson'){Template.open(s.origin);return}
+  if(act==='snapshot'){
+   const name=prompt('Название снимка')
+   if(name?.trim()){snapshot(name.trim().slice(0,60),s);open(slot)}
+   return
+  }
   if(act==='exit'){stop();go(2);return}
   if(act==='tab'){tools.tab=arg;pending=null}
   if(act==='page')tools.page=arg
@@ -218,6 +248,7 @@ const Topology=(()=>{
   if(act==='cancel')pending=null
   if(act==='reset'){
    if(!confirm('Вернуть исходную схему фермы и сбросить счётчики?'))return
+   if(slot){storage.setItem('',JSON.stringify(slots()[slot-1].base));open(slot);return}
    if(!blocked)try{localStorage.removeItem(LanSession.key)}catch{blocked=true}
    open();return
   }
@@ -387,5 +418,5 @@ const Topology=(()=>{
   if(i>=0)shift(id,i)
   select(id);svg.querySelector('[data-node="'+id+'"]').focus()
  }
- return {open,stop,embed}
+ return {open,stop,embed,fork}
 })()
