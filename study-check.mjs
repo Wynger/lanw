@@ -421,26 +421,26 @@ test('Повторная попытка · ошибка и пауза сохра
  assert.equal(done(10),false)
  `)
 })
-test('План · 313 уроков, словарь, награды и поиск после вставки RADIUS',()=>{
+test('План · 401 уроков, словарь, награды и поиск после вставки RADIUS',()=>{
  const b=run(null)
  b.js(`
- assert.equal(lessons.length,313)
- assert.equal(blocks.length,40)
+ assert.equal(lessons.length,401)
+ assert.equal(blocks.length,51)
  assert.ok(blocks.slice(0,-1).every(g=>g.length===9))
  assert.equal(blocks.at(-1).length,2)
  assert.equal(topics.length,blocks.length)
  assert.equal(Object.keys(modules).length,24)
- assert.equal(specials[200],'Укротитель точек')
- assert.equal(specials[211],'Верните адрес!')
- assert.match(security[308],/учётной записи/)
- for(const [key,n] of Object.entries({'CAPsMAN':200,'RADIUS':177,'802.1X':216,'ИБ':280,'Уязвимость':282,'Минимальные привилегии':285,'Zero Trust':286,'Матрица доступа':297,'Инцидент ИБ':304})){
+ assert.equal(specials[272],'Укротитель точек')
+ assert.equal(specials[284],'Верните адрес!')
+ assert.match(security[396],/учётной записи/)
+ for(const [key,n] of Object.entries({'CAPsMAN':272,'RADIUS':241,'802.1X':288,'ИБ':360,'Уязвимость':362,'Минимальные привилегии':365,'Zero Trust':366,'Матрица доступа':377,'Инцидент ИБ':392})){
   assert.equal(lex.find(row=>row[1]===key)[0],n)
  }
  const search={value:'радиус'},passed={checked:false},list={}
  mapBlocks()
- for(const n of [176,183,216,223])assert.ok(list.innerHTML.includes('id="row'+n+'"'))
- search.value='312';mapBlocks()
- assert.ok(list.innerHTML.includes('id="row312"'))
+ for(const n of [240,247,288,295])assert.ok(list.innerHTML.includes('id="row'+n+'"'))
+ search.value='400';mapBlocks()
+ assert.ok(list.innerHTML.includes('id="row400"'))
  assert.equal(list.innerHTML.match(/class="entry"/g).length,1)
  `)
 })
@@ -449,11 +449,11 @@ test('Лаборатория · будущие инструменты показ
  b.js(`
  go(2)
  assert.ok(view.innerHTML.includes('В разработке · RADIUS и 802.1X'))
- assert.equal(LanMenu.roadmap().match(/ disabled/g).length,LanMenu.planned.length)
+ assert.equal(LanMenu.roadmap().match(/ disabled/g).length,LanMenu.planned.length+LanMenu.scenarios.size)
  assert.doesNotMatch(LanMenu.roadmap(),/onclick|data-act=/)
  for(const t of LanMenu.planned){
-  const path=t.group+' / '+t.label
-  assert.ok(LanMenu.children(t.group).includes(path))
+  const path=t.path
+  assert.ok(LanMenu.children(t.group).includes(path),path)
   assert.equal(LanMenu.actions[path],undefined)
   assert.equal(LanMenu.pending(path),t)
   for(const n of t.lessons)assert.ok(full(n).includes(t.name))
@@ -462,5 +462,57 @@ test('Лаборатория · будущие инструменты показ
  assert.ok(LanMenu.search('сертификат').includes('Dot1X / Certificates'))
  Topology.open()
  assert.ok(view.innerHTML.includes('В разработке · RADIUS и 802.1X'))
+ `)
+})
+
+test('LANW · полное покрытие меню, сохранение упражнений и поиск по вложенному пути',()=>{
+ run(null).js(`
+ const m=LanMenu
+ assert.equal(new Set(m.all).size,226)
+ assert.equal(m.bindings.size,m.all.length)
+ for(const path of m.all){
+  const t=m.bindings.get(path)
+  assert.ok(t.lessons.length)
+  for(const n of t.lessons){
+   assert.ok(lessons[n],path)
+   assert.ok(full(n).includes(path),path)
+  }
+ }
+ for(const [n,t] of Object.entries(bench456))assert.ok(m.forLesson(+n).some(x=>x.path===t.path),t.path)
+ for(const n of [248, 249, 250, 251, 252, 253, 254, 255, 169, 170, 173, 180, 181, 182, 268, 183, 329, 330, 328, 331, 332, 334, 227, 229, 64, 65, 67, 70, 338, 339, 340, 343])assert.ok(security[n]&&lessons[n].length===3)
+ const search={value:'Routing → OSPF → Neighbors'},passed={checked:false},list={}
+ mapBlocks()
+ assert.ok(list.innerHTML.includes('id="row315"'))
+ for(const [n,key] of lex)if(n>=24)assert.equal(lex.filter(t=>t[1]===key).length,1)
+ `)
+})
+
+test('401 занятие · опорные темы, сценарии, сроки и 51 награда',()=>{
+ run(null).js(`
+ const {requires,tools,timing}=LanMenu.studyMap
+ assert.equal(new Set(blocks.map(g=>g[0][3])).size,51)
+ assert.equal(new Set(lessons.map(l=>l[0])).size,401)
+ go(4)
+ for(const [i,[header]] of blocks.entries()){
+  assert.ok(view.innerHTML.includes(header[3]),header[3])
+  assert.equal(badge(i*8),header[3])
+ }
+ for(const [n,row] of lessons.entries()){
+  assert.ok(row.length===3&&row.every(x=>x.trim()))
+  if(n)assert.ok(requires[n].length)
+  assert.ok(requires[n].every(k=>Number.isInteger(k)&&k>=0&&k<n),String(n))
+  assert.ok(tools[n]&&full(n).includes(tools[n]))
+  if(n>=24){
+   assert.ok(full(n).includes(timing[n]))
+   assert.ok(LanMenu.scenarios.get(tools[n]).lessons.includes(n))
+   for(const k of requires[n])assert.ok(full(n).includes(lessons[k][0]))
+  }
+ }
+ for(const t of LanMenu.bindings.values())assert.ok(t.lessons.every(n=>lessons[n]))
+ assert.ok(LanMenu.forLesson(91).some(t=>t.label==='Active Directory'))
+ assert.ok(LanMenu.forLesson(188).some(t=>t.path==='Bridge / VLANs'))
+ assert.ok(LanMenu.forLesson(289).some(t=>t.label==='Certificates'))
+ assert.equal(lex.find(t=>t[1]==='Active Directory')[0],91)
+ assert.ok(lex.every(t=>lessons[t[0]]))
  `)
 })

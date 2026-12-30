@@ -72,9 +72,9 @@ test('Twenty-two lessons, legacy progress, trainers, retries and sharing',()=>{
  assert.ok(!nextLessonLink(23).includes('onclick'))
  loadProgress({...fresh(),score:95,garden:{...fresh(),score:100}})
  home();assert.equal(current,2)
- const courseIds=Array.from({length:313},(_,i)=>i)
+ const courseIds=Array.from({length:401},(_,i)=>i)
  assert.deepEqual(quickLessons(2),courseIds.slice(0,8))
- for(const [active,first] of [[0,0],[2,0],[100,97],[311,305],[312,305]]){
+ for(const [active,first] of [[0,0],[2,0],[100,97],[399,393],[400,393]]){
   assert.deepEqual(quickLessons(active,courseIds),courseIds.slice(first,first+8))
  }
  assert.deepEqual(quickLessons(12,[0,1,4,5,7,9,12,16,19,21,24]),[5,7,9,12,16,19,21,24])

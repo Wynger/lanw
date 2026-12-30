@@ -29,7 +29,7 @@ const LanPanels=(()=>{
   const i=s.port&&net.info(s.port)
   const actions=i?`<b>${esc(i.name)} · ${i.status} · FCS ${i.p.fcs}</b> `+
    (LanOps.managed(n)?btn(i.p.on?'disable':'enable',i.p.on?'Отключить':'Включить')+btn('reset-counters','Сбросить счётчики'):'Только просмотр'):'Выбери порт в первом столбце.'
-  const tabs=LanOps.managed(n)?`<details class="lan-interface-tabs"><summary>Вкладки Interfaces</summary><div class="net-tools">${LanMenu.interfaceTabs.map(t=>'<button type="button" disabled>'+esc(t)+LanMenu.clock+'</button>').join('')}</div></details>`:''
+  const tabs=LanOps.managed(n)?`<details class="lan-interface-tabs"><summary>Вкладки Interfaces</summary><div class="net-tools">${LanMenu.interfaceTabs.map(t=>'<button type="button" disabled>'+esc(t)+' · урок '+LanMenu.pending('Interfaces / '+t).lessons[0]+LanMenu.clock+'</button>').join('')}</div></details>`:''
   return `${tabs}<div class="net-tools port-actions">${actions}</div><div class="lan-scroll" tabindex="0"><table><thead><tr><th>Порт</th><th>Состояние</th><th>Мбит/с</th><th>RX</th><th>TX</th><th>FCS</th><th>Сосед</th></tr></thead><tbody>${rows}</tbody></table></div>`
  }
  function manage(net,n,s,v){

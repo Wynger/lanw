@@ -191,7 +191,7 @@ body.net-lock{overflow:hidden}
 /* Список будущих инструментов не закрывает рабочие вкладки стенда. */
 .future-labs{margin:0 0 16px;border:1px solid #dcdcf2;background:#f9f9ff;border-radius:14px;box-shadow:none}
 .future-labs summary{padding:12px 16px;color:#433582;font-size:15px;cursor:pointer}
-.future-labs>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:8px;padding:0 12px 12px}
+.future-labs p{padding:0 16px;font-size:14px}.future-labs details{box-shadow:none;margin:0 8px 8px}.future-labs details>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:8px;padding:0 12px 12px}
 .future-labs button:disabled,#rl button:disabled{display:flex;align-items:center;gap:8px;text-align:left;background:white;color:#535778;opacity:1;cursor:default}
 .future-labs button:disabled{padding:12px;border:1px solid #e1e2f5;border-radius:10px;font-size:14px;white-space:normal}
 .future-labs button .lan-clock,#rl button:disabled .lan-clock{margin-left:auto;flex:none;color:inherit}

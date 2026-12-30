@@ -28,7 +28,7 @@ ${(current===3?fishPorts:ports).map((r,i)=>'<button data-port="'+i+'" class="'+(
 ${current===3?'<p>Карта · LAB-003 · порт 4 · CAM-03</p>':'<p>На стенде пять портов hEX объединены в мост. Здесь он работает как коммутатор. Отдельный маршрутизатор подключён к линии GW.</p>'}</div>`:'<p>Для этого задания открой System → Resources.</p>')
 register('System / Resources',()=>'<div class="rlrows">'+rows.map(([k,v],i)=>'<button data-row="'+i+'" class="'+(!current&&k==='Version'&&picked?'correct':'')+'"><span>'+k+'</span><b>'+v+'</b></button>').join('')+'</div>')
 register('System / Identity',()=>'<p>Identity　<b>LAB-'+pad(current)+'</b></p><p>Имя устройства в сети. Его выбирает администратор.</p>')
-function rail(){return menu.map(n=>'<button data-nav="'+n+'" '+(branches[n]?'aria-expanded="'+(branch===n)+'"':'')+' class="'+(branch===n||page.split(' / ')[0]===n?'sel':'')+'">'+icon(n)+n+(branches[n]?'<span>'+(branch===n?'‹':'›')+'</span>':'')+'</button>').join('')}
+function rail(){return menu.map(n=>LanMenu.pending(n)&&!LanMenu.exercises[n]?menuButton(n):'<button data-nav="'+n+'" '+(branches[n]?'aria-expanded="'+(branch===n)+'"':'')+' class="'+(branch===n||page.split(' / ')[0]===n?'sel':'')+'">'+icon(n)+n+(branches[n]?'<span>'+(branch===n?'‹':'›')+'</span>':'')+'</button>').join('')}
 function render(){
 
  return `<div class="rlintro"><h2>${current>1?extraLessons[current].title:current?'Куда подключена точка доступа?':'Где посмотреть версию RouterOS?'}</h2><div class="rlswitch">${['Интерфейс','WebFig'].map(n=>'<button data-mode="'+n+'" aria-pressed="'+(skin===n)+'">'+n+'</button>').join('')}</div></div>
@@ -44,7 +44,7 @@ function render(){
 // В дополнительном стенде будущие пункты также доступны только для просмотра.
 function menuButton(p,search=false){
  const future=LanMenu.pending(p),label=search?p:p.split(' / ').pop()
- if(future)return '<button disabled title="Урок '+future.lessons[0]+'">'+label+LanMenu.clock+'</button>'
+ if(future&&!LanMenu.exercises[p])return '<button disabled title="Урок '+future.lessons[0]+'">'+label+LanMenu.clock+'</button>'
  return '<button '+(branches[p]?'data-nav':'data-path')+'="'+p+'">'+label+'</button>'
 }
 function mount(){
