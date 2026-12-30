@@ -51,3 +51,12 @@
 .study-hub .panel{min-width:0}
 .study-hub .item{white-space:normal}
 .glossary button{max-width:100%;white-space:normal}
+.pilot-art{position:relative;align-self:start}
+.pilot-art img,.pilot-win{display:block;width:100%;border-radius:16px;align-self:center}
+.study button.pilot-egg{position:absolute;left:75%;top:4%;width:13%;height:15%;border:0;background:transparent;box-shadow:none;padding:0;color:white;font-size:26px}
+.study-body video{display:block;width:100%;max-width:920px;margin:12px auto;border-radius:14px}
+#delta022{width:7em;max-width:100%;padding:9px;font:inherit;border:1px solid #989fd3;border-radius:8px}
+#study-network{margin:18px 0}
+#study-network .study-bench{margin:10px 0;padding:12px 18px}
+#study-network .study-line{padding:4px 0}
+@media(max-width:720px){#study-network{margin-inline:-12px}.study-intro .pilot-art{width:100%}}

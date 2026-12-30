@@ -1,34 +1,45 @@
 // Контроллер редактора. Все изменения физических соединений идут через ядро.
 const Topology=(()=>{
  const {esc,icon}=LanDiagram
- let drop,tools,net,s,root,svg,panel,drag,pending,observer,timer,active=[],warning='',blocked=false
+ let lessonHost,drop,tools,net,s,root,svg,panel,drag,pending,observer,timer,active=[],warning='',blocked=false
  const $n=id=>root.querySelector('#net-'+id)
  const button=(act,text,css='')=>`<button type="button" class="${css}" data-act="${act}">${text}</button>`
  const opts=(list,value)=>list.map(([id,text])=>`<option value="${id}" ${value===id?'selected':''}>${esc(text)}</option>`).join('')
  const nodes=()=>net.state.nodes.map(n=>[n.id,n.name])
  const chosen=()=>net.state.nodes.find(n=>n.id===s.selected)
  const last=()=>s.last
- function start(){
+ function start(host){
   stop();tools=LanPanels.create();blocked=false;warning=''
-  try{s=LanSession.restore(localStorage)}catch{blocked=true;s=LanSession.create();warning='Не удалось прочитать сохранение. Исходная копия сохранена, автозапись отключена.'}
+  // Встроенный стенд получает снимок попытки и не открывает свободную сеть.
+  lessonHost=host
+  if(host)s=host.session
+  else try{s=LanSession.restore(localStorage)}catch{blocked=true;s=LanSession.create();warning='Не удалось прочитать сохранение. Исходная копия сохранена, автозапись отключена.'}
   net=new LanCore.Network(s.state)
   if(!chosen())s.selected=nodes()[0]?.[0]||null
   drop=null;pending=null;active=[]
-  net.subscribe(e=>{if(e.kind==='frames')active.push(e)})
+  net.subscribe(e=>{if(e.kind==='frames')active.push(e);host?.observe(net,e)})
  }
  function stop(){
   observer?.disconnect();if(timer)clearTimeout(timer);drag=null
   if(root?.classList.contains('net-full'))document.body.classList.remove('net-lock')
-  root=null
+  root=null;lessonHost=null
  }
  function open(){
   Template.leave();$('voice')?.pause();start()
   if(location.protocol!=='file:')history.replaceState(null,'','/'+location.search+'#topology')
   renderMenu(2);document.title='Топология · LANW'
-  view.innerHTML=`<section class="network" id="network">
+  mount(view)
+ }
+ function embed(el,host){
+  start(host)
+  Object.assign(tools,host.session.panel||{})
+  mount(el)
+ }
+ function mount(el){
+  el.innerHTML=`<section class="network" id="network">
   <div class="net-head"><div><div class="label">LANW　 /　 ПРАКТИКА</div><h1 id="net-title">Топология</h1></div>
-  <div class="net-tools">${button('exit','← К практике')}${button('wide','Развернуть')}${button('reset','Сбросить')}</div></div>
-  <div id="net-tabs" class="net-tools"></div><div id="net-map"><div class="net-palette"><b>Добавить</b><span id="net-spool"></span>${[...LanCore.types].map(([key,v])=>button('add:'+key,icon(key)+esc(v.label))).join('')}</div>
+  <div class="net-tools">${lessonHost?'':button('exit','← К практике')}${button('wide','Развернуть')}${button('reset','Сбросить')}</div></div>
+  <div id="net-tabs" class="net-tools"></div><div id="net-map"><div class="net-palette"><b>Добавить</b><span id="net-spool"></span>${lessonHost?'':[...LanCore.types].map(([key,v])=>button('add:'+key,icon(key)+esc(v.label))).join('')}</div>
   <div class="net-grid"><div class="net-work">
    <div class="net-controls">${button('out','−')}<output id="net-scale"></output>${button('in','+')}${button('fit','Уместить')}${button('undo','Отменить ход')}</div>
    <svg id="net-field" role="group" aria-label="Схема сети. Выбери устройство и перемещай стрелками." tabindex="0"></svg>
@@ -38,7 +49,7 @@ const Topology=(()=>{
   </div><aside id="net-panel"></aside></div>
   </div><div id="net-pane" hidden></div><div id="net-status" role="status"></div>
   <div class="net-test" id="net-test"></div>
-  <small id="net-save"></small></section>`
+  <div id="net-report" aria-live="polite"></div><small id="net-save"></small></section>`
   root=$('network');svg=$n('field');panel=$n('panel')
   root.onclick=click;root.onchange=change;root.onkeydown=key;root.onsubmit=submit
   root.oninput=e=>{if(e.target.id==='net-input')LanPanels.session(tools,chosen()).draft=e.target.value}
@@ -47,9 +58,17 @@ const Topology=(()=>{
   observer=new ResizeObserver(()=>{if(!root||tools.tab!=='map')return;if(s.view.auto)fit();else paint()})
   observer.observe(svg)
   if(s.view.auto)fit()
-  redraw();window.scrollTo(0,0)
+  redraw();if(!lessonHost)window.scrollTo(0,0)
  }
  function save(){
+  if(lessonHost){
+   const {tab,page,kind,filter}=tools
+   s.panel={tab,page,kind,filter}
+   s.state=net.snapshot()
+   $n('report').innerHTML=lessonHost.save(net)
+   $n('save').textContent='Сеть урока · Время стенда '+LanOps.stamp(net.state.time)
+   return
+  }
   if(!blocked)try{LanSession.save(localStorage,s,net);warning=''}catch{warning='Нет доступа к хранилищу. Изменения действуют до выхода.'}
   $n('save').textContent=warning||'Схема сохранена в этом браузере · Виртуальное время '+net.state.time+' с'
  }
@@ -92,7 +111,7 @@ const Topology=(()=>{
   panel.innerHTML=n?`<div class="label">${esc(LanCore.types.get(n.type).label)}</div>
   <select id="net-node" aria-label="Устройство">${opts(nodes(),n.id)}</select>
   <div class="net-ports">${list}</div>${s.port?details(net.info(s.port)):''}
-  <details><summary>Положение и удаление</summary><div class="net-tools">${['←','↑','↓','→'].map((v,i)=>button('move:'+i,v)).join('')}${button('remove','Удалить узел')}</div></details>`:'Добавь устройство из палитры.'
+  <details><summary>${lessonHost?'Положение':'Положение и удаление'}</summary><div class="net-tools">${['←','↑','↓','→'].map((v,i)=>button('move:'+i,v)).join('')}${lessonHost?'':button('remove','Удалить узел')}</div></details>`:'Добавь устройство из палитры.'
   const line=pending?net.port(pending.origin):null
   $n('message').innerHTML=esc(message||(s.lead?'Перетащи жёлтый штекер на устройство и выбери порт.':'Нажми «＋ Кабель» или перетащи конец существующей линии на другой порт.'))+
    (line?'<div>От '+esc(line.node.name)+' / '+esc(line.name)+' · Выбери другой узел и порт. '+button('cancel','Отмена')+'</div>':'')
@@ -117,7 +136,7 @@ const Topology=(()=>{
    ${l?'<p>↔ '+esc(i.remote.node.name)+' / '+esc(i.remote.name)+'</p>':''}
    <div class="net-tools">${button('toggle',i.p.on?'Отключить порт':'Включить порт')}
    ${l?button('rewire','Переподключить')+button('unlink','Снять кабель')+
-    button('health:noise','Помехи')+button('health:broken','Обрыв')+button('health:ok','Заменить кабель'):
+    (lessonHost?'':button('health:noise','Помехи')+button('health:broken','Обрыв'))+button('health:ok','Заменить кабель'):
     button('wire','Подключить кабель','cta')}</div></div>`
  }
  function select(id){
@@ -141,6 +160,19 @@ const Topology=(()=>{
   let msg=''
   const id=s.selected,port=s.port,l=net.cable(port)
   if(drag?.plug)return
+  if(lessonHost){
+   if(act==='reset'){
+    if(confirm('Начать лабораторную заново? Ответы на предыдущих этапах сохранятся.'))lessonHost.reset()
+    return
+   }
+   if(['add','remove'].includes(act)||act==='health'&&arg!=='ok')return
+   if(act==='health'||act==='unlink'||act==='rewire'||act==='plug'&&drop?.line)
+    lessonHost.allow(net,drop?.line||l?.id)
+   if(act==='probe'){
+    const result=lessonHost.probe(net)
+    animate();redraw(result);return
+   }
+  }
   if(drop){
    const op=drop
    drop=null;$n('picker').hidden=true
@@ -355,5 +387,5 @@ const Topology=(()=>{
   if(i>=0)shift(id,i)
   select(id);svg.querySelector('[data-node="'+id+'"]').focus()
  }
- return {open,stop}
+ return {open,stop,embed}
 })()

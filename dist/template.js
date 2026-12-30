@@ -15,6 +15,14 @@ const Template=(()=>{
  function validate(attempts){
   for(const [id,x] of Object.entries(attempts)){
    const cfg=entries.get(+id)
+   // Пробный стенд не давал зачёта. Его результат сохраняем отдельно,
+   // в пилоте заново проверяем практику и ответы по новой версии задания.
+   if(cfg&&x.version===1&&cfg.version===2&&x.skill===cfg.skill){
+    const next=fresh(cfg)
+    next.previewAttempt=x
+    attempts[id]=next
+    continue
+   }
    if(!cfg||x.version!==cfg.version||x.skill!==cfg.skill||!Number.isInteger(x.page)||!names[x.page]||typeof x.first!=='object'||!x.first||typeof x.answers!=='object'||!x.answers||!Array.isArray(x.errors)||!cfg.tests[x.variant]||!Number.isInteger(x.variant)||!Number.isInteger(x.hints)||x.hints<0||x.hints>3||!x.positions||!x.selection||!cfg.lab.valid(x.network))throw Error()
    for(const arr of [x.elapsed,x.retries])if(!Array.isArray(arr)||arr.length!==7||arr.some(t=>!Number.isFinite(t)||t<0))throw Error()
    if(typeof x.text!=='undefined'&&typeof x.text!=='string')throw Error()
@@ -34,17 +42,17 @@ const Template=(()=>{
  }
  function leave(){
   if(!visible)return
-  tick();visible=false;playing=false;started=0;keep()
+  Topology.stop();tick();visible=false;playing=false;started=0;keep()
  }
  window.addEventListener('pagehide',leave)
  window.addEventListener('pageshow',e=>{if(e.persisted&&document.getElementById('study-lesson'))open(n)})
  window.addEventListener('visibilitychange',()=>{if(visible){tick();keep()}})
  function open(id,stage){
   leave();$('voice')?.pause()
-  n=id;c=entries.get(id)
+  n=id;c=entries.get(id);selectLesson(id)
   a=Study.book().attempts[id]??=fresh(c)
   if(stage!=null)a.page=stage
-  if(location.protocol!=='file:')history.replaceState(null,'','/'+location.search+'#template-'+pad(n))
+  if(location.protocol!=='file:')history.replaceState(null,'',lessonPath(n)+location.search)
   document.title=pad(n)+' · '+lessons[n][0]
   renderMenu(2);visible=true;started=0;draw(true)
  }
@@ -98,8 +106,12 @@ const Template=(()=>{
   if(a.hints===3){a.variant=(a.variant+1)%c.tests.length;delete a.answers.control}
   draw()
  }
+ function measure(value){
+  if(visible&&a.page===4&&!a.answers.lab){a.network.delta=value.slice(0,6);keep()}
+ }
+ function findGuest(){states[n].found=true;keep();draw()}
  function labAction(action){
-  if(a.answers.lab||!a.answers.forecast)return
+  if(!visible||a.paused||a.page!==4||a.answers.lab||!a.answers.forecast)return
   const result=c.lab.apply(a.network,action)
   a.notice=result.message||''
   if(result.pass!=null)mark('lab',result.pass,result.message)
@@ -149,7 +161,7 @@ const Template=(()=>{
    Study.record(n,true)
    if(!c.preview)c.credit(n,a.best)
   }
-  return `<div class="label">${c.preview?'Пробный зачёт':'Зачёт'} · ${pad(n)}</div><h2>${c.success}</h2>
+  return `${c.result?c.result(a):''}<div class="label">${c.preview?'Пробный зачёт':'Зачёт'} · ${pad(n)}</div><h2>${c.success}</h2>
   <div class="study-score"><b>${a.score}% за попытку</b><span>Лучший результат · ${a.best}%</span></div>
   <p>С первого раза</p>${checks().map((k,i)=>`<div class="study-line">${labels[i]}<b>${a.first[k]?'✓ Верно':'Исправлено'}</b></div>`).join('')}
   ${a.errors.length?'<p><b>Разбор Киры</b> · '+esc(a.errors[0])+'</p>':''}
@@ -162,7 +174,7 @@ const Template=(()=>{
   switch(a.page){
    case 0:return `<div class="study-intro"><div><div class="label">По памяти · без оценки</div><h2>${c.recall}</h2><p>${c.context}</p>
     <textarea aria-label="Ответ по памяти" maxlength="600" oninput="Template.setText(this.value)" placeholder="Что проверишь первым?" ${a.recall?'readonly':''}>${esc(a.text)}</textarea>
-    ${a.recall?'<p class="study-ok">Кира · '+c.model+'</p>'+c.alternatives:`<div class="row">${btn('Сверить ответ','reveal(false)','cta')}${btn('Не помню','reveal(true)')}</div>`}</div>${c.picture||''}</div>`
+    ${a.recall?'<p class="study-ok">Кира · '+c.model+'</p>'+c.alternatives:`<div class="row">${btn('Сверить ответ','reveal(false)','cta')}${btn('Не помню','reveal(true)')}</div>`}</div>${typeof c.picture==='function'?c.picture():c.picture||''}</div>`
    case 1:return `<div class="label">Заявка · ${c.place}</div><h2>${c.issue}</h2><p>${c.goal}</p>${c.theory}${c.audio?'<audio controls src="'+c.audio+'"></audio>':''}${films()}`
    case 2:{
     const i=[0,1,2].find(i=>!a.answers['case'+i])
@@ -179,7 +191,7 @@ const Template=(()=>{
   }
  }
  function draw(top=false){
-  tick();playing=false
+  Topology.stop();tick();playing=false
   const i=a.page,body=a.paused?'<h2>Занятие на паузе</h2>':content()
   const t=Study.duration(c.videos,a.selection)
   const completed=[a.recall,a.theory,a.answers.case2,a.answers.forecast,a.answers.lab,a.answers.control,a.score!=null]
@@ -194,10 +206,18 @@ const Template=(()=>{
   ${body}${!a.paused&&a.notice?'<aside role="status" class="study-error">'+esc(a.notice)+'</aside>':''}
   ${a.paused?'':`<footer class="row">${i?btn('← Назад','nav('+(i-1)+')'):''}${ready?btn(names[i+1]+' →','nav('+(i+1)+')','cta'):''}</footer>`}</section>
   ${c.preview?'<p><small>Пробная попытка сохраняется отдельно. Прогресс основного курса не меняется.</small></p>':''}</article>`
+  // Подключаем редактор только к активной попытке. При уходе слушатели
+  // и таймер подсветки закрываются, а состояние уже записано в профиль.
+  if(i===4&&!a.paused&&a.answers.forecast&&!a.answers.lab&&c.lab.host){
+   const el=view.querySelector?.('#study-network')
+   if(el)Topology.embed(el,c.lab.host(a.network,()=>{tick();keep()},()=>{
+    a.network=c.lab.init();a.notice='';draw()
+   }))
+  }
   keep()
   if(top)window.scrollTo(0,0)
   else if(a.notice)view.querySelector?.('.study-error')?.scrollIntoView({block:'nearest'})
  }
- return {register,open,nav,setText,reveal,respond,example:()=>mark('case0',true),hint,labAction,leave,pause,restart,media,choose,validate,
+ return {register,open,measure,findGuest,nav,setText,reveal,respond,example:()=>mark('case0',true),hint,labAction,leave,pause,restart,media,choose,validate,
   entry:id=>entries.get(id),reviews:id=>entries.get(id).reviews,active:()=>visible?n:null}
 })()

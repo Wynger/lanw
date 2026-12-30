@@ -97,7 +97,7 @@ const Study=(()=>{
   if(!modules[n]&&!tpl)return ''
   const t=duration(lessonVideos[n]?.pair||[])
   const timing=tpl?estimate(tpl.videos,book().attempts[n]?.selection):'5-7 минут'+(t===null?' + видео':t?' + видео '+clock(t):'')
-  return `<div class="study-plan"><b>${tpl?'Предпросмотр':done(n)?'Зачтено':states[n]?.seen.length?'Начат':'Доступен'}</b> · ${timing}<br>Цель - ${tpl?.goal||lessons[n][2]}.<br>До начала - ${tpl?.requires||(n?'вспомни тему «'+lessons[n-1][0]+'»':'предварительные знания не нужны')}.</div>`
+  return `<div class="study-plan"><b>${tpl?.preview?'Предпросмотр':done(n)?'Зачтено':states[n]?.seen.length||book().attempts[n]?'Начат':'Доступен'}</b> · ${timing}<br>Цель - ${tpl?.goal||lessons[n][2]}.<br>До начала - ${tpl?.requires||(n?'вспомни тему «'+lessons[n-1][0]+'»':'предварительные знания не нужны')}.</div>`
  }
  // Проверяем структуру до замены текущего профиля. Данные из файла не исполняются.
  function validate(x){
