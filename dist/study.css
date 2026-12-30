@@ -6,15 +6,18 @@
 .skill-row{display:grid;gap:6px;border-top:1px solid #e4e6f4;padding:14px 0}
 .skill-row button{justify-self:start}
 .study-plan{font-size:.94rem;padding:12px 0;line-height:1.65}
-.study-head{background:radial-gradient(ellipse at 92% 120%,#7531bd,transparent 58%),linear-gradient(115deg,#17153f,#253490);color:white;padding:clamp(18px,3vw,38px);border-radius:22px}
-.study-head h1{font-size:clamp(1.7rem,3.8vw,3rem);margin:.25em 0;line-height:1.1;color:white}
-.study-head .label{color:#afdfff}
-.study-head button{background:#ffffff19;color:white;border:1px solid #ffffff47}
-.study-nav{display:flex;flex-wrap:wrap;gap:6px;padding:14px 0}
-.study-nav button{flex:1 1 auto;padding:10px;font-size:.95rem}
-.study-nav .active{color:white;background:linear-gradient(110deg,#294eea,#9228bc)}
-.study-body{padding:clamp(16px,3vw,40px);font-size:1.06rem;line-height:1.6}
-.study-body footer{margin-top:20px;justify-content:space-between}
+.study-title{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;margin-bottom:16px}
+.study-title h1{margin:0;min-width:0}
+.study-tools{display:flex;gap:10px;margin-left:auto}
+.study-tools button,.study-tools button:hover{background:transparent;color:#332665;border:1px solid #7366ad;box-shadow:none}
+.study-tools button:hover{border-color:#392585;text-decoration:underline}
+.study-body{font-size:1.06rem;line-height:1.6}
+.study-scene p{font-size:clamp(17px,1.2vw,23px)}
+@media(max-width:850px){
+ .study-tools button{padding:8px 12px}
+ .study .study-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .study .study-nav button{padding:9px 4px;white-space:normal;font-size:.85rem}
+}
 .study-art{width:100%;border-radius:16px;aspect-ratio:1.5;object-fit:cover}
 .study :is(video,audio,textarea,select,button){max-width:100%}
 .study textarea{width:100%;min-height:110px;padding:14px;border:1px solid #c7c9e6;border-radius:12px;font:inherit;resize:vertical;margin-bottom:12px}
@@ -33,8 +36,6 @@
 .study-score{align-items:center;color:#493499}
 @media(max-width:760px){
  .study-hub,.study-intro{grid-template-columns:minmax(0,1fr)}
- .study-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
- .study-nav button{padding:9px 4px;white-space:normal;font-size:.85rem}
  .study .row{flex-wrap:wrap}
  .study .row button{white-space:normal;min-width:0}
  .study-art{grid-row:1;aspect-ratio:2}
@@ -42,8 +43,6 @@
 .study-target{padding:10px 15px;border-left:4px solid #6f46db;background:#f4f3ff}
 .study-body :is(h2,h3){line-height:1.28}
 .study .study-nav button:focus-visible,.study button:focus-visible{outline:3px solid #5476ed;outline-offset:3px}
-.study-head .row{gap:10px}
-.study .study-head button:hover{background:#ffffff36}
 .study .study-body .row{display:flex;flex-wrap:wrap}
 .study .study-body .row button{white-space:normal}
 .study-body details{padding:14px}
@@ -51,7 +50,8 @@
 .study-hub .panel{min-width:0}
 .study-hub .item{white-space:normal}
 .glossary button{max-width:100%;white-space:normal}
-.pilot-art{position:relative;align-self:start}
+.pilot-art{position:relative;width:100%;max-width:570px;justify-self:center}
+@media(max-width:850px){.pilot-art{max-width:360px}}
 .pilot-art img,.pilot-win{display:block;width:100%;border-radius:16px;align-self:center}
 /* Та же пунктирная отметка #visitor.caught, что в первых уроках. */
 #visitor.pilot-egg{left:73.8%;top:3.8%;width:14%;height:14%;min-width:0;min-height:0}

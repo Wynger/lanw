@@ -187,9 +187,9 @@ const Template=(()=>{
  }
  function content(){
   switch(a.page){
-   case 0:return `<div class="study-intro study-scene">${c.picture()}<div>
+   case 0:return `<div class="duo study-scene">${c.picture()}<div>
     ${c.scene}<p class="study-target"><b>Задача</b> · ${c.goal}.</p>
-    ${btn('Вспомнить →','nav(1)','cta')}</div></div>`
+    </div></div>`
    case 1:return `<div class="study-intro">${c.recallDiagram(a.recall)}<div><div class="label">По памяти · без оценки</div><h2>${c.recall}</h2><p>${c.context}</p>
     <textarea aria-label="Ответ по памяти" maxlength="600" oninput="Template.setText(this.value)" placeholder="Какая скорость и почему?" ${a.recall?'readonly':''}>${esc(a.text)}</textarea>
     ${a.recall?'<p class="study-ok">Кира · '+c.model+'</p>'+c.alternatives:`<div class="row">${btn('Сверить ответ','reveal(false)','cta')}${btn('Не помню','reveal(true)')}</div>`}</div></div>`
@@ -213,15 +213,15 @@ const Template=(()=>{
   const i=a.page,body=a.paused?'<h2>Занятие на паузе</h2>':content()
   const t=Study.duration(c.videos,a.selection)
   const completed=[a.scene,a.recall,a.theory,a.answers.case2,a.answers.forecast,a.answers.lab,a.answers.control,a.score!=null]
-  const ready=[false,a.recall,true,a.answers.case2,a.answers.forecast,a.answers.lab,a.answers.control,false][i]
+  const ready=[true,a.recall,true,a.answers.case2,a.answers.forecast,a.answers.lab,a.answers.control,false][i]
   view.innerHTML=`<article id="study-lesson" class="study">
-  <div class="study-head"><div class="label">${c.preview?'ПРЕДПРОСМОТР · ':''}УРОК ${pad(n)} · ${c.place}</div>
-  <h1>${lessons[n][0]}</h1><p>${Study.estimate(c.videos,a.selection)}</p>
-  <div class="row">${btn(a.paused?'Продолжить':'Пауза','pause()')}<button onclick="go(3)">Словарь</button></div></div>
-  <nav aria-label="Этапы урока" class="study-nav">${names.map((v,k)=>btn((completed[k]?'✓ ':k+1+' · ')+v,'nav('+k+')',i===k?'active':'')).join('')}</nav>
-  <section class="panel study-body"><div class="label">ЭТАП ${i+1} ИЗ ${names.length}　 /　 ${clock(times[i]+(i===2?t||0:0))}${i===2&&t===null?' + видео':''}</div>
+  <div class="study-head"><div class="label">${c.preview?'ПРЕДПРОСМОТР · ':''}УРОК ${pad(n)} · ${c.place} · ${Study.estimate(c.videos,a.selection)}</div>
+  <div class="study-title"><h1>${lessons[n][0]}</h1>
+  <div class="study-tools">${btn(a.paused?'Продолжить':'Пауза','pause()')}<button onclick="go(3)">Словарь</button></div></div></div>
+  <nav aria-label="Этапы урока" class="row track study-nav">${names.map((v,k)=>btn((completed[k]?'✓ ':k+1+' · ')+v,'nav('+k+')',i===k?'active':'')).join('')}</nav>
+  <section class="panel core study-body">${i?`<div class="label">ЭТАП ${i+1} ИЗ ${names.length}　 /　 ${clock(times[i]+(i===2?t||0:0))}${i===2&&t===null?' + видео':''}</div>`:''}
   ${body}${!a.paused&&a.notice?'<aside role="status" class="study-error">'+esc(a.notice)+'</aside>':''}
-  ${a.paused||!i?'':`<footer class="row">${i?btn('← Назад','nav('+(i-1)+')'):''}${ready?btn(names[i+1]+' →','nav('+(i+1)+')','cta'):''}</footer>`}</section>
+  ${a.paused?'':`<footer class="row">${i?btn('← Назад','nav('+(i-1)+')'):'<button onclick="askK()">Спросить Киру</button>'}${ready?btn(names[i+1]+' →','nav('+(i+1)+')','cta'):''}</footer>`}</section>
   ${c.preview?'<p><small>Пробная попытка сохраняется отдельно. Прогресс основного курса не меняется.</small></p>':''}</article>`
   // Подключаем редактор только к активной попытке. При уходе слушатели
   // и таймер подсветки закрываются, а состояние уже записано в профиль.

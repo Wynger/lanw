@@ -175,3 +175,26 @@ test('022 · прежняя попытка остаётся в лаборато�
  `)
  assert.match(restored.view.innerHTML,/Заявка № 022/)
 })
+
+test('022 · шапка, вопрос по сцене и остановка учёта времени',()=>{
+ const b=run(null,'#template-022')
+ const html=b.view.innerHTML
+ assert.match(html,/УРОК 022 · Рыбная ферма · 27 мин работы · видео 12:50 · всего 39:50<\/div>/)
+ assert.match(html,/study-title"><h1>.*<\/h1>\s*<div class="study-tools">.*Пауза.*Словарь/)
+ assert.match(html,/row track study-nav[\s\S]*panel core study-body[\s\S]*duo study-scene/)
+ b.js(`
+ const where={},result={},notice={},ask={showModal(){this.open=true}}
+ fields['.study-scene']={innerText:'Форель зависла'}
+ askK()
+ assert.equal(ask.open,true)
+ assert.match(where.textContent,/022 .*Сцена/)
+ assert.equal(ctx(),'Форель зависла')
+ `)
+ b.wait(3000)
+ b.js('Template.pause()')
+ assert.match(b.view.innerHTML,/Занятие на паузе/)
+ b.wait(60000)
+ b.js('Template.pause()')
+ b.wait(2000)
+ b.js('Template.nav(1);assert.equal(pilotAttempt().elapsed[0],5)')
+})
