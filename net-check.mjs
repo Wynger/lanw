@@ -250,7 +250,7 @@ test('LANW · карта курса, поиск и разделение дейс
   for(const p of m.children(path)){
    assert(!paths.includes(p),p)
    paths.push(p)
-   if(m.search(p).some(x=>x.startsWith(p+' / '))&&p!=='Interfaces')visit(p)
+   if(m.search(p).some(x=>x.startsWith(p+' / ')))visit(p)
   }
  }
  visit('')
@@ -312,4 +312,33 @@ test('Ping · изменение состояния между запросам�
  assert.equal(net.state.time-before,4)
  assert.equal(net.state.events.filter(e=>e.kind==='ping').length,1)
  assert.equal(ops.run(net,sw,'ping CAM-03 count=2').text.match(/seq=/g).length,2)
+})
+
+test('Свободная лаборатория · данные платы, мост, соединения и захват',()=>{
+ const {LanMenu:m,LanScenarios:sc,LanPanels:p}=runInNewContext(source+'\n;({LanMenu,LanScenarios,LanPanels})',{$:()=>null})
+ const net=sc.build(),sw=net.node('n2'),router=net.node('n1')
+ const v={...p.create(),tab:'manage'}
+ const win=(page,n=sw)=>{v.page=page;return p.render(net,n,{port:null},v)}
+ for(const path of ['System / Resources','System / RouterBOARD','Bridge / Hosts','Bridge / Ports','Bridge / Bridge','IP / Firewall / Connections','Tools / Packet Sniffer','Interfaces / Ethernet']){
+   assert.ok(m.actions[path]);assert.equal(m.pending(path),undefined)
+ }
+ assert.match(win('resources'),/Board Name/)
+ assert.match(win('board',router),/Current Firmware/)
+ assert.match(win('ethernet'),/Предел порта/)
+ assert.match(win('members'),/CAM-03/)
+ assert.match(win('hosts'),/Нет записей/)
+ send(net)
+ assert.match(win('hosts'),/02:00:00:00:00:04/)
+ assert.ok(net.send('exchange',{from:'n2',to:'n3',service:'https'}))
+ assert.match(win('connections'),/established/)
+ assert.match(win('sniff'),/192.0.2.3:443/)
+ assert.ok(net.send('exchange',{from:'n1',to:'n3',service:'dns'}))
+ assert.match(win('sniff'),/192.0.2.3:53/)
+ assert.doesNotMatch(win('connections'),/192.0.2.3:53/)
+ assert.match(win('connections',router),/192.0.2.3:53/)
+ net.setPort('n2p1',false)
+ assert.ok(!net.send('exchange',{from:'n2',to:'n3',service:'https'}))
+ net.state.time+=310
+ assert.match(win('hosts'),/Нет записей/)
+ assert.doesNotMatch(win('connections'),/established/)
 })

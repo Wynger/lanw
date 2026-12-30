@@ -35,7 +35,7 @@
   const steps=path(net,from,to)
   return forward(net,from,to,steps,frames,seconds,true)
  })
- function forward(net,from,to,steps,frames,seconds,test){
+ function forward(net,from,to,steps,frames,seconds,test,meta={}){
   net.state.time+=seconds
   let delivered=steps.length?frames:0
   for(const step of steps){
@@ -43,7 +43,7 @@
    // Для учебной линии с помехой отбрасываем каждый двухсотый кадр.
    const bad=net.line(step.id).health==='noise'?Math.floor(delivered/200):0
    left.tx+=delivered;right.fcs+=bad;right.rx+=delivered-bad
-   net.emit('frames',{...step,count:delivered,bad});delivered-=bad
+   net.emit('frames',{...step,count:delivered,bad,source:from,dest:to,...meta});delivered-=bad
   }
   const result={from,to,steps,frames,delivered,seconds}
   if(test)net.emit('test',result)
@@ -60,14 +60,25 @@
   return ()=>{
    requireState(sent<count,'Серия уже завершена')
    const steps=path(net,from,to,true)
-   const delivered=forward(net,from,to,steps,1,1,false).delivered
-   const ok=!!(delivered&&forward(net,to,from,path(net,to,from,true),1,0,false).delivered)
+   const delivered=forward(net,from,to,steps,1,1,false,{proto:"ICMP"}).delivered
+   const ok=!!(delivered&&forward(net,to,from,path(net,to,from,true),1,0,false,{proto:"ICMP"}).delivered)
    sent++;if(ok)replies++
    const r={from,to,count,replies,steps,reason:!steps.length?'Нет пути между адресованными интерфейсами. Проверь порты и кабели.':''}
    if(sent===count)net.emit('ping',r)
    return {...r,sent,ok}
   }
  }
+ // Учебный обмен только внутри модели. Обе стороны используют действующие линии.
+ protocol('exchange',(net,{from,to,service})=>{
+  requireState(['https','dns'].includes(service),'Неизвестная служба')
+  const tcp=service==='https',proto=tcp?'TCP':'UDP',sport=49152+net.state.time%16000,dport=tcp?443:53
+  const flow=from+'-'+to+'-'+sport+'-'+dport
+  const send=(a,b,phase)=>{
+   const srcPort=a===from?sport:dport,dstPort=a===from?dport:sport
+   return forward(net,a,b,path(net,a,b,true),1,1,false,{client:from,server:to,flow,proto,sport,dport,srcPort,dstPort,phase}).delivered
+  }
+  return !!(send(from,to,tcp?'syn-sent':'запрос')&&send(to,from,tcp?'syn-received':'получен ответ')&&(!tcp||send(from,to,'established')))
+ })
  protocol('ping-series',series)
  // Проверки заданий без терминала проходят те же шаги в виртуальном времени.
  protocol('ping',(net,args)=>{

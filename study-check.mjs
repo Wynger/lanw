@@ -160,7 +160,7 @@ test('022 · ролик Киры и два разных видео YouTube с т
  assert.match(html,/n7te3M9I8tY&amp;t=56s/)
  assert.match(html,/видео 12:50 · всего 39:50/)
  assert.match(html,/15:50/)
- b.js('go(2)')
+ b.js('go(2);Practice.group(2)')
  assert.match(b.view.innerHTML,/39:50/)
 })
 
@@ -328,7 +328,16 @@ test('Лаборатория · общие режимы вне карточек,
  const b=run(null,'#template-022')
  b.js('go(2)')
  assert.match(b.js('menu.innerHTML'),/>Лаборатория</)
- const [head,...cards]=b.view.innerHTML.split('<section class="panel lab-course">')
+ const head=b.view.innerHTML,cards=[]
+ assert.ok(!head.includes('Practice.train('))
+ for(let i=0;i<3;i++){
+  assert.ok(head.includes('Practice.group('+i+')'))
+  b.js('Practice.group('+i+')')
+  const group=b.view.innerHTML.split('<section class="panel lab-course">').slice(1)
+  assert.equal(group.length,8)
+  cards.push(...group)
+ }
+ b.js('go(2)')
  for(const action of ['Topology.open()','Practice.shift()']){
   assert.ok(head.includes(action))
   assert.equal(b.view.innerHTML.split(action).length,2)
@@ -346,7 +355,7 @@ test('000-021 · прежние баллы, пасхалки и незаверш
  b.js(`
  loadProgress({...fresh(),found:true,score:95,garden:{...fresh(),score:85},extra:[{...fresh(),score:90},{...fresh(),solved:true}]})
  assert.equal(done(3),false)
- assert.ok(home().includes('Пройти заново'))
+ assert.ok(!home().includes('Пройти заново'))
  Template.open(0);assert.ok(view.innerHTML.includes('Пасхалка найдена'))
  Template.nav(1);Template.setText('моя гипотеза');go(3);lesson(0)
  assert.equal(Study.book().attempts[0].page,1)
@@ -514,5 +523,38 @@ test('401 занятие · опорные темы, сценарии, срок�
  assert.ok(LanMenu.forLesson(289).some(t=>t.label==='Certificates'))
  assert.equal(lex.find(t=>t[1]==='Active Directory')[0],91)
  assert.ok(lex.every(t=>lessons[t[0]]))
+ `)
+})
+
+test('Кабинет · карусели, план, сброс и восстановление',()=>{
+ const b=run(null)
+ b.js(`
+ loadProgress({...fresh(),score:95,garden:{...fresh(),score:85}})
+ for(let n=0;n<16;n++)Study.record(n,false)
+ keep()
+ const h=home()
+ assert.equal(h.match(/class="deck-slide"/g).length,15)
+ assert.equal(h.match(/class="deck-slide" hidden/g).length,13)
+ assert.doesNotMatch(h,/Пройти заново|<summary>Мои навыки/)
+ assert.ok(full(0).includes("<b>Зачтено</b>"))
+ assert.ok(full(0).includes("<b>До начала</b>"))
+ const elements=[{hidden:false},{hidden:true}],status={}
+ const deck={closest:()=>deck,querySelectorAll:()=>elements,querySelector:()=>status}
+ Study.turn(deck,-1);assert.equal(status.textContent,'2 / 2');assert.equal(elements[1].hidden,false)
+ Study.turn(deck,1);assert.equal(elements[0].hidden,false)
+ $('profile').close=()=>{}
+ localStorage.setItem('lanw.topology','untouched')
+ resetCourse()
+ assert.equal(ids().length,0);assert.equal(Study.queue().length,0)
+ assert.equal(localStorage.getItem('lanw.topology'),'untouched')
+ resetCourse(true)
+ assert.equal(demo[0],95);assert.equal(demo[1],85)
+ assert.equal(Study.queue().length,5)
+ for(let n=0;n<24;n++){
+  assert.doesNotMatch(full(n),/В разработке для свободной лаборатории/)
+  assert.ok(LanMenu.forLesson(n).length)
+  Practice.train(n,true)
+  assert.ok(view.innerHTML.includes('Practice.group('+(n>>3)+')'))
+ }
  `)
 })

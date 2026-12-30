@@ -109,3 +109,36 @@
  .lab-modes,.lab-actions{gap:8px}
  .lab-modes button{font-size:18px;padding:10px 15px}
 }
+
+/* Кабинет и карточки плана */
+.study-hub .study-deck{height:212px;display:grid;grid-template-rows:auto minmax(0,1fr);padding:19px 22px;gap:12px;overflow:hidden}
+.study-deck .label,.lab-block .label{font-size:14px;font-weight:850;letter-spacing:.065em;text-transform:uppercase;color:#5835b4}
+.study-deck h2{margin:4px 0 0;font-size:clamp(19px,1.5vw,24px)}
+.deck-top,.deck-controls,.deck-slide:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:10px}
+.deck-controls{flex:none;font-weight:700;font-size:14px;color:#51359c;font-variant-numeric:tabular-nums}
+.deck-controls button{border-radius:50%;width:34px;height:34px;font-size:24px;padding:0;line-height:1;background:#f1edff;color:#5233ab}
+.deck-body{overflow:auto;align-content:center;border-top:1px solid #e8e4f6;padding-top:8px;touch-action:pan-y}
+.deck-body p{margin:0;color:#575373}
+.deck-slide[hidden],#undoReset[hidden]{display:none}
+.deck-slide small{display:block;color:#575373;font-size:14px;margin-top:3px}
+.deck-slide button{flex:none}
+@media(prefers-reduced-motion:no-preference){.deck-slide:not([hidden]){animation:deckIn .25s ease-out}@keyframes deckIn{from{transform:translateX(10px);opacity:.2}}}
+.entry .study-plan{margin:14px 0 10px;padding:12px 16px;display:grid;gap:6px;border-radius:12px;background:#f5f4fc;border:1px solid #e7e4f6;color:#302d50;line-height:1.45}
+.study-plan>div{display:grid;grid-template-columns:9rem 1fr;gap:12px;align-items:baseline}
+.study-plan>div>b{background:#e8e2ff;color:#5033a2;font-size:14px;padding:3px 10px;border-radius:7px;justify-self:start}
+.study-plan>div:first-child>b{background:#d9f4ef;color:#116452}
+.lab-blocks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:16px;margin:12px 0 24px}
+.lab-blocks .lab-block{display:grid;gap:10px;text-align:left;white-space:normal;align-content:start;color:#272248;margin:0;padding:20px}
+.lab-block strong{font-size:20px}
+.lab-block:hover{border-color:#8167d8;background:#f8f6ff}
+#clearCourse{color:#a12743}
+@media(max-width:580px){
+ .study-hub .study-deck{height:245px;padding:16px;gap:8px}
+ .study-deck .label{font-size:12px}
+ .deck-controls{gap:4px;font-size:12px}
+ .deck-controls button{width:30px;height:30px}
+ .deck-slide:not([hidden]){align-items:flex-start;flex-direction:column;gap:6px}
+ .deck-slide button{padding:6px 12px}
+ .study-plan>div{grid-template-columns:1fr;gap:4px}
+ .study-plan>div+div{margin-top:5px}
+}

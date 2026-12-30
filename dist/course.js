@@ -309,11 +309,6 @@ function quickLessons(active, published=Object.keys(modules).map(Number)){
  return published.slice(start,start+8)
 }
 // Для повторного прохождения учитываем зачёты нового формата отдельно.
-function repeatFoundations(){
- const next=Array.from({length:22},(_,i)=>i).find(i=>!states[i].templateCredit)
- if(next==null||!ids().some(i=>i<22&&!states[i].templateCredit))return ''
- return `<div class="panel lab-course"><div><h2>Пройти заново · 000-021</h2><p>Прежние награды и лучшие результаты сохраняются.</p></div><button class="cta" onclick="Template.open(${next})">${pad(next)} · ${lessons[next][0]} →</button></div>`
-}
 function home(){
  const published=Object.keys(modules).map(Number)
  const next=published.find(n=>!done(n))
@@ -322,7 +317,7 @@ function home(){
  let a=lessons[current],b=blocks[current>>3][0],count=ids().length
 return `<div class="topgrid"><section class="feature"><div class="intro"><div class="label">${allPublishedPassed?'Все доступные уроки пройдены': 'Урок '+pad(current)+' · '+(current>1?extraLessons[current].place:current?'Цветочная ферма':b[1])}</div><h1>${a[0]}</h1><p>${a[1]}</p><button class="cta" onclick="openCourse()">${done(current)?'Повторить урок':z.seen.length||Study.book().attempts[current]?'Продолжить урок':'Открыть урок'}</button>${allPublishedPassed?'<button onclick="go(2)">Лаборатория →</button>':''}</div><div class="art" style="background-image:url(${lessonArt('workshop',current)})"></div></section>
 <section class="panel side"><h2>Твой маршрут</h2><div class="nums"><div>Уроки · <strong>${count}</strong> / ${lessons.length}</div><div>Награды · <strong>${ids().reduce((s,n)=>s+prizes(n).length,0)}</strong></div></div><progress max="${lessons.length}" value="${count}"></progress><h3>Быстрый переход</h3>${quickLessons(current).map(link).join("")}${Template.entry(current)?'':'<button class="item" onclick="lesson(current,3)">Тренажёр LANW</button>'}<button class="item" onclick="Topology.open()">Песочница</button><button class="item" onclick="blockView(0)">План первого блока →</button></section></div>
-${repeatFoundations()}${Study.dashboard()}<div class="between"><h2>Мои достижения</h2><button onclick="go(4)">Все награды ›</button></div><div class="cards achievements">${progressCards()}</div>${lowerRows()}`}
+${Study.dashboard()}<div class="between"><h2>Мои достижения</h2><button onclick="go(4)">Все награды ›</button></div><div class="cards achievements">${progressCards()}</div>${lowerRows()}`}
 const topics='MikroTik LAN Ethernet Ethernet IPv4 Wireshark TCPIP RouterOS RouterOS DHCP IP DNS WinBox Firewall Firewall ConnectionTracking NAT NAT RouterOS VLAN RSTP Switch Multicast Виртуализация MultiWAN PacketFlow QoS IPv6 IPv6 PKI RADIUS PPP WiFi WiFi CAPsMAN CAPsMAN Dot1X VPN IPsec OSPF BGP MPLS Диагностика MikroTik RouterOS ИнформационнаяБезопасность RouterOS СегментацияСети MikroTik АнализЖурналов ИнформационнаяБезопасность'.split(' ')
 function tag(n){let t=lessons[n][0];return ({4:'MikroTikCHR',5:'RouterBOARD',6:'ТопологияСети',2:'RouterBOOT',3:'WinBox',1:'СетевыеУстройства',7:'MikroTik',8:'LAN',9:'КлиентСервер',10:'БитыИБайты',11:'ЗадержкаСети',12:'СетевыеПротоколы',13:'МодельOSI',14:'Инкапсуляция',15:'ДиагностикаСети',16:'Ethernet',17:'ВитаяПара',18:'Оптоволокно',19:'ОптическийБюджет',20:'PoE',21:'Автосогласование',89:'Firewall',90:'Firewall',91:'Firewall',115:'DNAT'})[n]||t.match(/CAPsMAN|FastTrack|IPsec|WireGuard|BGP|DNS|DHCP|NAT|OSPF|IPv6|VLAN|WinBox|RSTP|Wireshark|VRRP|SNMP|TCP|UDP|ARP/i)?.[0]||topics[n>>3]}
 let gallery=null
@@ -416,7 +411,7 @@ function full(n){
  const {tools,requires,timing}=LanMenu.studyMap
  const future=!availablePreviews.has(n)&&!Template.entry(n)
  const prep=requires[n].map(i=>pad(i)+' · '+lessons[i][0]).join(' / ')
- const schedule=future?'<div class="study-plan"><b>План · '+timing[n]+'</b>'+(timing[n].includes('+')?' · теория и практика':' · с перерывами')+'<br>Вспомни перед началом · '+prep+'</div>':''
+ const schedule=future?Study.planRows('План',timing[n]+(timing[n].includes('+')?' · теория и практика':' · с перерывами'),'',prep):''
  const trainer='<small class="lab-pending">'+(future?LanMenu.clock+' В разработке':'Упражнение урока')+' · '+tools[n]+'</small>'
  const planned=links.filter(t=>LanMenu.pending(t.path)&&t.lessons.includes(n)).map(t=>t.name)
  const routes=links.filter(t=>!planned.includes(t.name)||t.name!==t.path).map(t=>t.path)
@@ -446,7 +441,32 @@ function askK(){$('scene-sound')?.pause();$('voice')?.pause();where.textContent=
 async function copyQ(){result.value=['Путь сетевого инженера',where.textContent,...lessons[current].slice(1),ctx(),$('feedback')?.innerText||'','Вопрос: '+question.value].join('\n');result.hidden=false;try{await navigator.clipboard.writeText(result.value);notice.textContent='Скопировано. Вставь в чат.'}catch{result.select();notice.textContent='Скопируй выделенный текст и вставь в чат.'}}
 
 $('warning').hidden=!warn
+function resetCourse(undo=false){
+ const key=storeKey+'.before-reset'
+ try{
+  const saved=localStorage.getItem(key)
+  if(undo&&!saved)throw Error('Сохранения до сброса нет.')
+  if(!confirm(undo?'Вернуть результаты до сброса вместо текущих?':'Обнулить зачёты, награды, попытки и повторения в этом браузере? Копия для отмены сохранится. Схемы и свободные тренировки останутся.'))return
+  Template.leave();Topology.stop()
+  const previous=localStorage.getItem(storeKey)
+  if(!undo&&previous)localStorage.setItem(key,previous)
+  const data=undo?JSON.parse(saved):fresh()
+  Study.validate(data.learning)
+  localStorage.setItem(storeKey,JSON.stringify(data))
+  loadProgress(data)
+  $('profile').close();go(0)
+ }catch(e){$('badfile').textContent='Не удалось изменить прогресс. '+e.message}
+}
+function openProfile(){
+ $('badfile').textContent=''
+ try{$('undoReset').hidden=!localStorage.getItem(storeKey+'.before-reset')}catch{}
+ $('profile').showModal()
+}
 function deepLink(){
+ if(location.hash==='#reset-progress'){
+  history.replaceState(null,'','/'+location.search)
+  go(0);openProfile();$('clearCourse').focus();return true
+ }
  if(location.hash==='#practice'){go(2);return true}
  if(/^#topology(?:-\d+)?$/.test(location.hash)){Topology.open(Number(location.hash.split('-')[1])||0);return true}
  const preview=location.hash.match(/^#template-(\d{3})$/)

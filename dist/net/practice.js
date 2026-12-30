@@ -4,7 +4,7 @@ const Practice=(()=>{
  const get=k=>JSON.parse(localStorage.getItem('lanw.'+k)||'null')
  function put(k,v){localStorage.setItem('lanw.'+k,JSON.stringify(v))}
  // Общие режимы не зависят от выбранного урока и хранят свой прогресс.
- function catalog(){
+ function catalog(group=null){
   const controls=`<div class="lab-heading">
    <h1>Лаборатория</h1>
    <div class="lab-modes">
@@ -14,29 +14,40 @@ const Practice=(()=>{
      <span>Рабочая смена<small>Рыбная ферма · 2 заявки</small></span></button>
    </div>
   </div>`
+  const groups=blocks.map(([header,...rows],i)=>{
+   const count=rows.filter((_,j)=>Template.entry(i*8+j)?.lab).length
+   if(!count)return ''
+   return `<button class="panel lab-block" onclick="Practice.group(${i})"><span class="label">Уроки ${pad(i*8)}-${pad(i*8+rows.length-1)}</span><strong>${header[0]}</strong><span>Тренировки · ${count}</span></button>`
+  }).join('')
+  if(group===null)return controls+'<h2>Блоки уроков</h2><div class="lab-blocks">'+groups+'</div>'+LanMenu.roadmap()
   const labs=lessons.flatMap(([title],id)=>{
+   if((id>>3)!==group)return []
    const entry=Template.entry(id)
    if(!entry?.lab)return []
    return [`<section class="panel lab-course">
     <div><div class="label">Урок ${pad(id)}</div><h2>${title}</h2>
-    <p>Восемь этапов · ${Study.estimate(entry.videos)}</p></div>
+    <p>${lessons[id][2]}</p><small>Полный урок · ${Study.estimate(entry.videos)}</small></div>
     <div class="lab-actions"><button onclick="Practice.train(${id})">Тренировка без зачёта</button>
     <button class="cta" onclick="Template.open(${id})">Открыть урок →</button></div>
    </section>`]
   })
-  return controls+LanMenu.roadmap()+labs.join('')
+  return '<button onclick="go(2)">Все блоки</button><h1>'+blocks[group][0][0]+'</h1>'+labs.join('')
  }
- function enter(title,body){
+ function group(i){
+  Template.leave();Topology.stop();renderMenu(2)
+  view.innerHTML=catalog(i);window.scrollTo(0,0)
+ }
+ function enter(title,body,block=null){
   Template.leave();Topology.stop();renderMenu(2)
   if(location.protocol!=='file:')history.replaceState(null,'','/'+location.search+'#practice')
-  view.innerHTML=`<section class="panel"><button onclick="go(2)">← В лабораторию</button><h2>${title}</h2>${body}</section>`
+  view.innerHTML=`<section class="panel">${block===null?'<button onclick="go(2)">В лабораторию</button>':'<button onclick="Practice.group('+block+')">К тренировкам блока</button>'}<h2>${title}</h2>${body}</section>`
   window.scrollTo(0,0)
  }
  function train(id,reset=false){
   const lab=Template.entry(id).lab,k='training.'+id,x=!reset&&get(k)||lab.init()
   const html=lab.render(x,false).replaceAll('Template.labAction(', 'Practice.action('+id+',').replace('Сдать лабораторную','Проверить без зачёта')
   put(k,x)
-  enter('Тренировка · '+pad(id),html+'<p role="status" id="training-result"></p><button onclick="Practice.train('+id+',true)">Начать тренировку заново</button>')
+  enter('Тренировка · '+pad(id),html+'<p role="status" id="training-result"></p><button onclick="Practice.train('+id+',true)">Начать тренировку заново</button>',id>>3)
   if(!lab.host||!html.includes('id="study-network"'))return
   const host=lab.host(x,()=>put(k,x),()=>train(id,true))
   const save=host.save
@@ -122,5 +133,5 @@ const Practice=(()=>{
   x.stage++;x.hyp='';x.hint=x.before=x.stream=x.ping=false
   put('shift',x);shift()
  }
- return {delta:v=>updateDelta(v),catalog,train,action,grade,shift,finish,help,note}
+ return {delta:v=>updateDelta(v),catalog,group,train,action,grade,shift,finish,help,note}
 })()

@@ -162,8 +162,8 @@ const Topology=(()=>{
   const n=chosen()
   // Результат проверки относится к конкретному источнику и цели.
   if(tools.source!==n?.id||tools.target&&!net.state.nodes.some(t=>t.id===tools.target)){
-   tools.source=n?.id;tools.target='';tools.reply=''
-   if(tools.page==='ping'&&(!n||!LanOps.managed(n)))tools.page='ports'
+   tools.capture=null;tools.source=n?.id;tools.target='';tools.reply=''
+   if(!['ports','identity','ip'].includes(tools.page)&&(!n||!LanOps.managed(n)))tools.page='ports'
   }
   const list=n?n.ports.map(({id})=>{
    const i=net.info(id)
@@ -281,6 +281,27 @@ const Topology=(()=>{
    const target=net.node($n('ping').value)
    tools.target=target.id
    return runPing(LanOps.run(net,chosen(),'ping '+LanOps.address(target),true).step)
+  }
+  if(act==='exchange'&&['sniff','connections'].includes(tools.page)){
+   const target=$n('peer').value
+   tools.target=target
+   const ok=net.send('exchange',{from:id,to:target,service:arg})
+   msg=ok?'Учебный обмен завершён.':'Нет пути. Проверь линию и порт ether1 маршрутизатора.'
+  }
+  if(act==='capture'&&tools.page==='sniff'){
+   const c=tools.capture??={ignore:new Set(),paused:false,frames:[]}
+   if(arg==='all')s.port=null
+   if(arg==='clear'){c.ignore=new Set(net.state.events);c.frames=[]}
+   if(arg==='toggle'){
+    c.paused=!c.paused
+    if(c.paused){
+     c.frames=net.state.events.filter(e=>e.kind==='frames'&&!c.ignore.has(e)&&[e.in,e.out].some(p=>p.split('p')[0]===id))
+     c.start=new Set(net.state.events)
+    }else{
+     for(const e of net.state.events)if(!c.start.has(e))c.ignore.add(e)
+     c.ignore=new Set(net.state.events.filter(e=>c.ignore.has(e)))
+    }
+   }
   }
   if(act==='journal'){tools.tab='logs';tools.filter=id;tools.kind=''}
   if(act==='all'){tools.filter='';tools.kind=''}

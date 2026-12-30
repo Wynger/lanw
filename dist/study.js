@@ -63,13 +63,37 @@ const Study=(()=>{
  [['Какое устройство пересылает кадры по MAC-адресам?',['Коммутатор','Медиаконвертер'],0,'Сопоставь адрес назначения с таблицей MAC.'],['Что выбирает путь между подсетями?',['Точка доступа в режиме моста','Маршрутизатор'],1,'Путь выбирается по таблице маршрутов.']]
  ]
  const quizzes=n=>Template.entry(n)?.reviews||basics[n]||extraLessons[n]?.quiz
+ function carousel(title,labelText,items,empty){
+  const count=items.length
+  return `<section class="panel study-deck" aria-label="${title}" onkeydown="Study.turn(this,event)" ontouchstart="this.startX=event.touches[0].clientX" ontouchend="Study.swipe(this,event)">
+   <div class="deck-top"><div><div class="label">${labelText}</div><h2>${title}</h2></div>
+   ${count>1?'<div class="deck-controls"><button aria-label="Предыдущий слайд" onclick="Study.turn(this,-1)">‹</button><span aria-live="polite">1 / '+count+'</span><button aria-label="Следующий слайд" onclick="Study.turn(this,1)">›</button></div>':''}</div>
+   <div class="deck-body">${count?items.map((html,i)=>'<div class="deck-slide" '+(i?'hidden':'')+'>'+html+'</div>').join(''):'<p>'+empty+'</p>'}</div></section>`
+ }
+ function swipe(el,e){
+  const d=e.changedTouches[0].clientX-el.startX
+  if(Math.abs(d)>45)turn(el,d<0?1:-1)
+ }
+ function turn(el,step){
+  const root=el.closest('.study-deck'),slides=[...root.querySelectorAll('.deck-slide')]
+  if(slides.length<2)return
+  if(typeof step!=='number'){
+   if(!['ArrowLeft','ArrowRight'].includes(step.key))return
+   step.preventDefault();step=step.key==='ArrowLeft'?-1:1
+  }
+  const pos=(slides.findIndex(x=>!x.hidden)+slides.length+step)%slides.length
+  slides.forEach((v,i)=>v.hidden=i!==pos)
+  root.querySelector('.deck-controls span').textContent=(pos+1)+' / '+slides.length
+ }
  function dashboard(){
-  const due=queue(),m=book().skills
-  const list=[...new Set([...Object.keys(m).map(Number),...ids()])].sort((a,b)=>a-b)
-  return `<div class="study-hub"><section class="panel"><div class="label">Память · до 15 минут</div><h2>Повторить сегодня</h2>
-  ${due.length?due.map(n=>`<button class="item" onclick="Study.review(${n})">${pad(n)} · ${lessons[n][0]} →</button>`).join(''):'<p>На сегодня всё. Следующие задания появятся по расписанию.</p>'}
-  </section><details class="panel"><summary>Мои навыки · ${list.length}</summary>
-  ${list.map(n=>{const s=m[n]||{};return `<div class="skill-row"><b>${pad(n)} · ${lessons[n][0]}</b><span>${esc(s.status||'Зачёт без повторения')}</span><small>Проверка · ${label(s.last)}　 Следующая · ${label(s.due)}　 Подсказки · ${s.hints||0}</small><button onclick="Study.review(${n})">Вспомнить</button></div>`}).join('')||'<p>Здесь появятся навыки после первого задания.</p>'}</details></div>`
+  const due=queue(),m=book().skills,list=[...new Set([...Object.keys(m).map(Number),...ids()])]
+  for(let i=list.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[list[i],list[j]]=[list[j],list[i]]}
+  const reviews=due.map(n=>`<div><b>${pad(n)} · ${lessons[n][0]}</b><small>${m[n].urgent?'Разобрать ошибку':'Повторение'} · около 3 минут</small></div><button onclick="Study.review(${n})">Повторить</button>`)
+  const skills=list.slice(0,10).map(n=>{
+   const s=m[n]||{}
+   return `<div><b>${pad(n)} · ${lessons[n][0]}</b><small>${esc(s.status||'Зачёт без повторения')} · Подсказки ${s.hints||0}</small><small>Проверка · ${label(s.last)}　 Следующая · ${label(s.due)}</small></div><button onclick="Study.review(${n})">Вспомнить</button>`
+  })
+  return '<div class="study-hub">'+carousel('Повторить сегодня','Память · до 15 минут',reviews,'На сегодня всё. Следующие задания появятся по расписанию.')+carousel('Мои навыки','Освоение · '+list.length,skills,'Здесь появятся навыки после первого задания.')+'</div>'
  }
  let active
  function review(n){
@@ -93,12 +117,17 @@ const Study=(()=>{
   <p>${s.status} · ${s.due?'Следующее повторение '+label(s.due):'Цикл завершён'}</p>
   ${ok?'':`<button class="cta" onclick="Study.review(${n})">Исправить на другом примере</button>`} <button onclick="go(0)">В кабинет</button></section>`
  }
+ function planRows(status,timing,goal,requires){
+  const row=(name,text)=>'<div><b>'+name+'</b><span>'+text+'</span></div>'
+  return '<div class="study-plan">'+row(status,timing)+(goal?row('Цель',goal):'')+row('До начала',requires)+'</div>'
+ }
  function plan(n){
   const tpl=Template.entry(n)
   if(!modules[n]&&!tpl)return ''
   const t=duration(lessonVideos[n]?.pair||[])
   const timing=tpl?estimate(tpl.videos,book().attempts[n]?.selection):'5-7 минут'+(t===null?' + видео':t?' + видео '+clock(t):'')
-  return `<div class="study-plan"><b>${tpl?.preview?'Предпросмотр':done(n)?'Зачтено':states[n]?.seen.length||book().attempts[n]?'Начат':'Доступен'}</b> · ${timing}<br>Цель - ${tpl?.goal||lessons[n][2]}.<br>До начала - ${tpl?.requires||(n?LanMenu.studyMap.requires[n].map(i=>pad(i)+' · '+lessons[i][0]).join(' / '):'предварительные знания не нужны')}.</div>`
+  return planRows(tpl?.preview?'Предпросмотр':done(n)?'Зачтено':states[n]?.seen.length||book().attempts[n]?'Начат':'Доступен',timing,tpl?.goal||lessons[n][2],tpl?.requires||(n?LanMenu.studyMap.requires[n].map(i=>pad(i)+' · '+lessons[i][0]).join(' / '):'Предварительные знания не нужны'))
+
  }
  // Проверяем структуру до замены текущего профиля. Данные из файла не исполняются.
  function validate(x){
@@ -109,5 +138,5 @@ const Study=(()=>{
   }
   Template.validate(x.attempts)
  }
- return {book,skill,record,queue,date,label,esc,clock,estimate,duration,dashboard,review,answer,confidence,plan,validate}
+ return {book,skill,record,queue,date,label,esc,clock,estimate,duration,dashboard,turn,swipe,planRows,review,answer,confidence,plan,validate}
 })()
