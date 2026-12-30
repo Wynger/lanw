@@ -139,7 +139,10 @@ const Template=(()=>{
  function choose(i){const v=c.videos[i];a.selection[v.group]=v.id;draw()}
  function films(){
   const groups=new Set()
+  // Пару YouTube выводим один раз штатным плеером курса.
+  const firstYouTube=c.videos.findIndex(v=>v.youtube)
   return c.videos.map((v,i)=>{
+   if(v.youtube)return i===firstYouTube?videoBlock(n):''
    let menu=''
    if(v.group){
     if(groups.has(v.group))return ''

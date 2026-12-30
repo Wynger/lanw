@@ -10,9 +10,17 @@
   place:'Рыбная ферма',post:'Научился проверять линию под нагрузкой. На камере за минуту потерялось 30 кадров из 6 000. После замены патч-корда дошли все, а старые ошибки остались в счётчике. Проверил и соседний датчик.',
   win:'Олег и Кира проверяют видео после ремонта.'
  }
+ // Время считается по полным роликам. Метки служат для повторения фрагментов.
+ lessonVideos[22]={
+  question:'Чем отличается рост FCS при активном линке от обрыва пары? Как проверишь результат, если Cable Test не показывает повреждений, а видео продолжает замирать?',
+  pair:[
+   {id:'QW-o0HTbM-I',author:'Admiral Platform',language:'Английский',title:'FCS Errors Guide - Featuring MikroTik Marc',duration:'8:24',at:282,topic:'Ошибки FCS на MikroTik',fragment:'Кабель и разъёмы',note:'Отметь, какие причины стоит проверить, когда растёт счётчик. Подумай, как отличить проблему патч-корда от неисправности порта.'},
+   {id:'n7te3M9I8tY',author:'TAUSOFT - компьютер доступен каждому',language:'Русский',title:'Где повреждён кабель? Как определить зону повреждения витой пары с помощью MikroTik?',duration:'3:26',at:56,topic:'Как проверить витую пару',fragment:'Запуск Cable Test',note:'Посмотри, как выбирают порт и проверяют пары. Сопоставь эту проверку с передачей 6 000 кадров в лабораторной.'}
+  ]
+ }
  Template.register(22,{
   version:2,skill:'ethernet.fcs.delta',place:'Рыбная ферма',lab:Lab022,
-  videos:[{title:'Кира · Две минуты на линии камеры',duration:'1:00',src:'kira022.mp4'}],
+  videos:[{title:'Кира · Две минуты на линии камеры',duration:'1:00',src:'kira022.mp4'},...lessonVideos[22].pair.map(v=>({...v,youtube:true}))],
   result:a=>`<div class="study-intro"><div><h2>Проверка линии · 022</h2>${Lab022.render(a.network,true)}${awardRow(22)}
    <div class="row"><button onclick="sharePost(22)">Пост для соцсетей</button><button onclick="go(1)">План курса</button></div></div>
    <img class="pilot-win" src="victory-022.png" alt="Олег и Кира получили чёткое изображение форели"></div>`,

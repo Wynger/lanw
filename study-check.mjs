@@ -66,7 +66,7 @@ test('Календарь, приоритеты, перенос, старый п�
  Study.record(7,true,false,132,true);assert.equal(Study.skill(7).due,null)
  keep()`)
  const other=run(b.save())
- other.js("assert.equal(Study.skill(7).status,'Закреплено');assert.equal(demo[0],95);assert.ok(full(22).includes('28:00'))")
+ other.js("assert.equal(Study.skill(7).status,'Закреплено');assert.equal(demo[0],95);assert.ok(full(22).includes('39:50'))")
 })
 
 test('Переход из 021, сброс, терминал, замена патч-корда двумя штекерами и контроль датчика',()=>{
@@ -132,4 +132,17 @@ test('После успешной практики изменения сети �
  click('reset');assert.equal(pilotAttempt().network.before,null)
  assert.equal(pilotAttempt().answers.forecast,true)
  `)
+})
+test('022 · ролик Киры и два разных видео YouTube с точками входа',()=>{
+ const b=run(null,'#template-022')
+ b.js('Template.nav(1)')
+ const html=b.view.innerHTML
+ assert.match(html,/kira022.mp4/)
+ assert.equal(html.match(/class="videoPlay"/g).length,2)
+ assert.match(html,/QW-o0HTbM-I&amp;t=282s/)
+ assert.match(html,/n7te3M9I8tY&amp;t=56s/)
+ assert.match(html,/видео 12:50 · всего 39:50/)
+ assert.match(html,/16:35/)
+ b.js('go(2)')
+ assert.match(b.view.innerHTML,/39:50/)
 })
