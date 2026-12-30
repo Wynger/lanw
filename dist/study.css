@@ -78,10 +78,33 @@
 /* Отделяем пояснение поровну от кнопки возврата и от сетки. */
 .glossary-note{margin:10px 0;color:#36325c;line-height:1.55}
 .glossary-grid .inside p:last-child{margin-bottom:0}
-.glossary-grid .term-task{display:block;width:fit-content;max-width:calc(100% - 24px);margin:0 auto 12px;padding:9px 12px}
+
 .scene-shot{position:relative;width:100%;max-width:570px;justify-self:center}
 #scene-overlay{position:absolute;inset:auto 5% 5%;padding:10px;color:white;background:#17133ee8;border:1px solid #ffffff50;border-radius:12px;text-align:center;font-weight:700;pointer-events:none}
 .scene-strip{display:flex;gap:8px;margin:12px 0 18px}
 .scene-strip button{min-width:40px;padding:8px}
 .study-scene small{display:block;margin-top:12px}
 @media(max-width:850px){.scene-shot{max-width:360px}}
+
+/* Подпись урока всегда под номером, включая короткие названия. */
+.glossary-grid .item{flex-direction:column;align-items:flex-start;flex-wrap:nowrap}
+.lab-heading,.lab-course{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
+.lab-heading{margin:0 0 20px}
+.lab-heading h1,.lab-course h2,.lab-course p{margin:0}
+.lab-course h2{margin:5px 0}
+.lab-course p,.lab-modes small{color:#565477}
+.lab-modes,.lab-actions{display:flex;gap:12px;flex-wrap:wrap}
+.lab-modes{margin-left:auto}
+.lab-modes button{display:flex;align-items:center;gap:14px;text-align:left;background:white;color:#35217d;border:1px solid #ffffff99;border-radius:16px;padding:14px 22px;font-size:20px;font-weight:800;box-shadow:0 6px 20px #423b8e12}
+.lab-modes button:hover{border-color:#7656dc;background:#f8f6ff}
+.lab-modes svg{width:32px;height:32px;fill:none;stroke:#5936be;stroke-width:1.7;stroke-linejoin:round;flex:none}
+.lab-modes small{display:block;font-size:14px;font-weight:500}
+@media(max-width:960px){
+ .lab-modes,.lab-actions{width:100%}
+ .lab-modes button,.lab-actions button{flex:1 1 210px}
+}
+@media(max-width:560px){
+ .lab-heading,.lab-course{gap:12px}
+ .lab-modes,.lab-actions{gap:8px}
+ .lab-modes button{font-size:18px;padding:10px 15px}
+}

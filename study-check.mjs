@@ -274,7 +274,7 @@ test('Кадры сцены · ручной переход, синхрониза
  assert.match(fields['scene-overlay'].textContent,/Датчик/)
  go(3)`)
  assert.match(b.view.innerHTML,/glossary-note/)
- assert.match(b.view.innerHTML,/term-task/)
+ assert.ok(b.view.innerHTML.includes('onclick="lesson(22)"><span>022</span>'+b.js("lessons[22][0]")))
  b.js('Template.open(22)')
  assert.match(b.view.innerHTML,/Датчик рядом/)
 })
@@ -323,4 +323,21 @@ test('Ping · повторный запуск и выход не оставля�
  assert.match(fields['#net-output'].textContent,/ответов 2 \\/ 2/)
  enter('ping CAM-03');go(2);assert.equal(packets.size,0)
  `)
+})
+test('Лаборатория · общие режимы вне карточек, тренировки внутри своего урока',()=>{
+ const b=run(null,'#template-022')
+ b.js('go(2)')
+ assert.match(b.js('menu.innerHTML'),/>Лаборатория</)
+ const [head,...cards]=b.view.innerHTML.split('<section class="panel lab-course">')
+ for(const action of ['Topology.open()','Practice.shift()']){
+  assert.ok(head.includes(action))
+  assert.equal(b.view.innerHTML.split(action).length,2)
+ }
+ assert.equal(cards.length,2)
+ for(const [i,id] of [22,23].entries()){
+  assert.ok(cards[i].includes('Practice.train('+id+')'))
+  assert.ok(cards[i].includes('Template.open('+id+')'))
+ }
+ b.js('go(3)')
+ for(const id of [0,22,23])assert.ok(b.view.innerHTML.includes(b.js('link('+id+')')))
 })

@@ -3,15 +3,33 @@ const Practice=(()=>{
  const clone=x=>JSON.parse(JSON.stringify(x))
  const get=k=>JSON.parse(localStorage.getItem('lanw.'+k)||'null')
  function put(k,v){localStorage.setItem('lanw.'+k,JSON.stringify(v))}
+ // Общие режимы не зависят от выбранного урока и хранят свой прогресс.
  function catalog(){
-  return `<section class="panel"><div class="row"><button class="cta" onclick="Practice.train(22)">Лабораторная 022</button><button onclick="Practice.train(23)">Лабораторная 023</button></div><p>Тренировочные копии без зачёта. Можно продолжить с сохранённого места.</p>
-  <button class="cta" onclick="Topology.open()">Песочница</button><p>Свободная топология, снимки и копии из уроков.</p>
-  <button class="cta" onclick="Practice.shift()">Рабочая смена · Рыбная ферма</button><p>Две заявки в одной сети. При выходе смена сохраняется.</p></section>`
+  const controls=`<div class="lab-heading">
+   <h1>Лаборатория</h1>
+   <div class="lab-modes">
+    <button onclick="Topology.open()"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M12 8v4M5 16v-4h14v4"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="16" y="16" width="6" height="6" rx="1"/></svg>
+     <span>Песочница<small>Свободная сеть и снимки</small></span></button>
+    <button onclick="Practice.shift()"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="3"/><path d="M8 7V4h8v3M2 12q10 4 20 0M12 13v3"/></svg>
+     <span>Рабочая смена<small>Рыбная ферма · 2 заявки</small></span></button>
+   </div>
+  </div>`
+  const labs=lessons.flatMap(([title],id)=>{
+   const entry=Template.entry(id)
+   if(!entry?.lab)return []
+   return [`<section class="panel lab-course">
+    <div><div class="label">Урок ${pad(id)}</div><h2>${title}</h2>
+    <p>Восемь этапов · ${Study.estimate(entry.videos)}</p></div>
+    <div class="lab-actions"><button onclick="Practice.train(${id})">Тренировка без зачёта</button>
+    <button class="cta" onclick="Template.open(${id})">Открыть урок →</button></div>
+   </section>`]
+  })
+  return controls+labs.join('')
  }
  function enter(title,body){
   Template.leave();Topology.stop();renderMenu(2)
   if(location.protocol!=='file:')history.replaceState(null,'','/'+location.search+'#practice')
-  view.innerHTML=`<section class="panel"><button onclick="go(2)">← К практике</button><h2>${title}</h2>${body}</section>`
+  view.innerHTML=`<section class="panel"><button onclick="go(2)">← В лабораторию</button><h2>${title}</h2>${body}</section>`
   window.scrollTo(0,0)
  }
  function train(id,reset=false){
