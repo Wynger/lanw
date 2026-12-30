@@ -1,6 +1,7 @@
 // Контроллер редактора. Все изменения физических соединений идут через ядро.
 const Topology=(()=>{
  const {esc,icon}=LanDiagram
+ let disposeMenu
  let slot=0,storage
  let lessonHost,drop,tools,net,s,root,svg,panel,drag,pending,observer,timer,active=[],warning='',blocked=false
  const $n=id=>root.querySelector('#net-'+id)
@@ -21,6 +22,7 @@ const Topology=(()=>{
   net.subscribe(e=>{if(e.kind==='frames')active.push(e);host?.observe(net,e)})
  }
  function stop(){
+  disposeMenu?.();disposeMenu=null
   observer?.disconnect();if(timer)clearTimeout(timer);drag=null
   if(root?.classList.contains('net-full'))document.body.classList.remove('net-lock')
   root=null;lessonHost=null
@@ -120,12 +122,19 @@ const Topology=(()=>{
   if(map){
   if(s.view.auto)fit();else paint()}
   const n=chosen()
+  // Результат проверки относится к конкретному источнику и цели.
+  if(tools.source!==n?.id||tools.target&&!net.state.nodes.some(t=>t.id===tools.target)){
+   tools.source=n?.id;tools.target='';tools.reply=''
+   if(tools.page==='ping'&&(!n||!LanOps.managed(n)))tools.page='ports'
+  }
   const list=n?n.ports.map(({id})=>{
    const i=net.info(id)
    return button('port:'+id,`<b>${i.up?'●':i.p.on?'○':'×'} ${esc(i.name)}</b><span>${i.l?esc(i.remote.node.name):i.medium} · ${i.status}${i.p.fcs?' · ! '+i.p.fcs:''}${i.l&&active.some(e=>e.id===i.l.id)?'<em class="net-tx"> ⇢</em>':''}</span>`,(i.up?'live ':'')+(s.port===id?'current':''))
   }).join(''):''
   if(n&&!n.ports.some(p=>p.id===s.port))s.port=null
+  disposeMenu?.();disposeMenu=null
   $n('pane').innerHTML=map?'':LanPanels.render(net,n,s,tools)
+  if(tools.tab==='manage'&&n&&LanOps.managed(n)&&typeof document.addEventListener==='function')disposeMenu=LanMenu.mount($n('pane'),tools.page)
   if(tools.tab==='cli'&&$n('output'))$n('output').scrollTop=$n('output').scrollHeight
   panel.innerHTML=n?`<div class="label">${esc(LanCore.types.get(n.type).label)}</div>
   <select id="net-node" aria-label="Устройство">${opts(nodes(),n.id)}</select>
@@ -164,6 +173,7 @@ const Topology=(()=>{
  }
  function change(e){
   const {id,value}=e.target
+  if(id==='net-ping'){tools.target=value;tools.reply='';redraw();return}
   if(id==='net-node'||id==='net-device')select(value)
   if(id==='net-more'&&value)command('tab',value)
   if(id==='net-kind'||id==='net-filter'){tools[id.slice(4)]=value;redraw()}
@@ -223,7 +233,16 @@ const Topology=(()=>{
   }
   if(act==='exit'){stop();go(2);return}
   if(act==='tab'){tools.tab=arg;pending=null}
-  if(act==='page')tools.page=arg
+  if(act==='page'){
+   if(arg&&!Object.hasOwn(LanMenu.titles,arg))return
+   tools.page=arg;tools.reply=''
+  }
+  if(act==='ping'&&tools.page==='ping'&&LanOps.managed(chosen())){
+   const target=net.node($n('ping').value)
+   tools.target=target.id
+   tools.reply=LanOps.run(net,chosen(),'ping '+LanOps.address(target)).text
+   animate()
+  }
   if(act==='journal'){tools.tab='logs';tools.filter=id;tools.kind=''}
   if(act==='all'){tools.filter='';tools.kind=''}
   if(act==='sample'){
@@ -296,6 +315,7 @@ const Topology=(()=>{
    animate()
   }
   redraw(msg)
+  if(act==='page'&&arg)$n('pane').querySelector('.lan-window button')?.focus()
   if((act==='wire'||act==='rewire')&&svg.clientWidth<660)svg.scrollIntoView({block:'center'})
  }
  // Мышь и касание работают в одной системе координат. Сдвиг схемы не меняет сеть.

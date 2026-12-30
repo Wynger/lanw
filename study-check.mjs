@@ -268,3 +268,28 @@ test('Кадры сцены · ручной переход, синхрониза
  b.js('Template.open(22)')
  assert.match(b.view.innerHTML,/Датчик рядом/)
 })
+
+test('Меню LANW · Ping через ядро, сохранение окна, журнал и переключение устройства',()=>{
+ let b=run(null,'#template-022')
+ b.js(`
+ Template.nav(4);Template.respond('forecast',1);Template.nav(5)
+ click('tab:manage');click('page:ip')
+ const pane=fields['#net-pane']
+ assert.match(pane.innerHTML,/IP → Addresses/)
+ click('page:identity');assert.match(pane.innerHTML,/System → Identity/)
+ click('page:ping');fields['#net-ping']={value:'n4'};click('ping')
+ assert.match(pane.innerHTML,/ответов 4 \\/ 4/)
+ click('page:ports');click('port:n2p2');click('disable');click('page:ping');click('ping')
+ assert.match(pane.innerHTML,/ответов 0 \\/ 4/)
+ `)
+ b=run(b.save(),'#template-022')
+ b.js(`
+ const pane=fields['#net-pane']
+ assert.match(pane.innerHTML,/Tools → Ping/)
+ click('journal');assert.match(pane.innerHTML,/Link down/)
+ click('tab:manage')
+ fields.network.onchange({target:{id:'net-device',value:'n4'}})
+ assert.doesNotMatch(pane.innerHTML,/data-branch=|Tools → Ping/)
+ assert.match(pane.innerHTML,/Только просмотр|Выбери порт/)
+ `)
+})

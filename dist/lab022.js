@@ -15,7 +15,7 @@ const Lab022=(()=>{
   if(!x?.s||x.s.scenario!=='camera-check'||x.s.version!==2||typeof x.neighbor!=='boolean'||typeof x.delta!=='string'||typeof x.note!=='string')return false
   const net=new LanCore.Network(x.s.state),v=x.s.view,p=x.s.panel
   if(![v.x,v.y,v.zoom].every(Number.isFinite)||v.zoom<=0||net.state.nodes.length!==5)return false
-  if(p&&(!Object.hasOwn(LanPanels.tabs,p.tab)||!['','ip','ports','identity'].includes(p.page)||typeof p.kind!=='string'||typeof p.filter!=='string'))return false
+  if(p&&(!Object.hasOwn(LanPanels.tabs,p.tab)||(p.page!==''&&!Object.hasOwn(LanMenu.titles,p.page))||typeof p.kind!=='string'||typeof p.filter!=='string'))return false
   if(x.s.lead&&!LanCables.valid(net,x.s.lead))return false
   if(x.s.port&&!net.port(x.s.port))return false
   if(!['router','switch','pc','camera','pc'].every((t,i)=>net.node('n'+(i+1)).type===t))return false

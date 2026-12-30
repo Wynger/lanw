@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 
 // Подключаем ровно те модули, которые открывает пользователь.
-const files=['core','ethernet','scenarios','session','diagram','operations','panels','cables','editor']
+const files=['core','ethernet','scenarios','session','diagram','operations','menu','panels','cables','editor']
 const source=files.map(f=>readFileSync('dist/net/'+f+'.js','utf8')).join('\n;')
 const api=runInNewContext(source+'\n;({LanCore,LanScenarios,LanSession,LanDiagram})')
 const {LanCore:C,LanScenarios:S,LanSession:L,LanDiagram:D}=api
@@ -235,5 +235,54 @@ test('Два свободных штекера, выбор порта, отме�
   drop('n1p2','n2');click('plug:n2p2')
   click('send');assert.equal(state().last.delivered,6000)
   ui.stop()
+ }
+})
+
+test('LANW · карта курса, поиск и разделение действующих и будущих пунктов',()=>{
+ const m=runInNewContext(source+'\n;LanMenu')
+ const paths=[]
+ function visit(path){
+  for(const p of m.children(path)){
+   assert(!paths.includes(p),p)
+   paths.push(p)
+   if(m.search(p).some(x=>x.startsWith(p+' / '))&&p!=='Interfaces')visit(p)
+  }
+ }
+ visit('')
+ for(const p of Object.keys(m.actions))assert(paths.includes(p),p)
+ for(const p of ['IP / Firewall / NAT','IPv6 / ND','Routing / OSPF / Neighbors','Bridge / VLANs','WiFi / CAPsMAN','Tools / Packet Sniffer','System / Users / Groups','Queues / Queue Tree','WireGuard / Peers'])assert(paths.includes(p),p)
+ assert.equal(m.search('ip addr')[0],'IP / Addresses')
+ assert.equal(m.search('system → identity')[0],'System / Identity')
+ assert.equal(m.search('несуществующий').length,0)
+ assert.match(m.render('ip'),/data-branch="IP" aria-expanded="false"/)
+ assert.doesNotMatch(m.render('ip'),/data-act="page:ip"/)
+})
+test('LANW · касание, подменю, возврат, фильтрация, Escape и снятие обработчиков',()=>{
+ const events=new Map(),document={addEventListener:(k,f)=>events.set(k,f),removeEventListener:(k,f)=>{if(events.get(k)===f)events.delete(k)}}
+ const m=runInNewContext(source+'\n;LanMenu',{document})
+ for(const mobile of [false,true]){
+  let expanded=false,focus
+  const el=dataset=>({dataset,style:{},focus(){focus=this},closest(){return this},setAttribute(k,v){this[k]=v},getBoundingClientRect:()=>({top:10})})
+  const ip=el({branch:'IP'}),fw=el({branch:'IP / Firewall'}),input=el({}),toggle=el({}),fly=el({}),list=el({})
+  toggle.getClientRects=()=>mobile?[{}]:[]
+  const rail={...el({}),clientHeight:360,classList:{contains:()=>expanded,toggle:(k,v)=>{expanded=v}},contains:()=>false,
+   querySelector:k=>({'.lan-items':list,input,'#lan-fly':fly,'.lan-toggle':toggle})[k]}
+  list.innerHTML=m.render('ports');list.contains=b=>b===ip
+  fly.offsetHeight=300
+  fly.querySelector=()=>({...el({}),parentElement:{classList:{contains:()=>false}}})
+  const dispose=m.mount({querySelector:()=>rail},'ports')
+  const click=target=>rail.onclick({target})
+  const key=(key,target)=>rail.onkeydown({key,target,preventDefault(){},stopPropagation(){}})
+  if(mobile){click(toggle);assert(expanded)}
+  click(ip);assert.equal(ip['aria-expanded'],'true')
+  assert.match(fly.innerHTML,/data-act="page:ip"/)
+  assert.equal(list.inert,mobile)
+  click(fw);assert.match(fly.innerHTML,/disabled[^>]*>\s*<span>NAT<\/span>/)
+  key('ArrowLeft',fw);assert.match(fly.innerHTML,/data-act="page:ip"/)
+  key('Escape',fw);assert(fly.hidden);assert.equal(focus,ip)
+  input.value='identity';input.oninput();assert.match(list.innerHTML,/data-act="page:identity"/)
+  key('Escape',input);assert.equal(input.value,'')
+  click(ip);events.get('pointerdown')({target:{}});assert(fly.hidden);assert(!expanded)
+  dispose();assert.equal(events.size,0)
  }
 })

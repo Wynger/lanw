@@ -6,7 +6,7 @@ const LanPanels=(()=>{
  const kinds={config:'Настройки',link:'Линии',frames:'Трафик',error:'Ошибки FCS',test:'Проверки'}
  const btn=(act,text,on=false)=>`<button type="button" data-act="${esc(act)}" class="${on?'current':''}">${esc(text)}</button>`
  const options=(pairs,v)=>pairs.map(([id,text])=>`<option value="${esc(id)}" ${id===v?'selected':''}>${esc(text)}</option>`).join('')
- const pages={ports:'Interfaces',ip:'IP → Addresses',identity:'System → Identity'}
+ const pages=LanMenu.titles
  function create(){
   return {tab:'map',page:'ports',kind:'',filter:'',sessions:new Map()}
  }
@@ -29,17 +29,20 @@ const LanPanels=(()=>{
   const i=s.port&&net.info(s.port)
   const actions=i?`<b>${esc(i.name)} · ${i.status} · FCS ${i.p.fcs}</b> `+
    (LanOps.managed(n)?btn(i.p.on?'disable':'enable',i.p.on?'Отключить':'Включить')+btn('reset-counters','Сбросить счётчики'):'Только просмотр'):'Выбери порт в первом столбце.'
-  return `<div class="net-tools port-actions">${actions}</div><div class="lan-scroll" tabindex="0"><table><thead><tr><th>Порт</th><th>Состояние</th><th>Мбит/с</th><th>RX</th><th>TX</th><th>FCS</th><th>Сосед</th></tr></thead><tbody>${rows}</tbody></table></div>`
+  const tabs=LanOps.managed(n)?`<details class="lan-interface-tabs"><summary>Вкладки Interfaces</summary><div class="net-tools">${LanMenu.interfaceTabs.map(t=>'<button type="button" disabled>'+esc(t)+' · позже</button>').join('')}</div></details>`:''
+  return `${tabs}<div class="net-tools port-actions">${actions}</div><div class="lan-scroll" tabindex="0"><table><thead><tr><th>Порт</th><th>Состояние</th><th>Мбит/с</th><th>RX</th><th>TX</th><th>FCS</th><th>Сосед</th></tr></thead><tbody>${rows}</tbody></table></div>`
  }
  function manage(net,n,s,v){
-  const menu=Object.entries(pages).map(([key,title])=>btn('page:'+key,title,key===v.page)).join('')+
-   (n.type==='camera'?'':btn('tab:cli','Terminal'))+btn('journal','Log')
+  // У конечных устройств сохраняем просмотр и диагностику без меню маршрутизатора.
+  const menu=LanOps.managed(n)?LanMenu.render(v.page):'<div class="lan-endpoint">'+btn('page:ports','Interfaces')+btn('page:ip','IP')+btn('page:identity','Имя')+(n.type==='camera'?'':btn('tab:cli','Terminal'))+btn('journal','Log')+'</div>'
+  const targets=net.state.nodes.filter(t=>t!==n&&LanOps.address(t))
+  const ping=targets.length?`<div class="net-tools"><select id="net-ping" aria-label="Получатель Ping">${options(targets.map(t=>[t.id,LanOps.identity(t)]),v.target)}</select>${btn('ping','Запустить Ping')}</div><p role="status">${esc(v.reply||'Выбери узел учебной сети.')}</p>`:'Добавь второй узел в топологию.'
   const brand=($('brand')?.innerHTML||'LANW').replace(/<defs>[\s\S]*?<\/defs>/,'')
-  const content=v.page==='ports'?ports(net,n,s):v.page==='ip'?
+  const content=v.page==='ping'?ping:v.page==='ports'?ports(net,n,s):v.page==='ip'?
     esc(LanOps.identity(n))+' · '+(n.type==='switch'?'bridge':'ether1')+' · Только чтение':
     esc(n.name)+' · '+esc(LanCore.types.get(n.type).label)
   return `<div class="lan-caption">LANW · Интерфейс <small>Учебная среда</small></div>
-   <div class="lan-desktop"><div class="lan-menu">${menu}</div><div class="lan-window">
+   <div class="lan-desktop">${menu}<div class="lan-window">
    ${v.page?`<div class="net-tools"><strong>${pages[v.page]}</strong>${btn('page:','Закрыть')}</div>${content}`:
    `<div class="rlblank" aria-hidden="true">${brand}</div>`}</div></div>
    <small>Независимый учебный тренажёр LANW. Проект не связан с MikroTik и не одобрен компанией.</small>`
