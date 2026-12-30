@@ -4,7 +4,7 @@ import {createContext,runInContext} from 'node:vm'
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
 const shell=read('dist/index.html','utf8')
-function run(saved,hash=''){
+function run(saved,hash='',pathname='/'){
  let now=1000
  // Управляем очередью секундных запросов отдельно от таймера подсветки.
  const packets=new Set()
@@ -17,7 +17,7 @@ function run(saved,hash=''){
  const fields={},otherKeys=new Map()
  function el(id){return fields[id]??={id,addEventListener(){},pause(){},focus(){},scrollIntoView(){},value:'',classList:{contains:()=>false},
     querySelector:el,querySelectorAll:()=>[],clientWidth:820,clientHeight:410}}
- const view=el('view'),location={hash,pathname:'/',search:'',protocol:'https:'}
+ const view=el('view'),location={hash,pathname,search:'',protocol:'https:'}
  const box=createContext({assert,location,view,Image:class {},window:{addEventListener(){},scrollTo(){}},
   history:{replaceState(a,b,url){location.hash=new URL(url,'https://example.test').hash}},
   document:{getElementById:el},ResizeObserver:class{observe(){}disconnect(){}},packets,advancePing,setTimeout(fn,ms){if(ms===1000)packets.add(fn);return fn},clearTimeout(fn){packets.delete(fn)},confirm:()=>true,menu:{querySelectorAll(){return []}},
@@ -330,11 +330,11 @@ test('Лаборатория · общие режимы вне карточек,
  assert.match(b.js('menu.innerHTML'),/>Лаборатория</)
  const head=b.view.innerHTML,cards=[]
  assert.ok(!head.includes('Practice.train('))
- for(let i=0;i<3;i++){
+ for(let i=0;i<4;i++){
   assert.ok(head.includes('Practice.group('+i+')'))
   b.js('Practice.group('+i+')')
   const group=b.view.innerHTML.split('<section class="panel lab-course">').slice(1)
-  assert.equal(group.length,8)
+  assert.equal(group.length,i===3?4:8)
   cards.push(...group)
  }
  b.js('go(2)')
@@ -342,7 +342,7 @@ test('Лаборатория · общие режимы вне карточек,
   assert.ok(head.includes(action))
   assert.equal(b.view.innerHTML.split(action).length,2)
  }
- assert.equal(cards.length,24)
+ assert.equal(cards.length,28)
  for(const id of cards.keys()){
   assert.ok(cards[id].includes('Practice.train('+id+')'))
   assert.ok(cards[id].includes('Template.open('+id+')'))
@@ -438,7 +438,7 @@ test('План · 401 урок, словарь, награды и поиск п�
  assert.ok(blocks.slice(0,-1).every(g=>g.length===9))
  assert.equal(blocks.at(-1).length,2)
  assert.equal(topics.length,blocks.length)
- assert.equal(Object.keys(modules).length,24)
+ assert.equal(Object.keys(modules).length,28)
  assert.equal(specials[272],'Укротитель точек')
  assert.equal(specials[284],'Верните адрес!')
  assert.match(security[396],/учётной записи/)
@@ -511,7 +511,7 @@ test('401 занятие · опорные темы, сценарии, срок�
   if(n)assert.ok(requires[n].length)
   assert.ok(requires[n].every(k=>Number.isInteger(k)&&k>=0&&k<n),String(n))
   assert.ok(tools[n]&&full(n).includes(tools[n]))
-  if(n>=24){
+  if(n>=28){
    assert.ok(full(n).includes(timing[n]))
    assert.ok(LanMenu.scenarios.get(tools[n]).lessons.includes(n))
    for(const k of requires[n])assert.ok(full(n).includes(lessons[k][0]))
@@ -550,11 +550,38 @@ test('Кабинет · карусели, план, сброс и восстан
  resetCourse(true)
  assert.equal(demo[0],95);assert.equal(demo[1],85)
  assert.equal(Study.queue().length,5)
- for(let n=0;n<24;n++){
+ for(let n=0;n<28;n++){
   assert.doesNotMatch(full(n),/В разработке для свободной лаборатории/)
   assert.ok(LanMenu.forLesson(n).length)
   Practice.train(n,true)
   assert.ok(view.innerHTML.includes('Practice.group('+(n>>3)+')'))
  }
  `)
+})
+
+for(const [id,steps] of [
+ [24,[[1],[3],[0]]],
+ [25,[[0,2,5],[1,3,5],[0,4,6]]],
+ [26,[[3],[0,1,3],[0,3]]],
+ [27,[[0,3],[1,4],[2,5],[0,6]]]
+])test('Склад · неверный шаг, восстановление и зачёт '+id,()=>{
+ const route='#template-0'+id
+ let b=run(null,'','/urok-0'+id)
+ assert.ok(b.view.innerHTML.includes('scene0'+id+'.mp3'))
+ b.js(`const config=Template.entry(${id}), storeLab=config.lab, first=storeLab.init()
+ assert.equal(storeLab.apply(first,'run').pass,false)
+ assert.equal(first.step,0)
+ assert.equal(storeLab.apply(first,'check').pass,false)
+ Template.nav(1);Template.reveal(true);Template.nav(2)
+ assert.ok(view.innerHTML.includes('kira0${id}.mp4'))
+ Template.nav(3);Template.example();Template.respond('case1',config.cases[1][2]);Template.respond('case2',config.cases[2][2])
+ Template.nav(4);Template.respond('forecast',config.forecast[2]);Template.nav(5)`)
+ for(const [k,picks] of steps.entries()){
+  b.js(`for(const i of ${JSON.stringify(picks)})Template.labAction('pick'+i);Template.labAction('run')`)
+  if(k===0)b=run(b.save(),route)
+  assert.equal(b.js('Study.book().attempts['+id+'].network.step'),k+1)
+ }
+ b.js(`Template.labAction('check');Template.nav(6);Template.respond('control',Template.entry(${id}).tests[0][2]);Template.nav(7);assert.equal(demo[${id}],100)`)
+ assert.ok(b.view.innerHTML.includes('victory-0'+id+'.png'))
+ if(id===27)b.js('assert.deepEqual(Study.book().attempts[27].network.table,{0:4,1:2,2:3})')
 })
