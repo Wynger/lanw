@@ -62,6 +62,7 @@ const Template=(()=>{
   leave();$('voice')?.pause()
   n=id;c=entries.get(id);selectLesson(id)
   a=Study.book().attempts[id]??=fresh(c)
+  if(states[id].score)a.best=Math.max(a.best||0,states[id].score)
   if(stage!=null)a.page=stage
   if(location.protocol!=='file:')history.replaceState(null,'',lessonPath(n)+location.search)
   document.title=pad(n)+' · '+lessons[n][0]
@@ -182,7 +183,7 @@ const Template=(()=>{
    a.score=Math.round(100*checks().filter(k=>a.first[k]===true).length/checks().length)
    a.best=Math.max(a.best||0,a.score)
    Study.record(n,true)
-   if(!c.preview)c.credit(n,a.best)
+   if(!c.preview){c.credit(n,a.best);states[n].templateCredit=true}
   }
   return `${c.result?c.result(a):''}<div class="label">${c.preview?'Пробный зачёт':'Зачёт'} · ${pad(n)}</div><h2>${c.success}</h2>
   <div class="study-score"><b>${a.score}% за попытку</b><span>Лучший результат · ${a.best}%</span></div>
@@ -221,7 +222,7 @@ const Template=(()=>{
    <audio id="scene-sound" controls preload="metadata" src="${c.scene.src}" onloadedmetadata="this.currentTime=${time}" ontimeupdate="Template.syncScene(this)" onpause="Template.syncScene(this)"></audio>
    <div class="scene-strip">${slides.map((row,k)=>`<button aria-label="Кадр ${k+1} · ${row[1]}" aria-pressed="${i===k}" class="${i===k?'active':''}" onclick="Template.jumpScene(${k})">${k+1}</button>`).join('')}</div>
    <div class="study-target"><b>Задача</b> · ${c.goal}.</div>
-   <small>${states[n].found?'👽 Пасхалка найдена':'Кто ещё заглянул на ферму?'}</small></div></div>`
+   <small>${states[n].found?'👽 Пасхалка найдена':'Кто ещё прячется на картинке?'}</small></div></div>`
  }
  function content(){
   switch(a.page){
@@ -229,7 +230,7 @@ const Template=(()=>{
    case 1:return `<div class="study-intro">${c.recallDiagram(a.recall)}<div><div class="label">По памяти · без оценки</div><h2>${c.recall}</h2><p>${c.context}</p>
     <textarea aria-label="Ответ по памяти" maxlength="600" oninput="Template.setText(this.value)" placeholder="${c.placeholder||'Какая скорость и почему?'}" ${a.recall?'readonly':''}>${esc(a.text)}</textarea>
     ${a.recall?'<p class="study-ok">Кира · '+c.model+'</p>'+c.alternatives:`<div class="row">${btn('Сверить ответ','reveal(false)','cta')}${btn('Не помню','reveal(true)')}</div>`}</div></div>`
-   case 2:return `<div class="label">Заявка · ${c.place}</div><h2>${c.issue}</h2><p>${c.goal}</p>${c.theory}${c.audio?'<audio controls src="'+c.audio+'"></audio>':''}${films()}`
+   case 2:return `<div class="label">Заявка · ${c.place}</div><h2>${c.issue}</h2><p>${c.goal}</p>${typeof c.theory==='function'?c.theory():c.theory}${c.audio?'<audio controls src="'+c.audio+'"></audio>':''}${films()}`
    case 3:{
     const i=[0,1,2].find(i=>!a.answers['case'+i])
     return c.cases.map((q,j)=>a.answers['case'+j]?'<p class="study-ok">✓ '+q[0]+' '+q[3]+'</p>':'').join('')+
@@ -237,7 +238,8 @@ const Template=(()=>{
      '<div class="label">'+(i===1?'02 · С опорой':'03 · Самостоятельно')+'</div>'+(i===1?'<p>'+c.cue+'</p>':'')+task('case'+i))
    }
    case 4:return task('forecast')
-   case 5:return !a.answers.forecast?btn('Сначала сделай прогноз →','nav(4)','cta'):c.lab.render(a.network,a.answers.lab)+btn('Попробовать в песочнице','fork()')+
+   case 5:return !a.answers.forecast?btn('Сначала сделай прогноз →','nav(4)','cta'):c.lab.render(a.network,a.answers.lab)+
+    (n<22?'<details id="extra-interface"><summary>Дополнительно · тренажёр интерфейса</summary><div></div></details>':'')+(c.lab.host?btn('Попробовать в песочнице','fork()'):'')+
     c.hints.slice(0,a.hints).map((t,i)=>'<p class="study-tip">Кира · '+(i+1)+' / 3　'+t+'</p>').join('')+
     (!a.answers.lab&&a.hints<3?btn('Подсказка Киры · '+(a.hints+1)+' / 3','hint()'):'')
    case 6:return a.answers.lab?`<p class="study-target">${c.controlIntro||'На другом порту выбери вывод, который подтверждают оба замера. Обрати внимание на число кадров.'}</p>`+task('control'):btn('Сначала выполни лабораторную →','nav(5)','cta')
@@ -261,11 +263,20 @@ const Template=(()=>{
   ${c.preview?'<p><small>Пробная попытка сохраняется отдельно. Прогресс основного курса не меняется.</small></p>':''}</article>`
   // Подключаем редактор только к активной попытке. При уходе слушатели
   // и таймер подсветки закрываются, а состояние уже записано в профиль.
-  if(i===5&&!a.paused&&a.answers.forecast&&!a.answers.lab&&c.lab.host){
+  if(i===5&&!a.paused&&a.answers.forecast&&!a.answers.lab&&c.lab.host&&body.includes('id="study-network"')){
    const el=view.querySelector?.('#study-network')
    if(el)Topology.embed(el,c.lab.host(a.network,()=>{tick();keep()},()=>{
     a.network=c.lab.init();a.notice='';draw()
    }))
+  }
+  if(i===5&&n<22&&!a.paused&&a.answers.forecast){
+   const box=view.querySelector?.('#extra-interface')
+   if(box)box.ontoggle=()=>{
+    if(!box.open||box.querySelector('#rl'))return
+    RouterLab.resetView()
+    box.querySelector('div').innerHTML=RouterLab.render()
+    RouterLab.mount()
+   }
   }
   keep()
   if(top)window.scrollTo(0,0)

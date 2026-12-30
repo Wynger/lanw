@@ -5,7 +5,7 @@ const storeKey='oleg.path.v1'
 function fresh(){return {labRevision:6,page:0,frame:0,seen:[],cases:[],inspect:0,order:[],wrong:[],solved:false,found:false,score:0,mode:1}}
 let states=Array.from({length:2+Object.keys(extraLessons).length},fresh),z=states[0],current=0,mode=0,step=0,demo={},warn=false
 function validate(d,id){
- if(!d||!Array.isArray(d.seen)||!Array.isArray(d.cases)||!Array.isArray(d.wrong)||!Array.isArray(d.order)||!Number.isInteger(d.page)||d.page<0||d.page>5||!Number.isInteger(d.frame)||d.frame<0||d.frame>6||![0,1,2].includes(d.mode)||![0,1,2,3].includes(d.inspect)||typeof d.solved!='boolean'||typeof d.found!='boolean'||!(Template.entry(id)?[0,20,40,60,80,100]:[0,80,85,90,95,100]).includes(d.score))throw Error()
+ if(!d||!Array.isArray(d.seen)||!Array.isArray(d.cases)||!Array.isArray(d.wrong)||!Array.isArray(d.order)||!Number.isInteger(d.page)||d.page<0||d.page>5||!Number.isInteger(d.frame)||d.frame<0||d.frame>6||![0,1,2].includes(d.mode)||![0,1,2,3].includes(d.inspect)||typeof d.solved!='boolean'||typeof d.found!='boolean'||!(id<22?[0,20,40,60,80,85,90,95,100]:[0,20,40,60,80,100]).includes(d.score))throw Error()
  for(let [a,n] of [[d.seen,7],[d.cases,3],[d.order,3],[d.wrong,4]])if(new Set(a).size!==a.length||a.some(x=>!Number.isInteger(x)||x<0||x>=n))throw Error()
  if(d.order.some((x,i)=>x!==i))throw Error()
  if(d.theory!==undefined&&typeof d.theory!=='boolean')throw Error()
@@ -17,12 +17,12 @@ function selectLesson(n){
 }
 function loadProgress(d){
  Study.validate(d?.learning)
- const first=validate(d),second=d.garden?validate(d.garden):fresh()
+ const first=validate(d,0),second=d.garden?validate(d.garden,1):fresh()
  delete first.garden
  delete first.extra;states=[first,second,...Array.from({length:Object.keys(extraLessons).length},(_,i)=>d.extra?.[i]?validate(d.extra[i],i+2):fresh())];current=0;z=first
  // Legacy saves did not distinguish a real selection from restored presentation.
  if(z.labRevision!==6&&!z.score){z.inspect=0}
- z.labRevision=6;step=z.page;mode=z.mode;demo={};states.forEach((state,i)=>{if(state.score||Template.entry(i)&&state.solved)demo[i]=state.score})
+ z.labRevision=6;step=z.page;mode=z.mode;demo={};states.forEach((state,i)=>{if(state.score||state.solved&&(i>=22||first.learning?.attempts?.[i]?.score!=null||state.templateCredit))demo[i]=state.score})
 }
 
 function keep(){try{localStorage.setItem(storeKey,JSON.stringify({...states[0],garden:states[1],extra:states.slice(2)}));warn=false}catch{warn=true} $('warning').hidden=!warn}
@@ -276,6 +276,12 @@ function quickLessons(active, published=Object.keys(modules).map(Number)){
  const start=Math.max(0,Math.min(published.indexOf(active)-3,published.length-8))
  return published.slice(start,start+8)
 }
+// Для повторного прохождения учитываем зачёты нового формата отдельно.
+function repeatFoundations(){
+ const next=Array.from({length:22},(_,i)=>i).find(i=>!states[i].templateCredit)
+ if(next==null||!ids().some(i=>i<22&&!states[i].templateCredit))return ''
+ return `<div class="panel lab-course"><div><h2>Пройти заново · 000-021</h2><p>Прежние награды и лучшие результаты сохраняются.</p></div><button class="cta" onclick="Template.open(${next})">${pad(next)} · ${lessons[next][0]} →</button></div>`
+}
 function home(){
  const published=Object.keys(modules).map(Number)
  const next=published.find(n=>!done(n))
@@ -284,7 +290,7 @@ function home(){
  let a=lessons[current],b=blocks[current>>3][0],count=ids().length
 return `<div class="topgrid"><section class="feature"><div class="intro"><div class="label">${allPublishedPassed?'Все доступные уроки пройдены': 'Урок '+pad(current)+' · '+(current>1?extraLessons[current].place:current?'Цветочная ферма':b[1])}</div><h1>${a[0]}</h1><p>${a[1]}</p><button class="cta" onclick="openCourse()">${done(current)?'Повторить урок':z.seen.length||Study.book().attempts[current]?'Продолжить урок':'Открыть урок'}</button>${allPublishedPassed?'<button onclick="go(2)">Лаборатория →</button>':''}</div><div class="art" style="background-image:url(${lessonArt('workshop',current)})"></div></section>
 <section class="panel side"><h2>Твой маршрут</h2><div class="nums"><div><strong>${count}</strong> / ${lessons.length} уроков</div><div>Награды · <strong>${ids().reduce((s,n)=>s+prizes(n).length,0)}</strong></div></div><progress max="${lessons.length}" value="${count}"></progress><h3>Быстрый переход</h3>${quickLessons(current).map(link).join("")}${Template.entry(current)?'':'<button class="item" onclick="lesson(current,3)">Тренажёр LANW</button>'}<button class="item" onclick="Topology.open()">Песочница</button><button class="item" onclick="blockView(0)">План первого блока →</button></section></div>
-${Study.dashboard()}<div class="between"><h2>Мои достижения</h2><button onclick="go(4)">Все награды ›</button></div><div class="cards achievements">${progressCards()}</div>${lowerRows()}`}
+${repeatFoundations()}${Study.dashboard()}<div class="between"><h2>Мои достижения</h2><button onclick="go(4)">Все награды ›</button></div><div class="cards achievements">${progressCards()}</div>${lowerRows()}`}
 const topics='MikroTik LAN Ethernet Ethernet IPv4 Wireshark TCPIP RouterOS DHCP IP WinBox Firewall Firewall ConnectionTracking NAT NAT RouterOS PacketFlow VLAN RSTP MultiWAN QoS WiFi WiFi CAPsMAN CAPsMAN VPN OSPF BGP IPv6 MikroTik RouterOS MikroTik ИнформационнаяБезопасность RouterOS СегментацияСети АнализЖурналов ИнформационнаяБезопасность'.split(' ')
 function tag(n){let t=lessons[n][0];return ({4:'MikroTikCHR',5:'RouterBOARD',6:'ТопологияСети',2:'RouterBOOT',3:'WinBox',1:'СетевыеУстройства',7:'MikroTik',8:'LAN',9:'КлиентСервер',10:'БитыИБайты',11:'ЗадержкаСети',12:'СетевыеПротоколы',13:'МодельOSI',14:'Инкапсуляция',15:'ДиагностикаСети',16:'Ethernet',17:'ВитаяПара',18:'Оптоволокно',19:'ОптическийБюджет',20:'PoE',21:'Автосогласование',89:'Firewall',90:'Firewall',91:'Firewall',115:'DNAT'})[n]||t.match(/CAPsMAN|FastTrack|IPsec|WireGuard|BGP|DNS|DHCP|NAT|OSPF|IPv6|VLAN|WinBox|RSTP|Wireshark|VRRP|SNMP|TCP|UDP|ARP/i)?.[0]||topics[n>>3]}
 let gallery=null
@@ -391,7 +397,7 @@ function go(p){
  $('voice')?.pause();refreshCount();document.title=labels[p]+" · Путь сетевого инженера";renderMenu(p);let a=lessons[current],b=blocks[current>>3][0]
 if(p===0)view.innerHTML=home()
 if(p===1){view.innerHTML='<h1>План курса</h1>'+stats()+'<label><input id=passed type=checkbox onchange="mapBlocks()"> Только пройденные</label> <button class="iblink" onclick="search.value=\'взгляд специалиста по ИБ\';mapBlocks()">Взгляд специалиста по ИБ</button><small>Награда блока открывается после прохождения всех его уроков. </small><input type=search id=search placeholder="Номер, тема, CAPsMAN…" aria-label="Поиск"><div id=list></div>';search.oninput=mapBlocks;mapBlocks()}
-if(p===2)view.innerHTML=Practice.catalog()+'<section class="panel"><div class=label>000 · Мастерская Киры</div><h2>До открытия выставки пять минут</h2><p>Найди версию RouterOS и собери экспозицию из трёх табличек.</p><div class=row><button onclick="lesson(0,3)">Открыть интерфейс</button><button class=cta onclick="lesson(0,4)">Собрать выставку</button></div></section><section class="panel" style="margin-top:16px"><div class=label>001 · Цветочная ферма</div><h2>Сеть теплицы</h2><p>Найди порт точки доступа, распредели роли и проверь, что переживёт обрыв линии.</p><div class=row><button onclick="lesson(1,3)">Открыть интерфейс</button><button class=cta onclick="lesson(1,4)">Собрать сеть</button></div></section>'+Object.keys(extraLessons).map(Number).filter(n=>!Template.entry(n)).map(n=>`<section class="panel" style="margin-top:16px"><div class="label">${pad(n)} · ${extraLessons[n].place}</div><h2>${lessons[n][0]}</h2><p>${lessons[n][2]}</p><div class="row"><button onclick="lesson(${n},3)">Открыть интерфейс</button><button class="cta" onclick="lesson(${n},4)">Практика</button></div></section>`).join('')
+if(p===2)view.innerHTML=Practice.catalog()
 
 if(p===3)view.innerHTML='<h1>Словарь</h1>'+(from!=null?'<button class="cta" onclick="Template.open('+from+')">← Вернуться к заданию '+pad(from)+'</button>':classic!=null?'<button class="cta" onclick="lesson('+classic+','+step+')">← Вернуться к уроку '+pad(classic)+'</button>':'')+'<p class="glossary-note">Выбери термин, чтобы увидеть его значение и пример. Из карточки можно перейти к заданию или к описанию урока в плане.</p><div class="glossary-grid">'+lex.map(([n,k,v])=>'<details class=glossary><summary>'+k+(done(n)?' ✓':'')+'</summary><div class="inside">'+v+'<p><b>Пример</b> · '+(termExamples[k]||lessons[n][2])+'</p></div>'+link(n)+'</details>').join('')+'</div>'
 if(p===4)view.innerHTML='<h1>Награды</h1>'+stats()+'<h2>Получено за прохождение</h2>'+ (ids().length?'<div class=cards>'+ids().map(card).join('')+'</div>':'Пройди первый урок.')+'<h2 style="margin-top:24px">Коллекция · '+blocks.length+' наград за блоки</h2><p>Для каждой нужно пройти все уроки соответствующего блока.</p><div class=grid>'+blocks.map(([b,...ls],i)=>'<button class=item onclick="go(1);search.value=blocks['+i+'][0][3];mapBlocks()">'+(complete(i)?'🏆':'🔒')+' '+b[3]+' · '+ls.filter((x,j)=>done(i*8+j)).length+'/'+ls.length+'</button>').join('')+'</div>'
@@ -414,6 +420,7 @@ function deepLink(){
  openCourse()
  return true
 }
+if(typeof registerFoundations==="function")registerFoundations()
 try{let raw=localStorage.getItem(storeKey);if(raw)loadProgress(JSON.parse(raw))}catch{warn=true}
 window.addEventListener('hashchange',deepLink)
 if(deepLink()){renderMenu(Template.active()==null&&!location.hash.startsWith('#topology')?-1:2);refreshCount()}

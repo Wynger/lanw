@@ -333,11 +333,91 @@ test('Лаборатория · общие режимы вне карточек,
   assert.ok(head.includes(action))
   assert.equal(b.view.innerHTML.split(action).length,2)
  }
- assert.equal(cards.length,2)
- for(const [i,id] of [22,23].entries()){
-  assert.ok(cards[i].includes('Practice.train('+id+')'))
-  assert.ok(cards[i].includes('Template.open('+id+')'))
+ assert.equal(cards.length,24)
+ for(const id of cards.keys()){
+  assert.ok(cards[id].includes('Practice.train('+id+')'))
+  assert.ok(cards[id].includes('Template.open('+id+')'))
  }
  b.js('go(3)')
  for(const id of [0,22,23])assert.ok(b.view.innerHTML.includes(b.js('link('+id+')')))
+})
+test('000-021 · прежние баллы, пасхалки и незавершённая попытка',()=>{
+ const b=run(null)
+ b.js(`
+ loadProgress({...fresh(),found:true,score:95,garden:{...fresh(),score:85},extra:[{...fresh(),score:90},{...fresh(),solved:true}]})
+ assert.equal(done(3),false)
+ assert.ok(home().includes('Пройти заново'))
+ Template.open(0);assert.ok(view.innerHTML.includes('Пасхалка найдена'))
+ Template.nav(1);Template.setText('моя гипотеза');go(3);lesson(0)
+ assert.equal(Study.book().attempts[0].page,1)
+ `)
+ run(b.save()).js(`
+ assert.deepEqual(ids(),[0,1,2])
+ assert.equal(Study.book().attempts[0].best,95)
+ assert.equal(Study.book().attempts[0].text,'моя гипотеза')
+ assert.equal(demo[1],85);assert.equal(demo[2],90)
+ `)
+})
+for(let id=0;id<22;id++)test('Новый шаблон · полный маршрут '+id,()=>{
+ const b=run(null,'#lesson-'+String(id).padStart(3,'0'))
+ b.js(`
+ const id=${id},cfg=Template.entry(id),x=Study.book().attempts[id]
+ assert.equal(Template.active(),id)
+ assert.equal(cfg.scene.slides.length,7)
+ assert.ok(view.innerHTML.includes('kira'+pad(id)+'.mp3'))
+ Template.nav(1);Template.reveal(true);Template.nav(2)
+ assert.equal(view.innerHTML.match(/class="videoPlay"/g).length,2)
+ assert.ok(!view.innerHTML.includes('undefined'))
+ Template.nav(3);Template.example()
+ Template.respond('case1',cfg.cases[1][2]);Template.respond('case2',cfg.cases[2][2])
+ Template.nav(4);Template.respond('forecast',cfg.forecast[2])
+ Template.nav(5)
+ const op=Template.labAction
+ op('read')
+ const solutions={0:['MikroTik','RouterOS','RouterBOARD'],1:['Коммутатор','Точка доступа','Маршрутизатор'],10:[120],11:[6],12:[2],14:['Ethernet','IPv4','TCP'],16:[5],18:[1550],19:[10],20:[6],21:[1000]}
+ for(const value of solutions[id]||[])op('step:'+value)
+ op('set'+(id%3===1?0:1));op('measure')
+ for(let j=0;j<2;j++)op('answer'+cfg.reviews[j][2])
+ if(cfg.lab.host){
+  assert.ok(view.innerHTML.includes('id="study-network"'))
+  assert.equal(cfg.lab.apply(x.network,'check').pass,false)
+  click('send')
+  if(id===6){
+   fields.network.onchange({target:{id:'net-node',value:'n4'}});click('port:n4p0');click('rewire')
+   fields.network.onchange({target:{id:'net-node',value:'n2'}});click('port:n2p4')
+  }else if(id===9){
+   fields.network.onchange({target:{id:'net-from',value:'n3'}})
+   fields.network.onchange({target:{id:'net-to',value:'n4'}})
+  }else if([13,16,17,21].includes(id))click('health:ok')
+  else click('toggle')
+  click('send')
+  assert.equal(x.network.after,6000)
+ }
+ op('check');assert.equal(x.answers.lab,true)
+ Template.nav(6);Template.respond('control',cfg.tests[0][2]);Template.nav(7)
+ assert.equal(x.score,100);assert.ok(done(id));assert.ok(states[id].templateCredit)
+ assert.ok(view.innerHTML.includes('victory-'+pad(id)+'.png'))
+ `)
+ run(b.save()).js('assert.ok(done('+id+'));assert.equal(Study.book().attempts['+id+'].page,7)')
+})
+test('Повторная попытка · ошибка и пауза сохраняются, тренировка не меняет зачёт',()=>{
+ const b=run(null,'#lesson-010')
+ b.js(`
+ Template.nav(4);Template.respond('forecast',Template.entry(10).forecast[2]);Template.nav(5)
+ Template.labAction('read');Template.labAction('step:15')
+ assert.equal(Study.book().attempts[10].first.lab,false)
+ Template.pause()
+ `)
+ run(b.save()).js(`
+ Template.open(10)
+ assert.ok(view.innerHTML.includes('на паузе'))
+ Template.pause();Template.labAction('step:120')
+ go(2);Practice.train(10);Practice.action(10,'read')
+ Practice.action(10,'step:120');Practice.action(10,'set0');Practice.action(10,'measure')
+ for(const q of Template.entry(10).reviews.slice(0,2))Practice.action(10,'answer'+q[2])
+ Practice.action(10,'check')
+ assert.match(fields['training-result'].textContent,/пройдена/)
+ assert.equal(Study.book().attempts[10].network.choice,null)
+ assert.equal(done(10),false)
+ `)
 })

@@ -95,7 +95,11 @@ function mount(){
  say(good?'Верно! На стенде установлена RouterOS 7.16.2. Board Name показывает модель hEX. Можно переходить к практике.':({'Board Name':'Это модель устройства. При обновлении RouterOS модель не меняется.','Factory Software':'Это заводская версия. После обновления она может отличаться от установленной.','Build Time':'Это время сборки программы.'}[k]||'Это другой параметр.')+' Найди строку Version.');$('feedback').scrollIntoView({block:'nearest'});return}
  }
  host.onkeydown=e=>{if(e.key==='Escape'){hide();input.focus()}}
- host.parentElement.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{switching=true;skin=b.dataset.mode;lesson(current,3)})
+ host.parentElement.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{switching=true;skin=b.dataset.mode
+ if(host.closest('#extra-interface')){
+  const area=host.parentElement
+  resetView();area.innerHTML=render();mount()
+ }else lesson(current,3)})
  draw();if(branch)show(branch)
 }
 return {resetView,render,mount,register,context:()=>skin+' · '+(branch||page||'Меню')}

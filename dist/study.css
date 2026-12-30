@@ -81,8 +81,9 @@
 
 .scene-shot{position:relative;width:100%;max-width:570px;justify-self:center}
 #scene-overlay{position:absolute;inset:auto 5% 5%;padding:10px;color:white;background:#17133ee8;border:1px solid #ffffff50;border-radius:12px;text-align:center;font-weight:700;pointer-events:none}
-.scene-strip{display:flex;gap:8px;margin:12px 0 18px}
+.scene-strip{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 18px}
 .scene-strip button{min-width:40px;padding:8px}
+#extra-interface{margin:18px 0}#extra-interface>div{padding:12px;overflow:auto}
 .study-scene small{display:block;margin-top:12px}
 @media(max-width:850px){.scene-shot{max-width:360px}}
 

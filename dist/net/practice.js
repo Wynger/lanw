@@ -34,12 +34,23 @@ const Practice=(()=>{
  }
  function train(id,reset=false){
   const lab=Template.entry(id).lab,k='training.'+id,x=!reset&&get(k)||lab.init()
-  enter('Тренировка · '+pad(id),lab.render(x,false).replace("Template.labAction('check')","Practice.grade("+id+")").replace('Сдать лабораторную','Проверить без зачёта')+'<p role="status" id="training-result"></p>')
+  const html=lab.render(x,false).replaceAll('Template.labAction(', 'Practice.action('+id+',').replace('Сдать лабораторную','Проверить без зачёта')
+  put(k,x)
+  enter('Тренировка · '+pad(id),html+'<p role="status" id="training-result"></p><button onclick="Practice.train('+id+',true)">Начать тренировку заново</button>')
+  if(!lab.host||!html.includes('id="study-network"'))return
   const host=lab.host(x,()=>put(k,x),()=>train(id,true))
   const save=host.save
   host.save=net=>save(net).replace('Template.measure(this.value)','Practice.delta(this.value)')
   updateDelta=v=>{x.delta=v.slice(0,6);put(k,x)}
   Topology.embed($('study-network'),host)
+ }
+ // Тренировка меняет только свою копию. Состояние урока остаётся прежним.
+ function action(id,op){
+  if(op==='check')return grade(id)
+  const k='training.'+id,x=get(k)
+  const result=Template.entry(id).lab.apply(x,op)
+  put(k,x);train(id)
+  $('training-result').textContent=result.message||''
  }
  function grade(id){
   const r=Template.entry(id).lab.apply(get('training.'+id),'check')
@@ -111,5 +122,5 @@ const Practice=(()=>{
   x.stage++;x.hyp='';x.hint=x.before=x.stream=x.ping=false
   put('shift',x);shift()
  }
- return {delta:v=>updateDelta(v),catalog,train,grade,shift,finish,help,note}
+ return {delta:v=>updateDelta(v),catalog,train,action,grade,shift,finish,help,note}
 })()

@@ -62,7 +62,7 @@ const Study=(()=>{
  [['На чём RouterOS могла работать до RouterBOARD?',['На обычном ПК','Только на RouterBOARD'],0,'Плата появилась позже системы.'],['Что продолжает работать при закрытии WinBox?',['Только окно управления','RouterOS на устройстве'],1,'WinBox управляет уже работающей системой.']],
  [['Какое устройство пересылает кадры по MAC-адресам?',['Коммутатор','Медиаконвертер'],0,'Сопоставь адрес назначения с таблицей MAC.'],['Что выбирает путь между подсетями?',['Точка доступа в режиме моста','Маршрутизатор'],1,'Путь выбирается по таблице маршрутов.']]
  ]
- const quizzes=n=>basics[n]||extraLessons[n]?.quiz||Template.reviews(n)
+ const quizzes=n=>Template.entry(n)?.reviews||basics[n]||extraLessons[n]?.quiz
  function dashboard(){
   const due=queue(),m=book().skills
   const list=[...new Set([...Object.keys(m).map(Number),...ids()])].sort((a,b)=>a-b)
@@ -77,6 +77,7 @@ const Study=(()=>{
   active={n,q:pool[(s.turn||0)%pool.length]}
   const [q,options]=active.q
   view.innerHTML=`<section class="panel study"><div class="label">Повторение · ${pad(n)} · около 3 минут</div><h2>${q}</h2>
+  ${n===6?rackDiagram():''}
   ${confidence()}${options.map((v,i)=>`<button class="choice" onclick="Study.answer(${i})">${v}</button>`).join('')}
   <button onclick="go(0)">В кабинет</button></section>`
   window.scrollTo(0,0)

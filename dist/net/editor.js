@@ -87,7 +87,7 @@ const Topology=(()=>{
   mount(view)
   $n('report').innerHTML=`<div class="net-tools">${button('snapshot','Сохранить снимок')}${button('slot:0','Основная сеть'+(!slot?' ✓':''))}
    ${slots().map((v,i)=>button('slot:'+(i+1),esc(v.title)+' #'+(i+1)+(slot===i+1?' ✓':''))).join('')}
-   ${s.origin?button('backlesson','Вернуться к уроку'):''}</div>`
+   ${s.origin!=null?button('backlesson','Вернуться к уроку'):''}</div>`
  }
  function embed(el,host){
   start(host)
