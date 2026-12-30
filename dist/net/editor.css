@@ -67,6 +67,10 @@ body.net-lock{overflow:hidden}
 .net-details p{margin:6px 0}
 .net-details button{font-size:12px;padding:6px 9px}
 .net-test{margin-top:14px;padding:14px;gap:16px}
+/* Нижний край полей и кнопки общий, подписи остаются над полями. */
+.net-test>label,.net-test>button[data-act="send"]{align-self:flex-end}
+.net-test select,.net-test>button[data-act="send"]{height:42px}
+#net-report>.net-tools:first-child{margin-top:15px}
 .net-test label{display:grid;gap:3px;font-size:12px;color:#515578}
 .net-test output{font-weight:700;color:#413391}
 #net-save{display:block;margin:10px 0 0;color:#505977}
@@ -104,27 +108,30 @@ body.net-lock{overflow:hidden}
 .lan-desktop{display:grid;grid-template-columns:212px minmax(0,1fr);background:#eff2fc;border-radius:0 0 12px 12px}
 .lan-menu,.lan-window,.lan-endpoint{padding:12px;min-width:0}
 .lan-endpoint{display:flex;flex-direction:column;gap:6px}
-.lan-menu{position:relative;align-self:start;padding:9px}
+/* Высоту задаёт более высокая из двух колонок. Скролл остаётся внутри списка. */
+.lan-menu{position:relative;align-self:stretch;padding:9px;min-height:clamp(390px,56vh,650px)}
+#lan-list{position:absolute;inset:9px;display:grid;grid-template-rows:auto minmax(0,1fr)}
+.lan-echo{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.65 monospace;background:#131935;color:#eff4ff;padding:14px;border-radius:12px;margin:0}
 .lan-menu .lan-toggle{display:none}
 .lan-menu input{display:block;width:100%;margin-bottom:8px;font:inherit;font-size:16px;padding:8px 10px;border:1px solid #c9cfea;border-radius:9px;cursor:text}
 .lan-items,.lan-options{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:3px}
-.lan-items{height:clamp(330px,49vh,580px)}
-.lan-items button,.lan-options button{display:flex;align-items:center;width:100%;gap:8px;min-height:34px;padding:6px 8px;text-align:left;background:transparent;border-color:transparent;border-radius:7px;line-height:1.28;margin:0}
+.lan-items{min-height:0}
+.lan-items button,.lan-options button{display:flex;align-items:center;width:100%;gap:10px;min-height:36px;padding:6px 8px;text-align:left;background:transparent;border-color:transparent;border-radius:7px;line-height:1.28;margin:0}
 .lan-items span,.lan-options span{flex:1;overflow-wrap:anywhere}
-.lan-items svg,.lan-items .ipr{flex:none;width:19px;color:#5647a7;text-align:center}
+.lan-items button>svg:not(.lan-clock),.lan-items .ipr{display:grid;place-items:center;flex:0 0 20px;width:20px;height:20px;color:inherit;text-align:center;line-height:20px}
 .lan-items .ipr{font-size:12px}
 .lan-items button>b:last-child,.lan-options button>b:last-child{font-size:21px;line-height:1}
 .lan-menu button[aria-expanded=true],.lan-menu button.current{background:#e2dfff;color:#402bb6;border-color:#b6adf0}
 .lan-menu button:disabled{opacity:1;color:#646b84}
-#net-pane .lan-menu button small{font-size:10px;font-weight:500;margin:0;color:#606684;border:1px solid #ccd1e4;padding:1px 4px;border-radius:6px}
-#lan-fly{position:absolute;left:calc(100% - 3px);width:min(310px,42vw);background:white;box-shadow:0 10px 32px #1a1e4930;border:1px solid #c3cae5;border-radius:13px;overflow:hidden;z-index:5}
-.lan-fly-head{display:flex;align-items:center;gap:6px;padding:7px;background:#eceefb}
-.lan-fly-head strong{flex:1;font-size:14px;overflow-wrap:anywhere}
-.lan-fly-head button{font-size:21px;min-width:34px;min-height:34px;padding:1px}
+.network .lan-clock{display:block;flex:0 0 15px;width:15px;height:15px;margin-left:auto;color:inherit}
+.network .lan-interface-tabs button{display:inline-flex;align-items:center;gap:8px}
+#lan-fly{position:absolute;left:calc(100% - 3px);width:min(310px,42vw);display:flex;flex-direction:column;max-height:100%;background:white;box-shadow:0 10px 32px #1a1e4930;border:1px solid #c3cae5;border-radius:13px;overflow:hidden;z-index:5}
+.lan-fly-head{flex:none;display:grid;grid-template-columns:34px minmax(0,1fr) 34px;align-items:center;gap:6px;padding:7px;background:#eceefb}
+.lan-fly-head strong{text-align:center;line-height:1.35;font-size:14px;overflow-wrap:break-word}
+.lan-fly-head button{display:grid;place-items:center;width:34px;height:34px;min-height:34px;line-height:1;font-size:21px;padding:0}
 .lan-options{max-height:clamp(254px,43vh,490px)}
 .lan-menu button:focus-visible{outline-offset:-2px}
 .lan-window{padding:12px;min-width:0}
-.lan-menu button{display:block;width:100%;margin-bottom:6px;text-align:left}
 .lan-window{background:#f9faff;position:relative;container-type:inline-size;min-height:320px}
 .lan-window .rlblank svg{width:4.15em;height:auto;color:inherit}
 .lan-window .rlblank svg g{stroke:currentColor}
@@ -148,10 +155,10 @@ body.net-lock{overflow:hidden}
  #net-more{display:block!important;width:auto}
  #net-tabs .current{flex:1}
  .lan-desktop{display:flex;flex-direction:column}
- .lan-menu{width:100%;padding:6px}
+ .lan-menu{width:100%;padding:6px;min-height:0}
  .lan-menu .lan-toggle{display:block;width:100%;text-align:left}
  .lan-menu:not(.expanded) #lan-list{display:none}
- .lan-menu.expanded #lan-list{margin-top:8px}
+ .lan-menu.expanded #lan-list{position:static;height:clamp(260px,48vh,420px);margin-top:8px}
  .lan-endpoint{flex-direction:row;flex-wrap:wrap}
  .lan-items button,.lan-options button{min-height:42px}
  #lan-fly{inset:50px 6px 6px!important;width:auto;display:flex;flex-direction:column}

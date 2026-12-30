@@ -69,7 +69,7 @@ const LanOps=(()=>{
   return ['help','clear',...(pc?['hostname','ipconfig','get-netadapter']:['/system identity print','/ip address print','/interface print stats','/interface ethernet monitor ether1 once','/interface disable ether1','/interface enable ether1','/interface reset-counters ether1','/log print']),'ping <узел>','test <узел>']
  }
  // Только явно перечисленные команды. Ввод не передаётся оболочке, DNS или сетевым API.
- function run(net,n,input){
+ function run(net,n,input,interactive=false){
   if(!managed(n)&&n.type!=='pc')throw Error('У этого устройства нет учебного терминала.')
   const cmd=input.trim().toLowerCase().replace(/^\//,'').replace(/\s+/g,' ')
   const pc=n.type==='pc'
@@ -100,8 +100,19 @@ const LanOps=(()=>{
     const result=net.send('ethernet',args)
     return {text:'Ethernet · доставлено '+result.delivered+' / 6000 · потери '+(6000-result.delivered),result}
    }
-   const r=net.send('ping',{...args,count:Number(probe[3]||4)})
-   return {text:'Ping '+dst.name+' ['+address(dst)+'] · ответов '+r.replies+' / '+r.count+' · потери '+(Math.round(100-100*r.replies/r.count))+'%'+(r.reason?'\n'+r.reason:'')}
+   const next=net.send('ping-series',{...args,count:Number(probe[3]||4)})
+   const lines=['Ping '+dst.name+' ['+address(dst)+']']
+   // В модели нет измерителя задержки. Выводим номер и фактический исход запроса.
+   function step(){
+    const r=next(),done=r.sent===r.count
+    lines.push('seq='+r.sent+'  '+address(dst)+'  '+(r.ok?'Ответ получен':'Превышено время ожидания'))
+    if(done)lines.push('Отправлено '+r.count+' · ответов '+r.replies+' / '+r.count+' · потери '+Math.round(100-100*r.replies/r.count)+'%'+(r.reason?'\n'+r.reason:''))
+    return {text:lines.join('\n'),done}
+   }
+   if(interactive)return {step}
+   let result
+   do{result=step()}while(!result.done)
+   return result
   }
   throw Error('Команда не поддерживается. Введи help для списка команд.')
  }

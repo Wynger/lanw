@@ -6,13 +6,21 @@ import {test} from 'node:test'
 const shell=read('dist/index.html','utf8')
 function run(saved,hash=''){
  let now=1000
+ // Управляем очередью секундных запросов отдельно от таймера подсветки.
+ const packets=new Set()
+ function advancePing(count=1){
+  for(let i=0;i<count;i++){
+   const cb=packets.values().next().value
+   assert.ok(cb);packets.delete(cb);cb()
+  }
+ }
  const fields={},otherKeys=new Map()
  function el(id){return fields[id]??={id,addEventListener(){},pause(){},focus(){},scrollIntoView(){},value:'',classList:{contains:()=>false},
     querySelector:el,querySelectorAll:()=>[],clientWidth:820,clientHeight:410}}
  const view=el('view'),location={hash,pathname:'/',search:'',protocol:'https:'}
  const box=createContext({assert,location,view,Image:class {},window:{addEventListener(){},scrollTo(){}},
   history:{replaceState(a,b,url){location.hash=new URL(url,'https://example.test').hash}},
-  document:{getElementById:el},ResizeObserver:class{observe(){}disconnect(){}},setTimeout(){},clearTimeout(){},confirm:()=>true,menu:{querySelectorAll(){return []}},
+  document:{getElementById:el},ResizeObserver:class{observe(){}disconnect(){}},packets,advancePing,setTimeout(fn,ms){if(ms===1000)packets.add(fn);return fn},clearTimeout(fn){packets.delete(fn)},confirm:()=>true,menu:{querySelectorAll(){return []}},
   localStorage:{getItem(k){return k==='oleg.path.v1'?saved:otherKeys.get(k)},setItem(k,data){if(k==='oleg.path.v1')saved=data;else otherKeys.set(k,data)}},now:()=>now,fields})
  const js=s=>runInContext(s,box)
  js(`Date.now=now
@@ -124,6 +132,8 @@ test('После успешной практики изменения сети �
  click('tab:cli')
  fields.network.onchange({target:{id:'net-device',value:'n3'}})
  enter('ping Датчик')
+ assert.equal(pilotAttempt().network.neighbor,false)
+ advancePing(3)
  assert.equal(pilotAttempt().network.neighbor,true)
  click('tab:logs')
  assert.match(fields['#net-pane'].innerHTML,/Датчик.*Ping/)
@@ -278,9 +288,18 @@ test('Меню LANW · Ping через ядро, сохранение окна, 
  assert.match(pane.innerHTML,/IP → Addresses/)
  click('page:identity');assert.match(pane.innerHTML,/System → Identity/)
  click('page:ping');fields['#net-ping']={value:'n4'};click('ping')
- assert.match(pane.innerHTML,/ответов 4 \\/ 4/)
+ assert.match(pane.innerHTML,/seq=1/)
+ assert.doesNotMatch(pane.innerHTML,/seq=2/)
+ advancePing()
+ assert.match(fields['#net-echo'].textContent,/seq=2/)
+ assert.doesNotMatch(fields['#net-echo'].textContent,/seq=3/)
+ advancePing(2)
+ assert.equal(fields['#net-echo'].textContent.match(/Ответ получен/g).length,4)
+ assert.match(fields['#net-echo'].textContent,/ответов 4 \\/ 4/)
  click('page:ports');click('port:n2p2');click('disable');click('page:ping');click('ping')
- assert.match(pane.innerHTML,/ответов 0 \\/ 4/)
+ advancePing(3)
+ assert.equal(fields['#net-echo'].textContent.match(/Превышено время ожидания/g).length,4)
+ assert.match(fields['#net-echo'].textContent,/ответов 0 \\/ 4/)
  `)
  b=run(b.save(),'#template-022')
  b.js(`
@@ -291,5 +310,17 @@ test('Меню LANW · Ping через ядро, сохранение окна, 
  fields.network.onchange({target:{id:'net-device',value:'n4'}})
  assert.doesNotMatch(pane.innerHTML,/data-branch=|Tools → Ping/)
  assert.match(pane.innerHTML,/Только просмотр|Выбери порт/)
+ `)
+})
+test('Ping · повторный запуск и выход не оставляют фоновых запросов',()=>{
+ const b=run()
+ b.js(`
+ Topology.open();click('tab:cli');enter('ping CAM-03')
+ advancePing();enter('ping CAM-03 count=2')
+ assert.equal(packets.size,1)
+ advancePing()
+ assert.match(fields['#net-output'].textContent,/Проверка прервана/)
+ assert.match(fields['#net-output'].textContent,/ответов 2 \\/ 2/)
+ enter('ping CAM-03');go(2);assert.equal(packets.size,0)
  `)
 })

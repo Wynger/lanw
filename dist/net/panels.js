@@ -29,14 +29,14 @@ const LanPanels=(()=>{
   const i=s.port&&net.info(s.port)
   const actions=i?`<b>${esc(i.name)} · ${i.status} · FCS ${i.p.fcs}</b> `+
    (LanOps.managed(n)?btn(i.p.on?'disable':'enable',i.p.on?'Отключить':'Включить')+btn('reset-counters','Сбросить счётчики'):'Только просмотр'):'Выбери порт в первом столбце.'
-  const tabs=LanOps.managed(n)?`<details class="lan-interface-tabs"><summary>Вкладки Interfaces</summary><div class="net-tools">${LanMenu.interfaceTabs.map(t=>'<button type="button" disabled>'+esc(t)+' · позже</button>').join('')}</div></details>`:''
+  const tabs=LanOps.managed(n)?`<details class="lan-interface-tabs"><summary>Вкладки Interfaces</summary><div class="net-tools">${LanMenu.interfaceTabs.map(t=>'<button type="button" disabled>'+esc(t)+LanMenu.clock+'</button>').join('')}</div></details>`:''
   return `${tabs}<div class="net-tools port-actions">${actions}</div><div class="lan-scroll" tabindex="0"><table><thead><tr><th>Порт</th><th>Состояние</th><th>Мбит/с</th><th>RX</th><th>TX</th><th>FCS</th><th>Сосед</th></tr></thead><tbody>${rows}</tbody></table></div>`
  }
  function manage(net,n,s,v){
   // У конечных устройств сохраняем просмотр и диагностику без меню маршрутизатора.
   const menu=LanOps.managed(n)?LanMenu.render(v.page):'<div class="lan-endpoint">'+btn('page:ports','Interfaces')+btn('page:ip','IP')+btn('page:identity','Имя')+(n.type==='camera'?'':btn('tab:cli','Terminal'))+btn('journal','Log')+'</div>'
   const targets=net.state.nodes.filter(t=>t!==n&&LanOps.address(t))
-  const ping=targets.length?`<div class="net-tools"><select id="net-ping" aria-label="Получатель Ping">${options(targets.map(t=>[t.id,LanOps.identity(t)]),v.target)}</select>${btn('ping','Запустить Ping')}</div><p role="status">${esc(v.reply||'Выбери узел учебной сети.')}</p>`:'Добавь второй узел в топологию.'
+  const ping=targets.length?`<div class="net-tools"><select id="net-ping" aria-label="Получатель Ping">${options(targets.map(t=>[t.id,LanOps.identity(t)]),v.target)}</select>${btn('ping','Запустить Ping')}</div><pre id="net-echo" role="log" class="lan-echo">${esc(v.reply||'Выбери узел учебной сети.')}</pre>`:'Добавь второй узел в топологию.'
   const brand=($('brand')?.innerHTML||'LANW').replace(/<defs>[\s\S]*?<\/defs>/,'')
   const content=v.page==='ping'?ping:v.page==='ports'?ports(net,n,s):v.page==='ip'?
     esc(LanOps.identity(n))+' · '+(n.type==='switch'?'bridge':'ether1')+' · Только чтение':

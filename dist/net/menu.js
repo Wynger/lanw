@@ -52,6 +52,8 @@ function icon(n){return n==='IP'||n==='IPv6'?'<b class="ipr">'+(n==='IP'?'v4':'v
   if(!words.length)return []
   return all.filter(path=>words.every(w=>compact(path).includes(compact(w)))).sort((a,b)=>Number(!!actions[b])-Number(!!actions[a]))
  }
+ // Иконка следует цвету подписи. Текст доступен при наведении и для экранного диктора.
+ const clock='<svg class="lan-clock" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" role="img" aria-label="В разработке"><title>В разработке</title><circle cx="10" cy="10" r="8"/><path d="M10 5.5V10l3 2"/></svg>'
  function item(path,page,full=false){
   const branch=Object.hasOwn(sections,path),active=titles[page]?.replaceAll(' → ',' / ')
   const selected=path===active||active?.startsWith(path+' / ')
@@ -59,14 +61,14 @@ function icon(n){return n==='IP'||n==='IPv6'?'<b class="ipr">'+(n==='IP'?'v4':'v
   const attr=branch?'data-branch="'+path+'" aria-expanded="false" aria-controls="lan-fly"':actions[path]?'data-act="'+actions[path]+'"':'disabled'
   const text=full?path.replaceAll(' / ',' → '):name
   return `<button type="button" ${attr} class="${selected?'current':''}" ${path===active?'aria-current="page"':''}>
-   ${!full&&!path.includes('/')?icon(name):''}<span>${text}</span>${branch?'<b aria-hidden="true">›</b>':!actions[path]?'<small>Позже</small>':''}</button>`
+   ${!full&&!path.includes('/')?icon(name):''}<span>${text}</span>${branch?'<b aria-hidden="true">›</b>':!actions[path]?clock:''}</button>`
  }
  function render(page){
-  return `<aside class="lan-menu" aria-label="Разделы LANW">
+  return `<div role="group" class="lan-menu" aria-label="Разделы LANW">
    <button type="button" class="lan-toggle" aria-controls="lan-list" aria-expanded="false">☰ Меню</button>
    <div id="lan-list"><input type="search" aria-label="Поиск по меню LANW" placeholder="Поиск по меню" autocomplete="off">
    <div class="lan-items">${roots.map(p=>item(p,page)).join('')}</div></div>
-   <div id="lan-fly" hidden></div></aside>`
+   <div id="lan-fly" hidden></div></div>`
  }
  // Переключение подменю не перерисовывает сеть и не меняет попытку.
  function mount(pane,page){
@@ -144,5 +146,5 @@ function icon(n){return n==='IP'||n==='IPv6'?'<b class="ipr">'+(n==='IP'?'v4':'v
   document.addEventListener('focusin',outside)
   return ()=>{document.removeEventListener('pointerdown',outside);document.removeEventListener('focusin',outside)}
  }
- return {menu,branches,split,icon,titles,interfaceTabs,render,mount,search,children,actions}
+ return {clock,menu,branches,split,icon,titles,interfaceTabs,render,mount,search,children,actions}
 })()

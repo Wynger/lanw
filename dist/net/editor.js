@@ -1,7 +1,7 @@
 // Контроллер редактора. Все изменения физических соединений идут через ядро.
 const Topology=(()=>{
  const {esc,icon}=LanDiagram
- let disposeMenu
+ let disposeMenu,pingTask
  let slot=0,storage
  let lessonHost,drop,tools,net,s,root,svg,panel,drag,pending,observer,timer,active=[],warning='',blocked=false
  const $n=id=>root.querySelector('#net-'+id)
@@ -21,7 +21,45 @@ const Topology=(()=>{
   drop=null;pending=null;active=[]
   net.subscribe(e=>{if(e.kind==='frames')active.push(e);host?.observe(net,e)})
  }
+ // Таймер привязан к активному стенду. Чужая попытка не получит его события.
+ function cancelPing(){
+  if(!pingTask)return
+  clearTimeout(pingTask.timer)
+  pingTask.cancel()
+  pingTask=null
+ }
+ function runPing(step,terminal,prefix=''){
+  cancelPing()
+  let text=''
+  const write=value=>{
+   text=prefix+value
+   if(terminal)terminal.lines[terminal.lines.length-1]=text
+   else tools.reply=text
+  }
+  if(terminal){terminal.lines.push('');terminal.lines=terminal.lines.slice(-40)}
+  const job=pingTask={cancel:()=>write(text.slice(prefix.length)+'\nПроверка прервана')}
+  function tick(first=false){
+   if(job!==pingTask)return
+   const result=step()
+   write(result.text)
+   if(first){
+    redraw()
+    if(terminal)$n('input').focus()
+   }else{
+    // Не пересоздаём поле ввода и меню, пока пользователь набирает команду.
+    const out=$n(terminal?'output':'echo')
+    out.textContent=terminal?terminal.lines.join('\n\n'):text
+    out.scrollTop=out.scrollHeight
+    save()
+   }
+   if(active.length)animate()
+   if(result.done)pingTask=null
+   else job.timer=setTimeout(tick,1000)
+  }
+  tick(true)
+ }
  function stop(){
+  cancelPing()
   disposeMenu?.();disposeMenu=null
   observer?.disconnect();if(timer)clearTimeout(timer);drag=null
   if(root?.classList.contains('net-full'))document.body.classList.remove('net-lock')
@@ -168,12 +206,13 @@ const Topology=(()=>{
     button('wire','Подключить кабель','cta')}</div></div>`
  }
  function select(id){
+  cancelPing()
   s.selected=id;s.port=null
   redraw()
  }
  function change(e){
   const {id,value}=e.target
-  if(id==='net-ping'){tools.target=value;tools.reply='';redraw();return}
+  if(id==='net-ping'){cancelPing();tools.target=value;tools.reply='';redraw();return}
   if(id==='net-node'||id==='net-device')select(value)
   if(id==='net-more'&&value)command('tab',value)
   if(id==='net-kind'||id==='net-filter'){tools[id.slice(4)]=value;redraw()}
@@ -232,6 +271,7 @@ const Topology=(()=>{
    return
   }
   if(act==='exit'){stop();go(2);return}
+  if(['tab','page','journal'].includes(act))cancelPing()
   if(act==='tab'){tools.tab=arg;pending=null}
   if(act==='page'){
    if(arg&&!Object.hasOwn(LanMenu.titles,arg))return
@@ -240,8 +280,7 @@ const Topology=(()=>{
   if(act==='ping'&&tools.page==='ping'&&LanOps.managed(chosen())){
    const target=net.node($n('ping').value)
    tools.target=target.id
-   tools.reply=LanOps.run(net,chosen(),'ping '+LanOps.address(target)).text
-   animate()
+   return runPing(LanOps.run(net,chosen(),'ping '+LanOps.address(target),true).step)
   }
   if(act==='journal'){tools.tab='logs';tools.filter=id;tools.kind=''}
   if(act==='all'){tools.filter='';tools.kind=''}
@@ -408,7 +447,9 @@ const Topology=(()=>{
   t.history=[...t.history,input].slice(-40);t.cursor=t.history.length;t.draft=''
   active=[]
   try{
-   const r=LanOps.run(net,n,input)
+   cancelPing()
+   const r=LanOps.run(net,n,input,true)
+   if(r.step)return runPing(r.step,t,n.name+' › '+input+'\n')
    if(r.port)s.port=r.port
    if(r.changed)s.last=null
    if(r.result){s.last=r.result;s.from=r.result.from;s.to=r.result.to}

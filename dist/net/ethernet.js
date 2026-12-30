@@ -51,13 +51,29 @@
  }
  // Упрощённое эхо в одной учебной подсети. Проверяем путь туда и обратно.
  // Счётчики растут только на реально пройденных участках модели.
- protocol('ping',(net,{from,to,count=4})=>{
+ // Один вызов шага отправляет один запрос. Состояние портов проверяем заново.
+ // Зачёт и журнал получают общий результат только после последнего шага.
+ function series(net,{from,to,count=4}){
   requireState(Number.isInteger(count)&&count>=1&&count<=10,'Допустимо от 1 до 10 запросов')
   requireState(+from.slice(1)<=254&&+to.slice(1)<=254,'Узел без учебного IP')
-  const steps=path(net,from,to,true)
-  const sent=forward(net,from,to,steps,count,count,false)
-  const replies=sent.delivered?forward(net,to,from,path(net,to,from,true),sent.delivered,0,false).delivered:0
-  const r={from,to,count,replies,steps,reason:!steps.length?'Нет пути между адресованными интерфейсами. Проверь порты и кабели.':''}
-  net.emit('ping',r);return r
+  let sent=0,replies=0
+  return ()=>{
+   requireState(sent<count,'Серия уже завершена')
+   const steps=path(net,from,to,true)
+   const delivered=forward(net,from,to,steps,1,1,false).delivered
+   const ok=!!(delivered&&forward(net,to,from,path(net,to,from,true),1,0,false).delivered)
+   sent++;if(ok)replies++
+   const r={from,to,count,replies,steps,reason:!steps.length?'Нет пути между адресованными интерфейсами. Проверь порты и кабели.':''}
+   if(sent===count)net.emit('ping',r)
+   return {...r,sent,ok}
+  }
+ }
+ protocol('ping-series',series)
+ // Проверки заданий без терминала проходят те же шаги в виртуальном времени.
+ protocol('ping',(net,args)=>{
+  const next=series(net,args)
+  let r
+  do{r=next()}while(r.sent<r.count)
+  return r
  })
 })()

@@ -97,14 +97,14 @@ test('Схема для узкого и широкого экрана, подс�
 })
 test('Редактор на ширине 360 и 409 px и на ПК. Перенос, отмена, кабели и восстановление',()=>{
  for(const width of [360,409,1200]){
-  const fields={},db=new Map()
+  const fields={},db=new Map(),packets=[]
   const storage={getItem:k=>db.get(k),setItem:(k,v)=>db.set(k,v),removeItem:k=>db.delete(k)}
   function element(id){
    return fields[id]??={classList:{contains:()=>false},clientWidth:width,clientHeight:410,
     focus(){},pause(){},setPointerCapture(){},scrollIntoView(){},querySelector:element,querySelectorAll:()=>[]}
   }
   const box={view:{},document:{},window:{scrollTo(){}},location:{protocol:'file:'},renderMenu(){},Template:{leave(){}},$:element,
-   ResizeObserver:class{observe(){}disconnect(){}},localStorage:storage,setTimeout(){},clearTimeout(){},confirm:()=>true}
+   ResizeObserver:class{observe(){}disconnect(){}},localStorage:storage,setTimeout(fn,ms){if(ms===1000)packets.push(fn)},clearTimeout(){},confirm:()=>true}
   const ui=runInNewContext(source+'\n;Topology',box)
   ui.open()
   const root=fields.network,field=fields['#net-field']
@@ -125,9 +125,14 @@ test('Редактор на ширине 360 и 409 px и на ПК. Перен�
   click('tab:map');assert.match(fields['#net-panel'].innerHTML,/Выключен/)
   click('tab:logs');assert.match(pane.innerHTML,/Link down/)
   root.onchange({target:{id:'net-kind',value:'link'}})
-  click('tab:cli');enter('ping CAM-03');assert.match(pane.innerHTML,/0 \/ 4/)
-  enter('/interface enable ether3');enter('ping CAM-03')
-  assert.match(pane.innerHTML,/4 \/ 4/)
+  const ping=()=>{
+   enter('ping CAM-03')
+   for(let i=0;i<3;i++)packets.shift()()
+   return element('#net-output').textContent
+  }
+  click('tab:cli');assert.match(ping(),/0 \/ 4/)
+  enter('/interface enable ether3')
+  assert.match(ping(),/4 \/ 4/)
   enter('<script>');assert.doesNotMatch(pane.innerHTML,/<script>/)
   click('tab:logs');assert.match(pane.innerHTML,/Link up/);assert.doesNotMatch(pane.innerHTML,/ответов/)
   click('tab:manage');assert.equal(state().port,'n2p2')
@@ -285,4 +290,23 @@ test('LANW · касание, подменю, возврат, фильтраци
   click(ip);events.get('pointerdown')({target:{}});assert(fly.hidden);assert(!expanded)
   dispose();assert.equal(events.size,0)
  }
+})
+
+test('Ping · изменение состояния между запросами и один итог в журнале',()=>{
+ const ops=runInNewContext(source+'\n;LanOps'),net=S.build(),sw=net.node('n2')
+ const {step}=ops.run(net,sw,'ping CAM-03',true)
+ const before=net.state.time
+ assert.match(step().text,/seq=1 .*Ответ получен/)
+ net.setPort('n2p2',false)
+ assert.match(step().text,/seq=2 .*Превышено/)
+ assert.match(step().text,/seq=3 .*Превышено/)
+ assert.equal(net.state.events.some(e=>e.kind==='ping'),false)
+ net.setPort('n2p2',true)
+ const final=step()
+ assert.equal(final.done,true)
+ assert.match(final.text,/seq=4 .*Ответ получен/)
+ assert.match(final.text,/ответов 2 \/ 4 · потери 50%/)
+ assert.equal(net.state.time-before,4)
+ assert.equal(net.state.events.filter(e=>e.kind==='ping').length,1)
+ assert.equal(ops.run(net,sw,'ping CAM-03 count=2').text.match(/seq=/g).length,2)
 })
