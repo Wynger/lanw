@@ -2,8 +2,8 @@
 // В режиме предпросмотра используется отдельная попытка без зачёта в основном курсе.
 const Template=(()=>{
  const entries=new Map()
- const names=['Вспомнить','Теория','Три кейса','Прогноз','Лабораторная','Проверка','Разбор']
- const times=[90,225,270,90,450,270,225]
+ const names=['Сцена','Вспомнить','Теория','Три кейса','Прогноз','Лабораторная','Проверка','Разбор']
+ const times=[45,90,180,270,90,450,270,225]
  const {esc,clock}=Study
  const requiredSteps=['case0','case1','case2','forecast','lab','control']
  let n,c,a,started=0,playing=false,visible=false
@@ -17,14 +17,25 @@ const Template=(()=>{
    const cfg=entries.get(+id)
    // Пробный стенд не давал зачёта. Его результат сохраняем отдельно,
    // в пилоте заново проверяем практику и ответы по новой версии задания.
-   if(cfg&&x.version===1&&cfg.version===2&&x.skill===cfg.skill){
+   if(cfg&&x.version===1&&cfg.version>=2&&x.skill===cfg.skill){
     const next=fresh(cfg)
     next.previewAttempt=x
     attempts[id]=next
     continue
    }
+   // До появления сцены этапы начинались с «Вспомнить». Сдвигаем также историю повторов.
+   if(cfg?.version===3&&x.version===2&&x.skill===cfg.skill){
+    if(!Number.isInteger(x.page)||x.page<0||x.page>=names.length-1)throw Error()
+    x.page++
+    if(Number.isInteger(x.retryPage))x.retryPage++
+    for(const run of [x,x.previous].filter(Boolean)){
+     run.elapsed.unshift(0)
+     run.retries.unshift(0)
+    }
+    x.version=3
+   }
    if(!cfg||x.version!==cfg.version||x.skill!==cfg.skill||!Number.isInteger(x.page)||!names[x.page]||typeof x.first!=='object'||!x.first||typeof x.answers!=='object'||!x.answers||!Array.isArray(x.errors)||!cfg.tests[x.variant]||!Number.isInteger(x.variant)||!Number.isInteger(x.hints)||x.hints<0||x.hints>3||!x.positions||!x.selection||!cfg.lab.valid(x.network))throw Error()
-   for(const arr of [x.elapsed,x.retries])if(!Array.isArray(arr)||arr.length!==7||arr.some(t=>!Number.isFinite(t)||t<0))throw Error()
+   for(const arr of [x.elapsed,x.retries])if(!Array.isArray(arr)||arr.length!==names.length||arr.some(t=>!Number.isFinite(t)||t<0))throw Error()
    if(typeof x.text!=='undefined'&&typeof x.text!=='string')throw Error()
    if(!Number.isInteger(x.attempt)||x.attempt<1||requiredSteps.some(k=>[x.answers[k],x.first[k]].some(v=>v!=null&&typeof v!=='boolean')))throw Error()
    if([x.best,x.score,x.attempt,x.video].some(v=>v!=null&&!Number.isFinite(v)))throw Error()
@@ -58,7 +69,8 @@ const Template=(()=>{
  }
  function nav(i){
   if(!names[i])return
-  if(a.page===1&&i===2&&!a.paused)a.theory=true
+  if(a.page===0&&i===1&&!a.paused)a.scene=true
+  if(a.page===2&&i===3&&!a.paused)a.theory=true
   tick();playing=false;a.page=i;a.notice='';draw(true)
  }
  function setText(v){a.text=v.slice(0,600);keep()}
@@ -107,11 +119,11 @@ const Template=(()=>{
   draw()
  }
  function measure(value){
-  if(visible&&a.page===4&&!a.answers.lab){a.network.delta=value.slice(0,6);keep()}
+  if(visible&&a.page===5&&!a.answers.lab){a.network.delta=value.slice(0,6);keep()}
  }
  function findGuest(){states[n].found=true;keep();draw()}
  function labAction(action){
-  if(!visible||a.paused||a.page!==4||a.answers.lab||!a.answers.forecast)return
+  if(!visible||a.paused||a.page!==5||a.answers.lab||!a.answers.forecast)return
   const result=c.lab.apply(a.network,action)
   a.notice=result.message||''
   if(result.pass!=null)mark('lab',result.pass,result.message)
@@ -156,7 +168,7 @@ const Template=(()=>{
  }
  function summary(){
   const pending=required()
-  if(pending.length)return '<h2>Осталось выполнить</h2>'+[...new Set(pending.map(k=>k.startsWith('case')?2:k==='forecast'?3:k==='lab'?4:5))].map(i=>btn(names[i]+' →','nav('+i+')')).join(' ')
+  if(pending.length)return '<h2>Осталось выполнить</h2>'+[...new Set(pending.map(k=>k.startsWith('case')?3:k==='forecast'?4:k==='lab'?5:6))].map(i=>btn(names[i]+' →','nav('+i+')')).join(' ')
   if(a.score==null){
    // Ошибка снижает балл первой попытки, но исправление открывает зачёт.
    a.score=Math.round(100*checks().filter(k=>a.first[k]===true).length/checks().length)
@@ -175,43 +187,45 @@ const Template=(()=>{
  }
  function content(){
   switch(a.page){
-   case 0:return `<div class="study-intro"><div><div class="label">По памяти · без оценки</div><h2>${c.recall}</h2><p>${c.context}</p>
-    <textarea aria-label="Ответ по памяти" maxlength="600" oninput="Template.setText(this.value)" placeholder="Что проверишь первым?" ${a.recall?'readonly':''}>${esc(a.text)}</textarea>
-    ${a.recall?'<p class="study-ok">Кира · '+c.model+'</p>'+c.alternatives:`<div class="row">${btn('Сверить ответ','reveal(false)','cta')}${btn('Не помню','reveal(true)')}</div>`}</div>${typeof c.picture==='function'?c.picture():c.picture||''}</div>`
-   case 1:return `<div class="label">Заявка · ${c.place}</div><h2>${c.issue}</h2><p>${c.goal}</p>${c.theory}${c.audio?'<audio controls src="'+c.audio+'"></audio>':''}${films()}`
-   case 2:{
+   case 0:return `<div class="study-intro study-scene">${c.picture()}<div>
+    ${c.scene}<p class="study-target"><b>Задача</b> · ${c.goal}.</p>
+    ${btn('Вспомнить →','nav(1)','cta')}</div></div>`
+   case 1:return `<div class="study-intro">${c.recallDiagram(a.recall)}<div><div class="label">По памяти · без оценки</div><h2>${c.recall}</h2><p>${c.context}</p>
+    <textarea aria-label="Ответ по памяти" maxlength="600" oninput="Template.setText(this.value)" placeholder="Какая скорость и почему?" ${a.recall?'readonly':''}>${esc(a.text)}</textarea>
+    ${a.recall?'<p class="study-ok">Кира · '+c.model+'</p>'+c.alternatives:`<div class="row">${btn('Сверить ответ','reveal(false)','cta')}${btn('Не помню','reveal(true)')}</div>`}</div></div>`
+   case 2:return `<div class="label">Заявка · ${c.place}</div><h2>${c.issue}</h2><p>${c.goal}</p>${c.theory}${c.audio?'<audio controls src="'+c.audio+'"></audio>':''}${films()}`
+   case 3:{
     const i=[0,1,2].find(i=>!a.answers['case'+i])
     return c.cases.map((q,j)=>a.answers['case'+j]?'<p class="study-ok">✓ '+q[0]+' '+q[3]+'</p>':'').join('')+
      (i===undefined?'<h2>Все три случая разобраны</h2>':i===0?`<div class="label">01 · Вместе с Кирой</div><h2>${c.cases[0][0]}</h2><p>${c.cases[0][3]}</p>${btn('Понятно, к следующему','example()','cta')}`:
      '<div class="label">'+(i===1?'02 · С опорой':'03 · Самостоятельно')+'</div>'+(i===1?'<p>'+c.cue+'</p>':'')+task('case'+i))
    }
-   case 3:return task('forecast')
-   case 4:return !a.answers.forecast?btn('Сначала сделай прогноз →','nav(3)','cta'):c.lab.render(a.network,a.answers.lab)+
+   case 4:return task('forecast')
+   case 5:return !a.answers.forecast?btn('Сначала сделай прогноз →','nav(4)','cta'):c.lab.render(a.network,a.answers.lab)+
     c.hints.slice(0,a.hints).map((t,i)=>'<p class="study-tip">Кира · '+(i+1)+' / 3　'+t+'</p>').join('')+
     (!a.answers.lab&&a.hints<3?btn('Подсказка Киры · '+(a.hints+1)+' / 3','hint()'):'')
-   case 5:return a.answers.lab?'<p class="study-target">На другом порту выбери вывод, который подтверждают оба замера. Обрати внимание на число кадров.</p>'+task('control'):btn('Сначала выполни лабораторную →','nav(4)','cta')
-   case 6:return summary()
+   case 6:return a.answers.lab?'<p class="study-target">На другом порту выбери вывод, который подтверждают оба замера. Обрати внимание на число кадров.</p>'+task('control'):btn('Сначала выполни лабораторную →','nav(5)','cta')
+   case 7:return summary()
   }
  }
  function draw(top=false){
   Topology.stop();tick();playing=false
   const i=a.page,body=a.paused?'<h2>Занятие на паузе</h2>':content()
   const t=Study.duration(c.videos,a.selection)
-  const completed=[a.recall,a.theory,a.answers.case2,a.answers.forecast,a.answers.lab,a.answers.control,a.score!=null]
-  const ready=[a.recall,true,a.answers.case2,a.answers.forecast,a.answers.lab,a.answers.control,false][i]
+  const completed=[a.scene,a.recall,a.theory,a.answers.case2,a.answers.forecast,a.answers.lab,a.answers.control,a.score!=null]
+  const ready=[false,a.recall,true,a.answers.case2,a.answers.forecast,a.answers.lab,a.answers.control,false][i]
   view.innerHTML=`<article id="study-lesson" class="study">
   <div class="study-head"><div class="label">${c.preview?'ПРЕДПРОСМОТР · ':''}УРОК ${pad(n)} · ${c.place}</div>
   <h1>${lessons[n][0]}</h1><p>${Study.estimate(c.videos,a.selection)}</p>
   <div class="row">${btn(a.paused?'Продолжить':'Пауза','pause()')}<button onclick="go(3)">Словарь</button></div></div>
   <nav aria-label="Этапы урока" class="study-nav">${names.map((v,k)=>btn((completed[k]?'✓ ':k+1+' · ')+v,'nav('+k+')',i===k?'active':'')).join('')}</nav>
-  <section class="panel study-body"><div class="label">ЭТАП ${i+1} ИЗ 7　 /　 ${clock(times[i]+(i===1?t||0:0))}${i===1&&t===null?' + видео':''}</div>
-  ${i===0&&!a.paused?'<p class="study-target"><b>Цель</b> · '+c.goal+'.</p>':''}
+  <section class="panel study-body"><div class="label">ЭТАП ${i+1} ИЗ ${names.length}　 /　 ${clock(times[i]+(i===2?t||0:0))}${i===2&&t===null?' + видео':''}</div>
   ${body}${!a.paused&&a.notice?'<aside role="status" class="study-error">'+esc(a.notice)+'</aside>':''}
-  ${a.paused?'':`<footer class="row">${i?btn('← Назад','nav('+(i-1)+')'):''}${ready?btn(names[i+1]+' →','nav('+(i+1)+')','cta'):''}</footer>`}</section>
+  ${a.paused||!i?'':`<footer class="row">${i?btn('← Назад','nav('+(i-1)+')'):''}${ready?btn(names[i+1]+' →','nav('+(i+1)+')','cta'):''}</footer>`}</section>
   ${c.preview?'<p><small>Пробная попытка сохраняется отдельно. Прогресс основного курса не меняется.</small></p>':''}</article>`
   // Подключаем редактор только к активной попытке. При уходе слушатели
   // и таймер подсветки закрываются, а состояние уже записано в профиль.
-  if(i===4&&!a.paused&&a.answers.forecast&&!a.answers.lab&&c.lab.host){
+  if(i===5&&!a.paused&&a.answers.forecast&&!a.answers.lab&&c.lab.host){
    const el=view.querySelector?.('#study-network')
    if(el)Topology.embed(el,c.lab.host(a.network,()=>{tick();keep()},()=>{
     a.network=c.lab.init();a.notice='';draw()

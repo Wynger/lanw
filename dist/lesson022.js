@@ -19,7 +19,7 @@
   ]
  }
  Template.register(22,{
-  version:2,skill:'ethernet.fcs.delta',place:'Рыбная ферма',lab:Lab022,
+  version:3,skill:'ethernet.fcs.delta',place:'Рыбная ферма',lab:Lab022,
   videos:[{title:'Кира · Две минуты на линии камеры',duration:'1:00',src:'kira022.mp4'},...lessonVideos[22].pair.map(v=>({...v,youtube:true}))],
   result:a=>`<div class="study-intro"><div><h2>Проверка линии · 022</h2>${Lab022.render(a.network,true)}${awardRow(22)}
    <div class="row"><button onclick="sharePost(22)">Пост для соцсетей</button><button onclick="go(1)">План курса</button></div></div>
@@ -32,9 +32,20 @@
   },
   goal:'Сравнить прирост ошибок при одинаковой нагрузке и подтвердить работу обеих линий',
   requires:'различать скорость линка и фактическую передачу кадров',
-  recall:'Камера поддерживает 10 и 100 Мбит/с, коммутатор - 10, 100 и 1 000 Мбит/с. Что выберет автосогласование при исправном кабеле?',
-  context:'Картинка с камеры замирает. Порт активен, регистратор включён. Объясни, чего пока не хватает для вывода.',
-  picture:()=>`<div class="pilot-art"><img src="workshop-022.png" alt="Кира и Олег ищут причину сбоев камеры"><button aria-label="Где спрятался гость?" class="pilot-egg" onclick="Template.findGuest()">${states[22].found?'✓':''}</button></div>`,
+  picture:()=>`<div class="pilot-art"><img src="workshop-022.png" alt="Олег осматривает кабель, Кира следит за камерой на рыбной ферме"><button id="visitor" aria-label="Найти пришельца" aria-pressed="${!!states[22].found}" class="pilot-egg${states[22].found?' caught':''}" onclick="Template.findGuest()"></button></div>`,
+  scene:`<div class="label">Рыбная ферма · Камера 03</div><h2>Форель зависла в воздухе</h2>
+   <p><b>Кира</b> · Олег, глянь на монитор. Эта форель уже пять секунд летит над водой.</p>
+   <p><b>Олег</b> · А брызги от неё у меня на рубашке. Значит, приземлилась.</p>
+   <p><b>Кира</b> · Вот и я так думаю. Видео замирает, а индикатор порта горит. На соседней линии работает датчик. Как проверим камеру и убедимся, что датчик по-прежнему на связи?</p>
+   <details><summary>Посмотреть на порт</summary><p>Линк поднят. Пока мы смотрели, картинка снова застыла. Отключений порта за это время не было.</p></details>`,
+  recall:'Какую скорость выберут камера и коммутатор?',
+  context:'На обоих портах включено автосогласование. Кабель исправен. Объясни свой выбор и скажи, гарантирует ли эта скорость видео без замираний.',
+  recallDiagram:solved=>`<figure class="pilot-link">
+   <figcaption>Скорости портов · Мбит/с</figcaption>
+   <div class="pilot-wire">${LanDiagram.icon('camera')}<strong>${solved?'100':'?'}</strong>${LanDiagram.icon('switch')}</div>
+   <div class="pilot-speeds"><div>Камера<br>10 · 100</div><div>Коммутатор<br>10 · 100 · 1 000</div></div>
+   <small>${solved?'Согласовано 100 Мбит/с':'Скорость соединения неизвестна'}</small>
+  </figure>`,
   model:'При автосогласовании и общей поддержке 100 Мбит/с они выберут 100 Мбит/с. Это скорость линка. Для оценки передачи нужны наблюдения за потоком и ошибками во времени.',
   alternatives:'Можно сравнить счётчики или запустить контрольный поток. Одного индикатора Link недостаточно.',
   issue:'Камера над бассейном теряет кадры',

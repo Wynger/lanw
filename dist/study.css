@@ -53,7 +53,22 @@
 .glossary button{max-width:100%;white-space:normal}
 .pilot-art{position:relative;align-self:start}
 .pilot-art img,.pilot-win{display:block;width:100%;border-radius:16px;align-self:center}
-.study button.pilot-egg{position:absolute;left:75%;top:4%;width:13%;height:15%;border:0;background:transparent;box-shadow:none;padding:0;color:white;font-size:26px}
+/* Та же пунктирная отметка #visitor.caught, что в первых уроках. */
+#visitor.pilot-egg{left:73.8%;top:3.8%;width:14%;height:14%;min-width:0;min-height:0}
+#visitor.pilot-egg.caught:focus-visible{outline-style:dashed}
+.study-scene{align-items:center}
+.study-scene summary{cursor:pointer;font-weight:700;color:#49329d}
+.pilot-link{align-self:center;margin:0;padding:clamp(14px,3vw,34px);border-radius:18px;background:radial-gradient(ellipse at 90% 0,#553898,transparent 65%),#151c4e;color:white;text-align:center}
+.pilot-link figcaption{font-weight:750}
+.pilot-wire{display:flex;align-items:center;margin:24px 0 8px;color:#a6ddff}
+.pilot-wire svg{width:24%;height:clamp(42px,6vw,78px)}
+.pilot-wire:before,.pilot-wire:after{content:"";flex:1;height:3px;background:#95b9ff;order:1}
+.pilot-wire strong{order:2;border:2px solid #bcaaff;padding:.3em .65em;border-radius:20px;color:white;background:#4533a4}
+.pilot-wire:after{order:3}
+.pilot-wire svg:last-child{order:4}
+.pilot-speeds{display:flex;justify-content:space-between;font-size:clamp(.8rem,1.4vw,1.1rem);margin-bottom:20px}
+.pilot-speeds div{min-width:24%}
+.pilot-link small{color:#d7dfff}
 .study-body video{display:block;width:100%;max-width:920px;margin:12px auto;border-radius:14px}
 #delta022{width:7em;max-width:100%;padding:9px;font:inherit;border:1px solid #989fd3;border-radius:8px}
 #study-network{margin:18px 0}
