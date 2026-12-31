@@ -752,3 +752,21 @@ test('Вспомнить и вступления к практике во все
  }
  `)
 })
+test('Прогноз: одно объяснение после сверки, первый выбор и данные опыта сохраняются',()=>{
+ run(null).js(`
+ for(const n of Object.keys(modules).map(Number)){
+  Template.open(n,4)
+  const c=Template.entry(n),[,choices,correct,why]=c.forecast
+  assert.ok(!view.innerHTML.includes('forecast-feedback'))
+  const wrong=(correct+1)%choices.length
+  Template.respond('forecast',wrong)
+  assert.ok(!view.innerHTML.includes('forecast-feedback'))
+  Template.respond('forecast',correct)
+  const feedback=view.innerHTML.split('class="forecast-feedback"')[1].split('</div>')[0]
+  assert.ok(feedback.includes('Первый прогноз · '+choices[wrong]))
+  assert.ok(feedback.includes('После исправления · '+choices[correct]))
+  assert.equal(feedback.split(why).length,2)
+  if(c.demo)assert.ok(feedback.includes(c.demo))
+ }
+ `)
+})

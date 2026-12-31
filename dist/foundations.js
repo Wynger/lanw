@@ -259,7 +259,7 @@ function registerFoundations(){
    recall,context:id?'Восстанови ход рассуждения по схеме.':'Предложи свою версию. Начинать с нуля нормально.',
    placeholder:'На что ты опираешься?',model,alternatives:'',recallDiagram:ok=>Template.recallMap(id===0?(ok?'Сеть А → ПК с настроенной пересылкой → Сеть Б':'Сеть А → ПК · ? → Сеть Б'):ok?({3:'Питание → RouterBOOT → RouterOS',6:'Оптический модуль → совместимый слот',16:'IP доступен → проверка DNS',19:'А · TX 1310 нм → Б · RX 1310 нм',20:'TX −4 дБм → потери 9 дБ → RX −13 дБм'}[id]||diagram):diagram,ok),
    issue,theory:()=>modules[id][1](),cases,cue:cues[id],
-   forecast,demonstration:i=>'<div class="study-bench">Твой прогноз · '+forecast[1][i]+'<br>Проверка · '+why+'</div>',
+   forecast,
    hints:[criterion,'Сопоставь исходные данные с условиями заявки. '+(tasks[live[id]]||quiz[0][3]),action+'. '+benches[id][3]+'. '+(live[id]?'Сначала сделай исходный тест на схеме. Для работы с линией выбери порт коммутатора.':'Проверь вывод по данным выше.')],
    tests:[quiz[3],quiz[2]],reviews:quiz,controlIntro:'Новая ситуация. Выбери вывод, который следует из условия.',risk,
    success:data.result||'Олег, заявка закрыта!',

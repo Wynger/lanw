@@ -247,3 +247,22 @@
 .study-body .stage-guide{padding:14px 18px;margin:12px 0 20px;border-left:4px solid #7350da;border-radius:0 12px 12px 0;background:linear-gradient(105deg,#edefff,#f8f5ff);color:#322b58}
 .study-body .stage-guide h2{color:#4932a0;font-size:1.16rem;margin:0 0 5px}
 .stage-guide p{margin:0;max-width:90ch;font-size:1rem;line-height:1.5}
+
+/* Прогноз: одна колонка с общей типографикой и разделителями. */
+.forecast-page{margin:12px auto 20px;max-width:980px;color:#29254a;font-size:1rem;line-height:1.55}
+.forecast-page .stage-guide,.forecast-brief,.forecast-question{padding:18px 0;margin:0;border:0;border-radius:0;background:none}
+.forecast-page .stage-guide{padding-top:0}
+.forecast-brief,.forecast-question{border-top:1px solid #e3def3}
+.forecast-page .stage-guide h2,.forecast-brief .label{margin:0 0 6px;font-size:.83rem;color:#5736af;text-transform:uppercase;letter-spacing:.055em;font-weight:800}
+.forecast-page p{margin:5px 0 0;max-width:none}
+.forecast-page .forecast-brief h3{margin:0;font-size:1.05rem;line-height:1.5}
+.forecast-brief p,.forecast-page .stage-guide p{color:#565170}
+.forecast-page .forecast-question h2{margin:0 0 16px;font-size:clamp(19px,1.6vw,24px);line-height:1.35}
+.forecast-feedback{padding:15px 18px;background:#f4f2ff;border-radius:12px}
+.forecast-feedback strong{display:block;color:#126447;font-size:1.05rem}
+.forecast-feedback p:first-child{margin:0 0 6px;color:#585175}
+.forecast-feedback .forecast-data{padding-top:8px;margin-top:10px;border-top:1px solid #dcd5f4;font-variant-numeric:tabular-nums}
+.result-page .next-lesson-button{background:linear-gradient(110deg,#5637c8,#8127b5);color:white;border-color:transparent;box-shadow:0 5px 15px #5328ad30}
+.result-page .next-lesson-button small,.result-page .next-lesson-button strong{color:white}
+.result-page .next-lesson-button:hover{background:linear-gradient(110deg,#4625af,#6e1d9a)}
+.result-page .next-lesson-button .next-lesson-arrow{background:#fff;color:#5a32b7}

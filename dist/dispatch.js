@@ -430,7 +430,7 @@ lessonsData.forEach((u,i)=>{
   recallDiagram:ok=>Template.recallMap((ok?["MAC А → ether3", "Принтер → известный порт ether2", "Терминал и принтер → коммутатор → ether5", "Зал А → мост в той же VLAN → зал Б"][i]:['SRC A → ether3 → DST Б','SW1 · принтер → ether2','Терминал и принтер → ether5','Зал А ⇄ зал Б'][i]),ok),
   placeholder:'Объясни своими словами',alternatives:'<p>Проверь объяснение на схеме.</p>',
   issue:u.title,theory:box('Разбор на складе',u.diagram)+'<p>'+u.extra+'</p>'+m.text.map(([title,a,b,t])=>'<h3>'+title+'</h3>'+box(a,b)+'<p>'+t+'</p>').join(''),
-  cue:u.hints[0],demonstration:()=>box('Результат опыта',u.demo),
+  cue:u.hints[0],
   controlIntro:'Другая смена · выбери подтверждённый вывод.',
   reviews:[...u.tests,u.cases[2]],
   result:a=>`<div class="study-intro"><div>${lab.render(a.network,true)}${awardRow(n)}<button onclick="sharePost(${n})">Пост для соцсетей</button></div><img class="pilot-win" src="${lessonArt('victory',n)}" alt="${u.success}"></div>`

@@ -130,7 +130,7 @@ units.forEach((u,i)=>{
   recallDiagram:ok=>Template.recallMap((ok?["Link Up → физическая связь", "02:AA:00:10:11:12 ↔ 02-aa-00-10-11-12", "DST · табло │ SRC · касса", "Сканер → SRC · адрес сканера"][i]:['Ноутбук → кабель → ether1 · Link Up','Журнал ↔ бирка','Кадр Ethernet II · DST │ SRC','Сканер → ether1 → табло'][i]),ok),
   placeholder:'Объясни своими словами',alternatives:'',
   issue:u.title,theory:'<h3>Как читать схему</h3><div class="study-bench">'+u.diagram+'</div><p>'+u.extra+'</p>'+narration[i].map(t=>'<p>'+t.replaceAll('мак-адреса','MAC-адреса')+'</p>').join(''),
-  cue:u.hints[0],demonstration:()=>'<div class="study-bench">'+u.forecast[3]+'</div>',
+  cue:u.hints[0],
   controlIntro:'Другая смена · выбери подтверждённый вывод.',
   reviews:[...u.tests,u.cases[2]],
   result:a=>`<div class="study-intro"><div>${lab.render(a.network,true)}${awardRow(n)}<button onclick="sharePost(${n})">Пост для соцсетей</button></div><img class="pilot-win" src="${lessonArt('victory',n)}" alt="${u.success}"></div>`

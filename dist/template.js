@@ -108,8 +108,14 @@ const Template=(()=>{
  function task(k){
   const [q,choices,correct,why]=question(k)
   const done=a.answers[k]
-  return `<h2>${q}</h2>${k==='forecast'&&a.predicted!=null?c.demonstration(a.predicted):''}
-  ${done?`<p class="study-ok">✓ ${choices[correct]}</p><p>${why}</p>`:Study.confidence()+choices.map((v,i)=>btn(v,"respond('"+k+"',"+i+")",'choice')).join('')}`
+  const options=()=>Study.confidence()+choices.map((v,i)=>btn(v,"respond('"+k+"',"+i+")",'choice')).join('')
+  if(k==='forecast'){
+   const first=a.predicted!=null&&a.predicted!==correct?`<p>Первый прогноз · ${choices[a.predicted]}</p>`:''
+   return `<div class="forecast-question"><h2>${q}</h2>${done?
+    `<div class="forecast-feedback" role="status">${first}<strong>✓ ${first?'После исправления':'Верно'} · ${choices[correct]}</strong><p>${why}</p>${c.demo&&c.demo!==why?'<p class="forecast-data">'+c.demo+'</p>':''}</div>`
+    :options()}</div>`
+  }
+  return `<h2>${q}</h2>${done?`<p class="study-ok">✓ ${choices[correct]}</p><p>${why}</p>`:options()}`
  }
  function hint(){
   if(a.hints===3)return
@@ -311,7 +317,7 @@ const Template=(()=>{
  }
  const stageGuides={
   3:['Три кейса','Примени теорию в трёх ситуациях. Первый пример разберёт Кира, второй ты решишь с подсказкой, третий - самостоятельно. Так ты проверишь, где можешь применить правило без помощи.'],
-  4:['Прогноз','Прочитай заявку и выбери, какой результат ожидаешь. В лабораторной сравни прогноз с результатом и выясни, почему они совпали или разошлись.'],
+  4:['Прогноз','Выбери ожидаемый результат. В лабораторной сравни его с тем, что покажет стенд.'],
   5:['Лабораторная','Проверь прогноз на учебном стенде. Выполни задание и сравни результат с тем, что ожидал. Если застрянешь, открой подсказку Киры.']
  }
  function stageGuide(i){
@@ -332,7 +338,7 @@ const Template=(()=>{
      (i===undefined?'<h2>Все три случая разобраны</h2>':i===0?`<div class="label">01 · Вместе с Кирой</div><h2>${c.cases[0][0]}</h2><p>${c.cases[0][3]}</p>${btn('Понятно, к следующему','example()','cta')}`:
      '<div class="label">'+(i===1?'02 · С опорой':'03 · Самостоятельно')+'</div>'+(i===1?'<p>'+c.cue+'</p>':'')+task('case'+i))
    }
-   case 4:return `<section class="study-target" aria-label="Заявка урока"><div class="label">Заявка · ${c.place}</div><h3>${c.issue}</h3><p>${c.goal}</p></section>`+task('forecast')
+   case 4:return `<div class="forecast-page">${stageGuide(4)}<section class="forecast-brief" aria-label="Заявка урока"><div class="label">Заявка · ${c.place}</div><h3>${c.issue}</h3><p>${c.goal}</p></section>${task('forecast')}</div>`
    case 5:return !a.answers.forecast?btn('Сначала сделай прогноз →','nav(4)','cta'):c.lab.render(a.network,a.answers.lab)+
     (n<22?'<details id="extra-interface"><summary>Дополнительно · тренажёр интерфейса</summary><div></div></details>':'')+(c.lab.host?btn('Попробовать в песочнице','fork()'):'')+
     c.hints.slice(0,a.hints).map((t,i)=>'<p class="study-tip">Кира · '+(i+1)+' / 3　'+t+'</p>').join('')+
@@ -343,7 +349,7 @@ const Template=(()=>{
  }
  function draw(top=false){
   Topology.stop();tick();playing=false
-  const i=a.page,body=a.paused?'<h2>Занятие на паузе</h2>':stageGuide(i)+content()
+  const i=a.page,body=a.paused?'<h2>Занятие на паузе</h2>':(i===4?'':stageGuide(i))+content()
   const t=Study.duration(c.videos,a.selection)
   const completed=[a.scene,a.recall,a.theory,a.answers.case2,a.answers.forecast,a.answers.lab,a.answers.control,a.score!=null]
   const ready=[true,a.recall,true,a.answers.case2,a.answers.forecast,a.answers.lab,a.answers.control,false][i]
