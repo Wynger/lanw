@@ -93,11 +93,32 @@ const Practice=(()=>{
     ${x.log.map(t=>'<p>'+Study.esc(t)+'</p>').join('')}<button onclick="Practice.shift(true)">Новая смена</button>`)
    return
   }
-  const task=x.stage?'Диспетчер не получает показания датчика. Сохрани видеопоток.':'Изображение прерывается. Датчик должен оставаться доступным.'
-  enter('Рыбная ферма · Заявка '+(x.stage+1)+' из 2',`<p>${task}</p>
-   <label>Моя гипотеза <input maxlength="180" value="${Study.esc(x.hyp)}" oninput="Practice.note(this.value)"></label>
+  // Сначала показываем симптом и способ его воспроизвести. Причину ученик находит на стенде.
+  const ticket=x.stage?{
+   title:'На экране диспетчера перестали обновляться показания',
+   story:'«Камера снова показывает без перебоев. Но на PC-01 с начала обхода висит одно и то же показание датчика у бассейна. Проверьте, есть ли с ним связь».',
+   goal:'Восстанови связь PC-01 с устройством «Датчик». Сохрани работающую передачу видео с CAM-03.',
+   first:'Нажми «Проверить датчик» под схемой. Сбой зафиксирован, если датчик не ответил ни на один из четырёх запросов PC-01. Убедись, что видео по-прежнему проходит без потерь.',
+   prompt:'Почему датчик может быть недоступен, хотя камера работает?'
+  }:{
+   title:'На посту наблюдения замирает видео с CAM-03',
+   story:'«Во время кормления мы следим за бассейном с компьютера PC-01. Картинка на секунду застывает, потом рыба в кадре уже в другом месте. Показания датчика при этом обновляются».',
+   goal:'Устрани потери кадров на пути от камеры CAM-03 до PC-01. Не нарушай связь компьютера с датчиком.',
+   first:'Под схемой в разделе «Тест Ethernet» выбери CAM-03 в поле «Откуда» и PC-01 в поле «Куда». Нажми «Запустить тест». Посмотри, сколько из 6 000 кадров потеряно. Затем нажми «Проверить датчик».',
+   prompt:'Почему часть кадров может теряться, хотя изображение есть?'
+  }
+  enter('Рыбная ферма · Заявка '+(x.stage+1)+' из 2',`<section class="shift-brief">
+   <h3>${ticket.title}</h3>
+   <p class="study-target"><strong>Диспетчер</strong> ${ticket.story}</p>
+   <p><strong>Задача.</strong> ${ticket.goal}</p>
+   <p><strong>До ремонта.</strong> ${ticket.first}</p>
+   <p><strong>После ремонта.</strong> Повтори обе проверки. В тесте Ethernet от CAM-03 до PC-01 должны дойти все 6 000 кадров, а по кнопке «Проверить датчик» - все 4 ответа.</p>
+   </section>
+   <label for="shift-hyp"><strong>Моя гипотеза</strong> · ${ticket.prompt}</label>
+   <input id="shift-hyp" style="width:100%;margin:8px 0 14px" maxlength="180" value="${Study.esc(x.hyp)}" oninput="Practice.note(this.value)">
    <button onclick="Practice.help()">Подсказка Киры</button><p id="shift-tip"></p>
    <div id="shift-net"></div>
+   <p>Выбери причину сбоя и доказательство того, что обе службы работают.</p>
    <label>Причина <select id="shift-cause"><option value="">Выбери</option><option value="port">Порт выключен</option><option value="line">Помехи на линии</option></select></label>
    <label>Доказательство <select id="shift-proof"><option value="">Выбери</option><option value="led">Горит индикатор</option><option value="test">Дошли все кадры и ответы датчика</option></select></label>
    <button class="cta" onclick="Practice.finish()">Закрыть заявку</button><p id="shift-status" role="status"></p>`)
@@ -107,17 +128,21 @@ const Practice=(()=>{
   },observe(net,e){
    if(['admin','connect','disconnect','cable'].includes(e.kind))x.stream=x.ping=false
    if(e.kind==='test'&&e.from==='n4'&&e.to==='n3'){
-    if(e.delivered>0&&e.delivered<e.frames)x.before=true
+    if(!x.stage&&e.delivered>0&&e.delivered<e.frames)x.before=true
     x.stream=e.delivered===6000
    }
-   if(e.kind==='ping'&&e.from==='n3'&&e.to==='n5')x.ping=e.replies===e.count
+   if(e.kind==='ping'&&e.from==='n3'&&e.to==='n5'&&e.count===4)x.ping=e.replies===e.count
   },probe(net){
    const r=net.send('ping',{from:'n3',to:'n5'})
    if(x.stage&&!r.replies)x.before=true
    return 'Датчик · '+r.replies+' / '+r.count
   },save(){
    put('shift',x)
-   return `<p>Запусти передачу CAM-03 → PC-01 и проверь датчик до и после изменений.</p><button data-act="probe">Проверить датчик</button> Видео ${x.stream?'✓':'·'} Датчик ${x.ping?'✓':'·'}`
+   const first=x.stage?'Нажми «Проверить датчик» до ремонта.':'Запусти тест от CAM-03 до PC-01 до ремонта.'
+   return `<button data-act="probe">Проверить датчик</button>
+    <p><strong>${x.before?'Исходный сбой зафиксирован.':first}</strong></p>
+    <p>CAM-03 → PC-01 · ${x.stream?'✓ 6 000 из 6 000 кадров':'нет подтверждения передачи без потерь'}<br>
+    PC-01 → Датчик · ${x.ping?'✓ 4 из 4 ответов':'нет подтверждения четырёх ответов'}</p>`
   }})
  }
  function note(v){x.hyp=v.slice(0,180);put('shift',x)}
@@ -131,7 +156,14 @@ const Practice=(()=>{
    const p=net.info('n2p'+[0,1,5,6][i]);return p.up&&p.remote.node.id===id&&p.l.health==='ok'
   })
   if(!x.hyp.trim()||!x.before||!x.stream||!x.ping||!service||$('shift-cause').value!==(x.stage?'port':'line')||$('shift-proof').value!=='test'){
-   $('shift-status').textContent='Нужны гипотеза, исходный сбой, причина, доказательство и два успешных теста после ремонта. Если пропустил исходный сбой, сбрось текущую заявку.';return
+   $('shift-status').textContent=!x.before?
+    'Сначала зафиксируй сбой. '+(x.stage?'Нажми «Проверить датчик».':'Запусти тест от CAM-03 до PC-01.')+' Если уже всё исправлено, нажми «Сбросить» на стенде текущей заявки.':
+    !x.hyp.trim()?'Запиши предположение в поле «Моя гипотеза» над схемой.':
+    !x.stream?'Проверь передачу от CAM-03 до PC-01. Нужны все 6 000 кадров.':
+    !x.ping?'Нажми «Проверить датчик». Нужны все 4 ответа.':
+    !service?'Проверь исходные подключения устройств к SW-01 и состояние линий.':
+    'Проверь выбранную причину и доказательство по результатам обоих тестов.'
+   return
   }
   x.log.push((x.stage?'Датчик · порт включён':'Камера · линия заменена')+' · 6 000 / 6 000 кадров, 4 / 4 ответа. '+(x.hint?'С помощью Киры. Повтори диагностику порта.':'Самостоятельно.'))
   if(!x.stage){
