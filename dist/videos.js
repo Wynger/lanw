@@ -39,7 +39,7 @@ function startClip(button,n,i,at){
   frame.allow='autoplay; encrypted-media; picture-in-picture; fullscreen'
   frame.allowFullscreen=true
   frame.referrerPolicy='strict-origin-when-cross-origin'
-  frame.src='https://www.youtube-nocookie.com/embed/'+clip.id+'?hl=ru&playsinline=1&autoplay=1&start='+at
+  frame.src='https://www.youtube-nocookie.com/embed/'+clip.id+'?hl=ru&playsinline=1&autoplay=1&start='+at+(clip.language==='Английский'?'&cc_load_policy=1&cc_lang_pref=ru':'')
   const screen=button.closest('article').querySelector('.videoScreen')
   screen.replaceChildren(frame)
   frame.focus({preventScroll:true})
@@ -136,3 +136,9 @@ lessonVideos[35]={
     {"id": "eKUQ0RPFO5M", "author": "ВНИКНИ", "title": "Деление IP сети на подсети при помощи маски легко и быстро. Наглядный способ!", "duration": "4:59", "at": 0, "topic": "Разбиение большой сети", "note": "Сравни границы блока с первым и последним адресами узлов. Исключения для /31 и /32 проверь по карточке урока.", "language": "Русский", "fragment": ""}
   ]
 }
+
+lessonVideos[36]={"question": "Для A и B с разными масками кто будет следующим узлом в каждом направлении?", "pair": [{"id": "IWBYDRHvkAo", "author": "Кирилл Антонов", "title": "Маска подсети/сети и ее назначение в протоколе IP: как узнать IP-адрес шлюза.", "duration": "18:59", "at": 0, "topic": "Маска и решение о доставке", "note": "Сравни сети отправителя и получателя.", "language": "Русский", "fragment": ""}, {"id": "_lUCpW0fPT8", "author": "ITMS автоматизация бизнеса", "title": "1. Настройка IP адреса, (понятие адрес, маска, шлюз, днс сервер)", "duration": "19:54", "at": 0, "topic": "Настройка клиента", "note": "Найди три параметра: адрес, маску и шлюз.", "language": "Русский", "fragment": ""}]}
+
+lessonVideos[37]={"question": "Что ещё нужно узнать у оператора, если WAN находится в 100.64/10?", "pair": [{"id": "Xi0YCYXWOIo", "author": "Кирилл Антонов", "title": "Частные (приватные, локальные, внутренние, серые) IP-адреса и белые/глобальные IP-адреса", "duration": "7:00", "at": 0, "topic": "Частные диапазоны", "note": "Назови три диапазона RFC1918.", "language": "Русский", "fragment": ""}, {"id": "xUqgkpnmQJ4", "author": "Просто ИНФОРМАТИКА", "title": "Технология NAT, локальные и реальные IP-адреса", "duration": "19:25", "at": 0, "topic": "Трансляция адресов", "note": "Сравни адрес WAN и адрес, который видит интернет.", "language": "Русский", "fragment": ""}]}
+
+lessonVideos[38]={"question": "Как разместить 100, 50, 20 узлов в /24 без перекрытий?", "pair": [{"id": "bdayXNwGKIs", "author": "N_G", "title": "Бесклассовая адресация и маска подсети в IP сетях (CIDR и VLSM)", "duration": "14:01", "at": 0, "topic": "Зачем разные маски", "note": "Сравни размеры блоков и число адресов узлов.", "language": "Русский", "fragment": ""}, {"id": "RLCd5u0sjoU", "author": "Sunny Classroom", "title": "VLSM Subnetting - subnetting a subnet", "duration": "14:32", "at": 0, "topic": "Практическое разбиение", "note": "Проследи размещение от крупной подсети к мелкой.", "language": "Английский", "fragment": ""}]}

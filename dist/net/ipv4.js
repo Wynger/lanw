@@ -37,6 +37,57 @@ const LanIPv4=(()=>{
   const p=form.elements.prefix.value.trim()
   form.querySelector('[data-result]').innerHTML=explain(subnet(form.elements.address.value.trim(),/^(0|[1-9]\d?)$/.test(p)?Number(p):-1))
  }
+ function nextHop(source,prefix,target,gateway=''){
+  const net=subnet(source,prefix),dst=parse(target)
+  if(!net||dst===null)return null
+  const local=Math.floor(dst/net.size)*net.size===parse(net.network)
+  if(local)return {kind:'direct',hop:target}
+  const gw=parse(gateway)
+  if(gw===null||Math.floor(gw/net.size)*net.size!==parse(net.network)||gateway===source)return {kind:'none'}
+  if(prefix<=30&&(gateway===net.network||gateway===net.broadcast))return {kind:'none'}
+  return {kind:'gateway',hop:gateway}
+ }
+ function classify(address){
+  const n=parse(address)
+  if(n===null)return 'Некорректный адрес'
+  const inNet=(base,p)=>Math.floor(n/2**(32-p))===Math.floor(parse(base)/2**(32-p))
+  if([['10.0.0.0',8],['172.16.0.0',12],['192.168.0.0',16]].some(([b,p])=>inNet(b,p)))return 'Частный RFC1918'
+  if(inNet('100.64.0.0',10))return 'Общее пространство RFC6598 (CGNAT)'
+  if(inNet('127.0.0.0',8))return 'Loopback'
+  if(inNet('169.254.0.0',16))return 'Link-local'
+  if([['192.0.2.0',24],['198.51.100.0',24],['203.0.113.0',24]].some(([b,p])=>inNet(b,p)))return 'Документационный диапазон'
+  return 'Вне рассмотренных диапазонов. Проверь назначение в реестре IANA; публичность и доступность не гарантированы.'
+ }
+ function allocate(address,prefix,needs){
+  const parent=subnet(address,prefix)
+  if(!parent||parent.network!==address||prefix>30||!Array.isArray(needs)||!needs.length||needs.length>32||needs.some(v=>!Number.isInteger(v)||v<1||v>2**32-2))return null
+  let cursor=parse(address),end=cursor+parent.size
+  const rows=[]
+  for(const need of [...needs].sort((a,b)=>b-a)){
+   const size=2**Math.ceil(Math.log2(need+2))
+   if(cursor%size||cursor+size>end)return null
+   rows.push({...subnet(dotted(cursor),32-Math.log2(size)),need})
+   cursor+=size
+  }
+  return {rows,remaining:end-cursor}
+ }
+ function free(form,mode){
+  const f=form.elements, out=form.querySelector('[data-result]'),p=Number(f.prefix?.value)
+  if(mode==='type'){out.textContent=classify(f.address.value.trim());return}
+  if(mode==='hop'){
+   const v=nextHop(f.address.value.trim(),p,f.target.value.trim(),f.gateway.value.trim())
+   out.textContent=!v?'Проверь адреса и префикс.':v.kind==='none'?'Нет подходящего маршрута через указанный шлюз.':(v.kind==='direct'?'Прямо к соседу ':'Через шлюз ')+v.hop
+   return
+  }
+  const v=allocate(f.address.value.trim(),p,f.needs.value.trim().split(/[,;\s]+/).map(Number))
+  out.innerHTML=!v?'Проверь границы исходной сети и потребности: блоки должны помещаться.':v.rows.map(r=>'<p><b>'+r.network+'/'+r.prefix+'</b> · нужно '+r.need+' · узлы '+r.first+' – '+r.last+' · '+r.count+'</p>').join('')+'<p>Резерв: '+v.remaining+' адресов.</p>'
+ }
+ function freePanels(){
+  const address=(v)=>'<label>IPv4 <input name="address" value="'+v+'" required maxlength="15"></label>'
+  const prefix=(p)=>'<label>Префикс <input type="number" min="0" max="32" name="prefix" value="'+p+'" required></label>'
+  const card=(title,mode,body)=>'<details class="panel ip-calc"><summary>'+title+'</summary><form onsubmit="LanIPv4.free(this,\''+mode+'\');return false">'+body+'<button class="cta">Проверить</button><div data-result role="status"></div></form></details>'
+  return card('Следующий узел · подключённая сеть или шлюз','hop',address('192.168.10.77')+prefix(26)+'<label>Назначение <input name="target" value="192.168.10.20" required></label><label>Шлюз <input name="gateway" value="192.168.10.65"></label>')+card('Тип адреса · RFC1918, RFC6598 и особые диапазоны','type',address('100.64.5.12'))+card('VLSM · разместить группы в исходной сети','vlsm',address('192.168.40.0')+prefix(24)+'<label>Потребности в адресах узлов (включая шлюз) <input name="needs" value="100,50,20" required></label>')
+ }
  function panel(){
   return `<details class="panel ip-calc"><summary>Калькулятор подсетей · свободный расчёт</summary>
    <form onsubmit="LanIPv4.update(this);return false">
@@ -46,5 +97,5 @@ const LanIPv4=(()=>{
     <div data-result aria-live="polite">${explain(subnet('192.168.10.77',26))}</div>
    </form></details>`
  }
- return {parse,binary,dotted,subnet,renderBits,explain,panel,update}
+ return {parse,binary,dotted,subnet,renderBits,explain,panel,update,nextHop,classify,allocate,free,freePanels}
 })()

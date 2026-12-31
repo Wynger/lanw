@@ -31,7 +31,7 @@ const Practice=(()=>{
     <button class="cta" onclick="Template.open(${id})">Открыть урок →</button></div>
    </section>`]
   })
-  return '<button onclick="go(2)">Все блоки</button><h1>'+blocks[group][0][0]+'</h1>'+(group===4?LanIPv4.panel():'')+labs.join('')
+  return '<button onclick="go(2)">Все блоки</button><h1>'+blocks[group][0][0]+'</h1>'+(group===4?LanIPv4.panel()+LanIPv4.freePanels():'')+labs.join('')
  }
  function group(i){
   Template.leave();Topology.stop();renderMenu(2)
