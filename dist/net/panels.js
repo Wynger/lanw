@@ -53,7 +53,7 @@ const LanPanels=(()=>{
   }
   if(page==='ethernet'){
    const i=lines.find(z=>z.p.id===s.port)||lines[0]
-   return '<div class="net-tools">'+lines.map(z=>btn('port:'+z.p.id,z.name,z===i)).join('')+'</div>'+stats([['Interface',i.name],['Status',i.status],['Разъём',i.medium],['Предел порта',i.speed+' Мбит/с'],['Предел соседа',i.remote?i.remote.speed+' Мбит/с':'Нет подключения'],['Скорость линии',i.up?i.rate+' Мбит/с':'Нет линка'],['RX / TX',i.p.rx+' / '+i.p.tx],['FCS',i.p.fcs]])+btn('page:ports','Все интерфейсы')
+   return '<div class="net-tools">'+lines.map(z=>btn('port:'+z.p.id,z.name,z===i)).join('')+'</div>'+stats([['Interface',i.name],['MAC Address',mac(n.id,lines.indexOf(i))],['Status',i.status],['Разъём',i.medium],['Предел порта',i.speed+' Мбит/с'],['Предел соседа',i.remote?i.remote.speed+' Мбит/с':'Нет подключения'],['Скорость линии',i.up?i.rate+' Мбит/с':'Нет линка'],['RX / TX',i.p.rx+' / '+i.p.tx],['FCS',i.p.fcs]])+btn('page:ports','Все интерфейсы')
   }
   if(['bridge','members','hosts'].includes(page)){
    const tabs='<div class="net-tools">'+btn('page:bridge','Bridge',page==='bridge')+btn('page:members','Ports',page==='members')+btn('page:hosts','Hosts',page==='hosts')+'</div>'
@@ -90,8 +90,17 @@ const LanPanels=(()=>{
    }),'Нет кадров на выбранном порту. Проверь линк или отправь тестовый запрос.')
   }
  }
- function mac(id){
-  return '02:00:'+Number(id.slice(1)).toString(16).padStart(8,'0').match(/../g).join(':').toUpperCase()
+ // Адрес узла совпадает с первым портом. Для остальных портов различается второй октет.
+ function mac(id,port=0){
+  return '02:'+port.toString(16).padStart(2,'0').toUpperCase()+':'+Number(id.slice(1)).toString(16).padStart(8,'0').match(/../g).join(':').toUpperCase()
+ }
+ function addresses(n){
+  const ip=LanOps.address(n)
+  if(!ip)return esc(n.name)+' · без адреса'
+  const calc=LanIPv4.subnet(ip,24)
+  return '<p>'+esc(n.name)+' · Только чтение</p>'+
+   table(['Address','Network','Interface'],[[ip+'/24',calc.network,n.type==='switch'?'bridge':'ether1']])+
+   '<details><summary>Как получилась сеть /24</summary>'+LanIPv4.explain(calc)+'</details>'
  }
  function manage(net,n,s,v){
   // У конечных устройств сохраняем просмотр и диагностику без меню маршрутизатора.
@@ -100,7 +109,7 @@ const LanPanels=(()=>{
   const ping=targets.length?`<div class="net-tools"><select id="net-ping" aria-label="Получатель Ping">${options(targets.map(t=>[t.id,LanOps.identity(t)]),v.target)}</select>${btn('ping','Запустить Ping')}</div><pre id="net-echo" role="log" class="lan-echo">${esc(v.reply||'Выбери узел учебной сети.')}</pre>`:'Добавь второй узел в топологию.'
   const brand=($('brand')?.innerHTML||'LANW').replace(/<defs>[\s\S]*?<\/defs>/,'')
   const content=LanOps.managed(n)&&diagnostics(net,n,s,v,targets)|| (v.page==='ping'?ping:v.page==='ports'?ports(net,n,s):v.page==='ip'?
-    esc(LanOps.identity(n))+' · '+(n.type==='switch'?'bridge':'ether1')+' · Только чтение':
+    addresses(n):
     esc(n.name)+' · '+esc(LanCore.types.get(n.type).label))
   return `<div class="lan-caption">LANW · Интерфейс <small>Учебная среда</small></div>
    <div class="lan-desktop">${menu}<div class="lan-window">

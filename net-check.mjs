@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 
 // Подключаем ровно те модули, которые открывает пользователь.
-const files=['core','ethernet','forwarding','scenarios','session','diagram','operations','menu','panels','cables','editor']
+const files=['core','ethernet','forwarding','scenarios','session','diagram','operations','menu','ipv4','panels','cables','editor']
 const source=files.map(f=>readFileSync('dist/net/'+f+'.js','utf8')).join('\n;')
 const api=runInNewContext(source+'\n;({LanCore,LanScenarios,LanSession,LanDiagram})')
 const {LanCore:C,LanScenarios:S,LanSession:L,LanDiagram:D}=api
@@ -325,6 +325,10 @@ test('Свободная лаборатория · данные платы, мо
  assert.match(win('resources'),/Board Name/)
  assert.match(win('board',router),/Current Firmware/)
  assert.match(win('ethernet'),/Предел порта/)
+ assert.match(win('ethernet'),/MAC Address.*02:00:00:00:00:02/)
+ assert.match(p.render(net,sw,{port:'n2p1'},v),/02:01:00:00:00:02/)
+ assert.match(win('ip'),/Address.*Network.*192\.0\.2\.2\/24.*192\.0\.2\.0.*bridge/)
+ assert.match(win('ip',router),/192\.0\.2\.1\/24.*ether1/)
  assert.match(win('members'),/CAM-03/)
  assert.match(win('hosts'),/Нет записей/)
  send(net)
@@ -361,4 +365,26 @@ test('Защита модели · ограниченная петля, разр
  net.disconnect(net.cable('n1p1').id)
  assert.equal(probe().arrivals.join(','),'n4')
  assert.equal(probe().changes.length,0)
+})
+
+test('IPv4 · границы, маски, /31 на линии и /32, некорректный ввод',()=>{
+ const calc=runInNewContext(readFileSync('dist/net/ipv4.js','utf8')+'\n;LanIPv4')
+ for(const [p,mask,net,bcast,first,last,count] of [
+  [0,'0.0.0.0','0.0.0.0','255.255.255.255','0.0.0.1','255.255.255.254',4294967294],
+  [24,'255.255.255.0','192.168.10.0','192.168.10.255','192.168.10.1','192.168.10.254',254],
+  [26,'255.255.255.192','192.168.10.64','192.168.10.127','192.168.10.65','192.168.10.126',62],
+  [27,'255.255.255.224','192.168.10.64','192.168.10.95','192.168.10.65','192.168.10.94',30],
+  [31,'255.255.255.254','192.168.10.76',null,'192.168.10.76','192.168.10.77',2],
+  [32,'255.255.255.255','192.168.10.77',null,'192.168.10.77','192.168.10.77',1]
+ ]){
+  const r=calc.subnet('192.168.10.77',p)
+  assert.deepEqual([r.mask,r.network,r.broadcast,r.first,r.last,r.count],[mask,net,bcast,first,last,count])
+ }
+ for(let p=0;p<=32;p++){
+  const r=calc.subnet('172.16.45.12',p)
+  assert.equal(r.maskBits,'1'.repeat(p)+'0'.repeat(32-p))
+  assert.equal(r.networkBits,r.bits.slice(0,p)+'0'.repeat(32-p))
+ }
+ for(const s of ['1.2.3','1..3.4','12.3.4.256','1.2.-1.4','1.2.03.4','<img>'])assert.equal(calc.subnet(s,24),null)
+ for(const p of [-1,33,1.5,NaN])assert.equal(calc.subnet('1.2.3.4',p),null)
 })

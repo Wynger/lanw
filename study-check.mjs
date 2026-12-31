@@ -330,11 +330,11 @@ test('Лаборатория · общие режимы вне карточек,
  assert.match(b.js('menu.innerHTML'),/>Лаборатория</)
  const head=b.view.innerHTML,cards=[]
  assert.ok(!head.includes('Practice.train('))
- for(let i=0;i<4;i++){
+ for(let i=0;i<5;i++){
   assert.ok(head.includes('Practice.group('+i+')'))
   b.js('Practice.group('+i+')')
   const group=b.view.innerHTML.split('<section class="panel lab-course">').slice(1)
-  assert.equal(group.length,8)
+  assert.equal(group.length,i===4?4:8)
   cards.push(...group)
  }
  b.js('go(2)')
@@ -342,7 +342,7 @@ test('Лаборатория · общие режимы вне карточек,
   assert.ok(head.includes(action))
   assert.equal(b.view.innerHTML.split(action).length,2)
  }
- assert.equal(cards.length,32)
+ assert.equal(cards.length,36)
  for(const id of cards.keys()){
   assert.ok(cards[id].includes('Practice.train('+id+')'))
   assert.ok(cards[id].includes('Template.open('+id+')'))
@@ -438,7 +438,7 @@ test('План · 401 урок, словарь, награды и поиск п�
  assert.ok(blocks.slice(0,-1).every(g=>g.length===9))
  assert.equal(blocks.at(-1).length,2)
  assert.equal(topics.length,blocks.length)
- assert.equal(Object.keys(modules).length,32)
+ assert.equal(Object.keys(modules).length,36)
  assert.equal(specials[272],'Укротитель точек')
  assert.equal(specials[284],'Верните адрес!')
  assert.match(security[396],/учётной записи/)
@@ -511,7 +511,7 @@ test('401 занятие · опорные темы, сценарии, срок�
   if(n)assert.ok(requires[n].length)
   assert.ok(requires[n].every(k=>Number.isInteger(k)&&k>=0&&k<n),String(n))
   assert.ok(tools[n]&&full(n).includes(tools[n]))
-  if(n>=32){
+  if(n>=36){
    assert.ok(full(n).includes(timing[n]))
    assert.ok(LanMenu.scenarios.get(tools[n]).lessons.includes(n))
    for(const k of requires[n])assert.ok(full(n).includes(lessons[k][0]))
@@ -550,7 +550,7 @@ test('Кабинет · карусели, план, сброс и восстан
  resetCourse(true)
  assert.equal(demo[0],95);assert.equal(demo[1],85)
  assert.equal(Study.queue().length,5)
- for(let n=0;n<32;n++){
+ for(let n=0;n<36;n++){
   assert.doesNotMatch(full(n),/В разработке для свободной лаборатории/)
   assert.ok(LanMenu.forLesson(n).length)
   Practice.train(n,true)
@@ -612,4 +612,32 @@ for(const [id,steps] of [
  assert.ok(b.view.innerHTML.includes('victory-0'+id+'.png'))
  if(id===31)b.js(`assert.equal(complete(3),false);for(let z=24;z<31;z++)demo[z]=90;assert.ok(prizes(31).includes('Адресат найден'))`)
  b.js(`Practice.train(${id},true);Practice.action(${id},'p${steps[0][0]}');Practice.train(${id});assert.ok(view.innerHTML.includes('aria-pressed="true"'));assert.equal(demo[${id}],100)`)
+})
+
+for(const [id,steps] of [
+ [32,[[1,4,5,7],[1],[2],[0,2,5,7]]],
+ [33,[[23],[25],[19],[1]]],
+ [34,[['clear'],[0,1],[1],[2]]],
+ [35,[[1],[1],[2],[1],[1],[0]]]
+])test('Адресация IPv4 · прямой вход, ошибка, восстановление, результат и тренировка '+id,()=>{
+ let b=run(null,'','/urok-0'+id)
+ assert.ok(b.view.innerHTML.includes('scene0'+id+'.mp3'))
+ b.js(`const unit=Template.entry(${id}),sim=unit.lab,start=sim.init()
+ assert.equal(sim.apply(start,'check').pass,false)
+ sim.apply(start,'p0');assert.equal(sim.apply(start,'run').pass,false);assert.equal(start.step,0)
+ assert.equal(sim.valid({...start,step:99}),false)
+ Template.findGuest()
+ Template.nav(1);Template.reveal(true);Template.nav(2)
+ assert.ok(view.innerHTML.includes('kira0${id}.mp4'))
+ Template.nav(3);Template.example();Template.respond('case1',unit.cases[1][2]);Template.respond('case2',unit.cases[2][2])
+ Template.nav(4);Template.respond('forecast',unit.forecast[2]);Template.nav(5)`)
+ for(const [k,picks] of steps.entries()){
+  b.js(`for(const i of ${JSON.stringify(picks)})Template.labAction(i==='clear'?i:'p'+i);Template.labAction('run')`)
+  if(k===0)b=run(b.save(),'','/urok-0'+id)
+  assert.equal(b.js('Study.book().attempts['+id+'].network.step'),k+1)
+ }
+ b.js(`Template.labAction('check');Template.nav(6);Template.respond('control',Template.entry(${id}).tests[0][2]);Template.nav(7);assert.equal(demo[${id}],100)`)
+ assert.ok(b.view.innerHTML.includes('victory-0'+id+'.png'))
+ b.js('assert.equal(complete(4),false)')
+ b.js(`Practice.train(${id},true);Practice.action(${id},'p1');Practice.train(${id});assert.ok(view.innerHTML.includes('aria-pressed="true"'));assert.equal(demo[${id}],100)`)
 })
