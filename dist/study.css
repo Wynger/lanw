@@ -233,9 +233,11 @@
 .result-time summary{padding:0}
 .result-ring small{margin:0}
 
-/* Схема по памяти не растягивается вместе с полем ответа. */
+/* В двух колонках фон занимает высоту строки, подпись и схема центрируются вместе. */
 .study-intro.recall-layout{align-items:start;gap:clamp(16px,2.4vw,36px)}
-.recall-layout>.pilot-link{align-self:start}
+@media (min-width:761px){
+ .recall-layout>.recall-map,.recall-layout>.pilot-link{align-self:stretch;display:flex;flex-direction:column;justify-content:center;min-width:0}
+}
 .recall-map{margin:0;min-width:0;padding:clamp(16px,2vw,28px);border-radius:16px;background:radial-gradient(ellipse at 100% 0,#443582,transparent 70%),#191941;color:#fff;text-align:center}
 .recall-map figcaption{font-size:.84rem;line-height:1.4;font-weight:700;color:#d4d7ff;margin:0 0 16px}
 .recall-flow{display:flex;align-items:center;justify-content:center;gap:8px;line-height:1.35}
