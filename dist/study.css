@@ -80,7 +80,7 @@
 .glossary-grid .inside p:last-child{margin-bottom:0}
 
 .scene-shot{position:relative;width:100%;max-width:570px;justify-self:center}
-#scene-overlay{position:absolute;inset:auto 5% 5%;padding:10px;color:white;background:#17133ee8;border:1px solid #ffffff50;border-radius:12px;text-align:center;font-weight:700;pointer-events:none}
+.cue-panel{position:absolute;inset:auto 3% 3%;padding:10px;color:white;background:#17133ee8;border:1px solid #ffffff50;border-radius:12px;text-align:center;font-weight:700;pointer-events:none}
 .scene-strip{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 18px}
 .scene-strip button{min-width:40px;padding:8px}
 #extra-interface{margin:18px 0}#extra-interface>div{padding:12px;overflow:auto}
@@ -142,4 +142,21 @@
  .deck-slide button{padding:6px 12px}
  .study-plan>div{grid-template-columns:1fr;gap:4px}
  .study-plan>div+div{margin-top:5px}
+}
+.cue-path{display:flex;align-items:stretch;justify-content:center;gap:4%;margin-top:7px;font-size:clamp(11px,1.1vw,15px)}
+.cue-path b{position:relative;display:grid;place-items:center;min-width:0;flex:1;background:#393073;color:white;border:1px solid #9897eb;padding:6px 1px;border-radius:7px;overflow-wrap:anywhere}
+.cue-path b+b:before{content:"";position:absolute;right:100%;width:30%;height:2px;background:#90dff7;z-index:-1}
+.cue-panel{isolation:isolate}
+.cue-path.digits{gap:1%;font-family:monospace}
+.digits b+b:before{display:none}
+@media(prefers-reduced-motion:no-preference){
+ .cue-panel{animation:cueEnter .35s ease-out}
+ .cue-path b{animation:cueStep 1.2s ease-out calc(var(--step)*.55s) both}
+ .cue-path.digits b{animation-delay:calc(var(--step)*.32s)}
+ @keyframes cueEnter{from{opacity:0;transform:translateY(6px)}}
+ @keyframes cueStep{0%{opacity:.9}32%{background:#146068;color:white;transform:translateY(-3px);box-shadow:0 0 10px #50ecef99}100%{opacity:1}}
+}
+@media(prefers-reduced-motion:no-preference){
+ .cue-path.moving b:not(:last-child):after{content:"";position:absolute;top:50%;width:7px;height:7px;margin-top:-3px;border-radius:50%;background:#79fff6;box-shadow:0 0 7px cyan;animation:cuePacket 2.4s linear calc(var(--step)*1.2s) 3 both}
+ @keyframes cuePacket{0%,51%,100%{opacity:0;left:99%}5%{opacity:1}46%{opacity:1;left:111%}50%{opacity:0;left:112%}}
 }

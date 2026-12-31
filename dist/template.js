@@ -196,30 +196,80 @@ const Template=(()=>{
  }
  // Сцену ведёт одна звуковая дорожка. Номер кадра определяется временем,
  // поэтому перемотка и ручной выбор работают и без автозапуска звука.
+ // Номер реплики -> последовательность подсветки на самой иллюстрации.
+ const cues=[
+  {1:'Посёлок|?|Город',2:'Посёлок|ПК с RouterOS|Город'},
+  {2:'Камера|Коммутатор|Охрана',3:'Планшет|Точка Wi-Fi|Кабель',4:'Теплица|Роутер|Офис'},
+  {3:'Питание|RouterBOOT|RouterOS'},
+  {2:'Ноутбук|WinBox|Роутер',3:'Ноутбук|Браузер|WebFig'},
+  {2:'Сервер|Вирт. машина|CHR'},
+  {5:'Источник|PoE in|Устройство|PoE out'},
+  {2:'Розетка|Панель|Порт'},
+  {1:'Модель|Версия|Имя'},
+  {1:'Камера|Коммутатор|Архив',3:'LAN|WAN ×|Интернет'},
+  {2:'Клиент|Запрос|Сервер',3:'Камера|Отправка|Архив'},
+  {1:'1 байт|8 бит',3:'Объём в битах|÷ бит/с|Секунды'},
+  {2:'Запрос|Узел|Ответ'},
+  {2:'Заголовок|Данные'},
+  {1:'Сигнал|Кадр|Пакет'},
+  {1:'Данные|TCP',2:'TCP|IP',3:'IP|Ethernet',5:'Ethernet|IP|TCP|Данные'},
+  {2:'Узел|Шлюз|Сервер',3:'Имя|DNS|Адрес'},
+  {2:'Биты|Кодер|Сигнал'},
+  {1:'1 пара|2 пары|3 пары|4 пары'},
+  {3:'TX|Волокно|RX'},
+  {2:'Передача|− Потери|Приём'},
+  {3:'Блок питания|Инжектор|Камера'},
+  {2:'Режимы А|Общие|Режимы Б'},
+  {1:'Прыжок|Брызги|Вода',2:'Link ✓|Видео Ⅱ|Link ✓',3:'Камера ?|Датчик ?'},
+  {1:'Сумерки|ИК вкл.|Обрыв',2:'ether3|Down|Up'},
+  {1:'02-0A-01|02:0A:01',2:'0|A|0A',3:'02|0A|01|00|0B|0F'},
+  {1:'Кому|От кого',2:'Получатель|Источник|Тип',3:'Данные|FCS|Сверка'},
+  {0:'Один|Все|Группа',1:'Группа|Участники|Порты',2:'Вход ×|Выходы ✓'},
+  {1:'Источник|Вход|Запись MAC',2:'Ответ|Источник|Новая запись'},
+  {1:'Вход|Поиск MAC|Копии',2:'Своя сеть ✓|Down ×|Чужая ×',3:'Ответ|Запись|Старение'},
+  {1:'Участок А|Центр|Участок Б',2:'Порт 2|Переезд|Порт ?',3:'Источник|Новый порт'},
+  {1:'Зал А|Мост|Зал Б',2:'Зал А|Роутер ⊣|Зал Б'},
+  {1:'MAC|Порт А|Порт Б|Порт А',2:'Шкаф А|Шкаф Б|Шкаф А',3:'Замер|Принтер|Весы'},
+  {1:'128|64|32|16|8|4|2|1',2:'0|1|0|0|1|1|0|1',3:'4D-02|4D:02'},
+  {1:'Адрес|/n|n бит сети',2:'/24|/26',3:'Сеть|Узел'},
+  {1:'1 И 1 = 1|1 И 0 = 0',2:'Адрес|И маска|Сеть',3:'/24|/25|/26'},
+  {1:'Сеть|Узлы|Рассылка',2:'Точка-точка|/31',3:'/32|Один адрес'}
+ ]
+ function sceneMotion(i){
+  const line=(c.scene.motion||cues[n])?.[i]
+  if(!line)return ''
+  const parts=line.split('|')
+  return '<div class="cue-path'+(parts.length>4?' digits':(n===0&&i===2||n===1&&i>=2&&i<=4)?' moving':'')+'">'+parts.map((word,k)=>
+   '<b style="--step:'+k+'">'+esc(word)+'</b>').join('')+'</div>'
+ }
  function slideAt(time){return Math.max(0,c.scene.slides.findLastIndex(row=>row[0]<=time))}
  function syncScene(el){
   if(!visible||a.page!==0||!el.isConnected)return
-  a.positions.scene=el.currentTime
-  const i=slideAt(el.currentTime)
+  const manual=el.paused&&el.dataset.seek&&(!el.seekable.length||!el.seekable.end(0))
+  if(el.dataset&&!el.paused)delete el.dataset.seek
+  a.positions.scene=manual?Number(el.dataset.seek):el.currentTime
+  const i=slideAt(a.positions.scene)
   if($('scene-caption').dataset.slide!==String(i)){
    $('scene-caption').dataset.slide=i
    $('scene-caption').textContent=c.scene.slides[i][2]
    $('scene-overlay').textContent=c.scene.slides[i][1]
+   $('scene-motion').innerHTML=sceneMotion(i)
    view.querySelectorAll('.scene-strip button').forEach((b,k)=>{b.classList.toggle('active',k===i);b.setAttribute('aria-pressed',String(k===i))})
    keep()
   }
  }
  function jumpScene(i){
   const el=$('scene-sound')
+  if(el.dataset)el.dataset.seek=c.scene.slides[i][0]
   el.currentTime=c.scene.slides[i][0]
   syncScene(el);keep()
  }
  function scene(){
   const time=Number(a.positions.scene)||0,i=slideAt(time),slides=c.scene.slides
-  return `<div class="duo study-scene"><div class="scene-shot">${c.picture()}<div id="scene-overlay">${slides[i][1]}</div></div>
+  return `<div class="duo study-scene"><div class="scene-shot">${c.picture()}<div class="cue-panel"><div id="scene-overlay">${slides[i][1]}</div><div id="scene-motion">${sceneMotion(i)}</div></div></div>
    <div><div class="label">КИРА · ОЗВУЧКА И СУБТИТРЫ</div><h2>${c.scene.title}</h2>
    <p id="scene-caption" data-slide="${i}">${slides[i][2]}</p>
-   <audio id="scene-sound" controls preload="metadata" src="${c.scene.src}" onloadedmetadata="this.currentTime=${time}" ontimeupdate="Template.syncScene(this)" onpause="Template.syncScene(this)"></audio>
+   <audio id="scene-sound" controls preload="metadata" src="${c.scene.src}" onloadedmetadata="this.currentTime=Number(this.dataset.seek??${time})" ontimeupdate="Template.syncScene(this)" onpause="Template.syncScene(this)"></audio>
    <div class="scene-strip">${slides.map((row,k)=>`<button aria-label="Кадр ${k+1} · ${row[1]}" aria-pressed="${i===k}" class="${i===k?'active':''}" onclick="Template.jumpScene(${k})">${k+1}</button>`).join('')}</div>
    <div class="study-target"><b>Задача</b> · ${c.goal}.</div>
    <small>${states[n].found?'👽 Пасхалка найдена':'Кто ещё прячется на картинке?'}</small></div></div>`

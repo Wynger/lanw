@@ -678,3 +678,20 @@ test('Пост · награда только за целый блок и тол
  }
  `)
 })
+test('Сцена · в каждом уроке есть схема с последовательной подсветкой',()=>{
+ const b=run(null,'#template-022')
+ b.js(`
+ for(let id=0;id<lessons.length;id++){
+  const unit=Template.entry(id)
+  if(!unit)continue
+  Template.open(id,0)
+  fields['scene-sound']={currentTime:0,isConnected:true,dataset:{}}
+  fields['scene-caption']={dataset:{slide:'0'}}
+  let found=false
+  unit.scene.slides.forEach((s,i)=>{
+   Template.jumpScene(i)
+   if(i&&fields['scene-motion'].innerHTML.includes('cue-path'))found=true
+  })
+  assert.ok(found,'Сцена '+id)
+ }`)
+})
