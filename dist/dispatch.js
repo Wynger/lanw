@@ -433,7 +433,7 @@ lessonsData.forEach((u,i)=>{
   cue:u.hints[0],demonstration:()=>box('Результат опыта',u.demo),
   controlIntro:'Другая смена · выбери подтверждённый вывод.',
   reviews:[...u.tests,u.cases[2]],
-  result:a=>`<div class="study-intro"><div>${lab.render(a.network,true)}${awardRow(n)}<button onclick="sharePost(${n})">Пост для соцсетей</button></div><img class="pilot-win" src="victory-${id}.png" alt="${u.success}"></div>`
+  result:a=>`<div class="study-intro"><div>${lab.render(a.network,true)}${awardRow(n)}<button onclick="sharePost(${n})">Пост для соцсетей</button></div><img class="pilot-win" src="${lessonArt('victory',n)}" alt="${u.success}"></div>`
  })
 })
 })()

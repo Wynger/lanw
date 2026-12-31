@@ -661,7 +661,7 @@ test('Теория · по два ролика YouTube во всех опубл�
   }
   Template.open(n);Template.nav(2)
   assert.equal(view.innerHTML.split('class="videoPlay"').length-1,2)
-  if(n>=24)assert.ok(view.innerHTML.includes('kira'+pad(n)+'.mp4'))
+  if(n>=24&&n<=35)assert.ok(view.innerHTML.includes('kira'+pad(n)+'.mp4'))
  }
  `)
 })

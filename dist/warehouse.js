@@ -126,14 +126,14 @@ units.forEach((u,i)=>{
  videos.push(...lessonVideos[n].pair.map(v=>({...v,youtube:true})))
  Template.register(n,{...u,version:3,skill:'ethernet.'+['mac','frame','delivery','learning'][i],place:'Склад',lab,videos,credit:Template.entry(22).credit,
   scene:{title:u.title,src:'scene'+id+'.mp3',slides:lines[i].map((t,j)=>[7.5*j,['Заявка','Наблюдение','Проверка','Задача'][j],t])},
-  picture:()=>`<div class="pilot-art"><img src="workshop-${id}.png" alt="${u.title}"><button id="visitor" style="left:${[4,6,7,5][i]}%;top:2%" class="pilot-egg${states[n].found?' caught':''}" aria-label="Найти пришельца" aria-pressed="${!!states[n].found}" onclick="Template.findGuest()"></button></div>`,
+  picture:()=>`<div class="pilot-art"><img src="${lessonArt('workshop',n)}" alt="${u.title}"><button id="visitor" style="left:${[4,6,7,5][i]}%;top:2%" class="pilot-egg${states[n].found?' caught':''}" aria-label="Найти пришельца" aria-pressed="${!!states[n].found}" onclick="Template.findGuest()"></button></div>`,
   recallDiagram:ok=>'<div class="study-bench">'+(ok?u.diagram:['Ноутбук → кабель → ether1 · Link Up','Журнал ↔ бирка','Кадр Ethernet II · DST │ SRC','Сканер → ether1 → табло'][i])+'</div>',
   placeholder:'Объясни своими словами',alternatives:'',
   issue:u.title,theory:'<h3>Как читать схему</h3><div class="study-bench">'+u.diagram+'</div><p>'+u.extra+'</p>'+narration[i].map(t=>'<p>'+t.replaceAll('мак-адреса','MAC-адреса')+'</p>').join(''),
   cue:u.hints[0],demonstration:()=>'<div class="study-bench">'+u.forecast[3]+'</div>',
   controlIntro:'Другая смена · выбери подтверждённый вывод.',
   reviews:[...u.tests,u.cases[2]],
-  result:a=>`<div class="study-intro"><div>${lab.render(a.network,true)}${awardRow(n)}<button onclick="sharePost(${n})">Пост для соцсетей</button></div><img class="pilot-win" src="victory-${id}.png" alt="${u.success}"></div>`
+  result:a=>`<div class="study-intro"><div>${lab.render(a.network,true)}${awardRow(n)}<button onclick="sharePost(${n})">Пост для соцсетей</button></div><img class="pilot-win" src="${lessonArt('victory',n)}" alt="${u.success}"></div>`
  })
 })
 })()
