@@ -13,7 +13,7 @@ const Practice=(()=>{
     <button onclick="Practice.calculator()"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="3"/><rect x="7.5" y="5.5" width="9" height="4" rx="0.5"/><path stroke-linecap="round" d="M8 13h.1M12 13h.1M16 13h.1M8 17h.1M12 17h.1M16 17h.1"/></svg>
      <span>IP-калькулятор<small>Подсети IPv4 и VLSM</small></span></button>
     <button onclick="Practice.shift()"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="3"/><path d="M8 7V4h8v3M2 12q10 4 20 0M12 13v3"/></svg>
-     <span>Рабочая смена<small>Рыбная ферма · 2 заявки</small></span></button>
+     <span>Рабочая смена<small>4 смены · 10 заявок</small></span></button>
    </div>
   </div>`
   const groups=blocks.map(([header,...rows],i)=>{
@@ -86,11 +86,12 @@ const Practice=(()=>{
   return {s,checkpoint:clone(s),stage:0,log:[],hyp:'',hint:false}
  }
  let x,updateDelta
- function shift(fresh=false){
+ function shift(){Shifts.list()}
+ function fish(fresh=false){
   x=!fresh&&get('shift')||start()
   if(x.stage===2){
-   enter('Смена завершена · 2 из 2',`<p>Кира · Обе службы проверены. Итог смены хранится отдельно от курса.</p>
-    ${x.log.map(t=>'<p>'+Study.esc(t)+'</p>').join('')}<button onclick="Practice.shift(true)">Новая смена</button>`)
+   enter('Смена завершена · 2 из 2',`<button onclick="Practice.shift()">Все смены</button><p>Кира · Обе службы проверены. Итог смены хранится отдельно от курса.</p>
+    ${x.log.map(t=>'<p>'+Study.esc(t)+'</p>').join('')}<button onclick="Practice.fish(true)">Новая смена</button>`)
    return
   }
   // Сначала показываем симптом и способ его воспроизвести. Причину ученик находит на стенде.
@@ -107,7 +108,7 @@ const Practice=(()=>{
    first:'Под схемой в разделе «Тест Ethernet» выбери CAM-03 в поле «Откуда» и PC-01 в поле «Куда». Нажми «Запустить тест». Посмотри, сколько из 6 000 кадров потеряно. Затем нажми «Проверить датчик».',
    prompt:'Почему часть кадров может теряться, хотя изображение есть?'
   }
-  enter('Рыбная ферма · Заявка '+(x.stage+1)+' из 2',`<section class="shift-brief">
+  enter('Рыбная ферма · Заявка '+(x.stage+1)+' из 2',`<button onclick="Practice.shift()">Все смены</button><section class="shift-brief">
    <h3>${ticket.title}</h3>
    <p class="study-target"><strong>Диспетчер</strong> ${ticket.story}</p>
    <p><strong>Задача.</strong> ${ticket.goal}</p>
@@ -124,7 +125,7 @@ const Practice=(()=>{
    <button class="cta" onclick="Practice.finish()">Закрыть заявку</button><p id="shift-status" role="status"></p>`)
   if(x.hint)help()
   Topology.embed($('shift-net'),{session:x.s,allow(){},reset(){
-   x.s=clone(x.checkpoint);x.before=x.stream=x.ping=false;put('shift',x);shift()
+   x.s=clone(x.checkpoint);x.before=x.stream=x.ping=false;put('shift',x);fish()
   },observe(net,e){
    if(['admin','connect','disconnect','cable'].includes(e.kind))x.stream=x.ping=false
    if(e.kind==='test'&&e.from==='n4'&&e.to==='n3'){
@@ -171,7 +172,7 @@ const Practice=(()=>{
    x.checkpoint=clone(x.s)
   }
   x.stage++;x.hyp='';x.hint=x.before=x.stream=x.ping=false
-  put('shift',x);shift()
+  put('shift',x);fish()
  }
- return {delta:v=>updateDelta(v),catalog,calculator,group,train,action,grade,shift,finish,help,note}
+ return {delta:v=>updateDelta(v),catalog,calculator,group,enter,fish,train,action,grade,shift,finish,help,note}
 })()

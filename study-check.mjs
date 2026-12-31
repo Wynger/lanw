@@ -249,6 +249,8 @@ test('Смена · откат второй заявки сохраняет пе
  const b=run()
  b.js(`
  Practice.shift()
+ assert.match(view.innerHTML,/Мастерская Киры/)
+ Shifts.open(2)
  assert.match(view.innerHTML,/замирает видео с CAM-03/)
  assert.match(view.innerHTML,/До ремонта.*Запустить тест/)
  assert.match(view.innerHTML,/После ремонта.*6 000 кадров.*4 ответа/)
@@ -266,7 +268,7 @@ test('Смена · откат второй заявки сохраняет пе
  click('send')
  assert.equal(status().before,false)
  assert.equal(status().stage,1)
- go(2);Practice.shift();click('reset')
+ go(2);Shifts.open(2);click('reset')
  assert.equal(status().stage,1)
  assert.equal(new LanCore.Network(status().s.state).info('n2p5').l.health,'ok')
  Practice.note('проверить порт');click('probe');click('enable');click('send');click('probe');close('port')
@@ -781,5 +783,75 @@ test('Прогноз: одно объяснение после сверки, п�
   assert.equal(feedback.split(why).length,2)
   if(c.demo)assert.ok(feedback.includes(c.demo))
  }
+ `)
+})
+
+test('Рабочие смены · 4 объекта, 10 заявок, отдельные сохранения и приглашение',()=>{
+ run().js(`
+ Practice.shift()
+ for(const name of ['Мастерская Киры','Цветочная ферма','Рыбная ферма','Склад'])assert.ok(view.innerHTML.includes(name))
+ assert.ok(Practice.catalog().includes('4 смены · 10 заявок'))
+ assert.equal(Shifts.invite(7),'')
+ for(let n=0;n<8;n++)demo[n]=100
+ assert.ok(Shifts.invite(7).includes('Shifts.open(0)'))
+ assert.equal(Shifts.invite(31),'')
+ Shifts.open(0);Shifts.edit('hyp','Проверить мастерскую')
+ Shifts.open(3);Shifts.edit('hyp','Проверить склад')
+ Shifts.open(0);assert.match(fields.duty.innerHTML,/Проверить мастерскую/)
+ Shifts.open(3);assert.match(fields.duty.innerHTML,/Проверить склад/)
+ assert.ok(localStorage.getItem('lanw.shift')==null)
+ `)
+})
+for(const [id,path] of [
+ [0,[[{uplink:1},0,1],[{device:1,client:1},1,0]]],
+ [0,[[{uplink:1},0,1],[{device:1,client:2},1,0]]],
+ [1,[[{line:1},2,0],[{server:1,transport:1},0,1],[{rate:8},0,0]]],
+ [1,[[{line:1},2,0],[{server:1,transport:1},0,1],[{copy:10},0,0]]],
+ [3,[[{port:3},1,1],[{scanner:1},2,0],[{extra:0},0,1]]],
+ [3,[[{port:3},1,1],[{scanner:1},2,0],[{main:0},0,1]]]
+]){
+ test('Смена '+id+' · прохождение, откат, доказательства '+JSON.stringify(path.at(-1)[0]),()=>{
+  run().js(`
+  const id=${id},tasks=${JSON.stringify(path)}
+  const state=()=>JSON.parse(localStorage.getItem('lanw.shift.block.'+id))
+  const {act,edit}=Shifts
+  Shifts.open(id)
+  tasks.forEach(([settings,cause,proof],i)=>{
+   assert.match(fields.duty.innerHTML,/Сообщение с объекта/)
+   edit('hyp','<тест>');act('hint');act('close')
+   assert.equal(state().stage,i)
+   act('test');assert.ok(state().before)
+   act('side')
+   for(const [k,v] of Object.entries(settings))edit(k,String(v))
+   assert.equal(state().side,null)
+   act('reset');assert.deepEqual(state().net,state().baseline)
+   act('test')
+   for(const [k,v] of Object.entries(settings))edit(k,String(v))
+   edit('cause',String(cause));edit('proof',String(proof))
+   act('test');act('close');assert.equal(state().stage,i)
+   act('side')
+   Shifts.list();Shifts.open(id)
+   assert.ok(state().side[0],state().side[1])
+   assert.ok(state().result[0],state().result[1])
+   edit('proof',String(1-proof));act('close');assert.equal(state().stage,i)
+   edit('proof',String(proof));act('close')
+   assert.equal(state().stage,i+1)
+   assert.equal(state().log.length,i+1)
+  })
+  assert.match(fields.duty.innerHTML,/Смена завершена/)
+  assert.doesNotMatch(fields.duty.innerHTML,/<тест>/)
+  assert.equal(ids().length,0)
+  Shifts.open(id,true);assert.equal(state().stage,0)
+  `)
+ })
+}
+test('Смена · отключение провайдера и ошибочные действия на складе не дают зачёт',()=>{
+ run().js(`
+ const {act,edit}=Shifts
+ Shifts.open(0);act('test');edit('uplink','2');act('test')
+ assert.equal(JSON.parse(localStorage.getItem('lanw.shift.block.0')).result[0],false)
+ Shifts.open(3);act('test');edit('port','0');act('test')
+ const result=JSON.parse(localStorage.getItem('lanw.shift.block.3')).result
+ assert.equal(result[0],false);assert.match(result[1],/ether3/)
  `)
 })

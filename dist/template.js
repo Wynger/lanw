@@ -213,7 +213,7 @@ const Template=(()=>{
     ${rows.map((r,i)=>`<div class="time-row"><div class="time-meta"><span>${r.video?'▶':String(i+1).padStart(2,'0')} · ${r.label}</span><b>${clock(r.elapsed)}${r.video?'':` <small>+ ${clock(r.retry)}</small>`}</b></div><div class="time-track" aria-hidden="true"><i style="width:${100*r.elapsed/longest}%"></i><i style="width:${100*r.retry/longest}%"></i></div></div>`).join('')}
    </details></section>
   </div>
-  <div class="result-bottom"><div><div class="label">ЗАКРЕПЛЕНИЕ НАВЫКА</div><b>${due?'Повторить · '+Study.label(due):'Цикл повторений завершён'}</b></div><div class="row">${btn('Пройти заново','restart()')}<button onclick="go(0)">В кабинет</button></div></div>${nextLessonLink(n)}</div>`
+  <div class="result-bottom"><div><div class="label">ЗАКРЕПЛЕНИЕ НАВЫКА</div><b>${due?'Повторить · '+Study.label(due):'Цикл повторений завершён'}</b></div><div class="row">${btn('Пройти заново','restart()')}<button onclick="go(0)">В кабинет</button>${c.preview?'':Shifts.invite(n)}</div></div>${nextLessonLink(n)}</div>`
 
  }
  // Сцену ведёт одна звуковая дорожка. Номер кадра определяется временем,
