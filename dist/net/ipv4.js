@@ -22,15 +22,19 @@ const LanIPv4=(()=>{
  function renderBits(bits,prefix){
   return '<div class="ip-bits">'+bits.match(/.{8}/g).map((part,k)=>{
    const split=Math.min(8,Math.max(0,prefix-8*k))
-   return '<span><b>'+part.slice(0,split)+'</b><i>'+part.slice(split)+'</i></span>'
+   // Цвет показывает границу битов, а десятичное число относится ко всему октету.
+   return '<div class="ip-octet" style="--network:'+split*12.5+'%">'+
+    '<span class="ip-decimal">'+parseInt(part,2)+'</span>'+
+    '<span class="ip-binary"><b>'+part.slice(0,split)+'</b><i>'+part.slice(split)+'</i></span></div>'
   }).join('')+'</div>'
  }
  function explain(s){
   if(!s)return '<p role="alert">Нужны четыре числа от 0 до 255 через точки, без ведущих нулей. Длина префикса от 0 до 32.</p>'
   const info=s.prefix===31?'Линия точка-точка с поддержкой /31 на обоих концах. Оба адреса доступны.':s.prefix===32?'Одиночный адрес. Нет диапазона для других узлов.':'Расчёт по границам обычной подсети. Специальные диапазоны IPv4, уже занятые адреса и резервы не учитываются.'
   return '<p><b>'+s.address+'/'+s.prefix+'</b> · сеть '+s.prefix+' бит · узел '+(32-s.prefix)+' бит</p>'+
-   '<div class="ip-note">Адрес · синий фон у сети, золотой у узла</div>'+renderBits(s.bits,s.prefix)+
-   'Маска · '+s.mask+renderBits(s.maskBits,s.prefix)+'Результат И · '+s.network+renderBits(s.networkBits,s.prefix)+
+   '<div class="ip-note">IP-адрес · сверху десятичные числа, снизу биты. Синий фон обозначает сеть, золотой - узел.</div>'+renderBits(s.bits,s.prefix)+
+   'Маска · '+s.mask+renderBits(s.maskBits,s.prefix)+'Адрес сети · '+s.network+renderBits(s.networkBits,s.prefix)+
+   '<p><b>Как получился адрес сети?</b> К каждому биту IP-адреса применяем побитовое «И» (AND) с соответствующим битом маски. Единица в маске сохраняет бит адреса, ноль обнуляет его.</p>'+
    '<p>'+info+'</p><p>Всего адресов · '+s.size+'<br>Широковещательный · '+(s.broadcast||'нет')+'<br>Для узлов · '+s.count+'<br><b>'+s.first+(s.first===s.last?'':' - '+s.last)+'</b></p>'
  }
  function update(form){

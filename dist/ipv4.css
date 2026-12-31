@@ -3,11 +3,19 @@
 .ip-calc label{display:inline-block;margin:12px 8px 8px 0}
 .ip-calc input{max-width:100%;width:10em;padding:8px;font:inherit;border:1px solid #aaa8cb;border-radius:10px}
 .ip-calc input[name=prefix]{width:3.4em}
-.ip-bits{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 16px}
-.ip-bits span{display:inline-flex;font:700 16px/1.9 monospace;letter-spacing:2px;border-radius:6px;overflow:hidden}
-.ip-bits b,.ip-bits i{font:inherit;color:#14265b;background:#c4e3ff;white-space:pre}
-.ip-bits i{background:#ffdf89;color:#4a2905}
-.ip-bits b:not(:empty),.ip-bits i:not(:empty){padding:0 3px}
+.ip-bits{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:6px 0 16px;max-width:510px}
+.ip-octet{display:grid;gap:4px;min-width:0}
+.ip-bits span{display:flex;justify-content:center;align-items:center;font:700 16px/1.9 monospace;border-radius:6px;color:#14265b;background:linear-gradient(to right,#c4e3ff var(--network),#ffdf89 var(--network))}
+.ip-bits .ip-decimal{font-size:18px}
+.ip-bits .ip-binary{letter-spacing:2px;background:none}
+.ip-binary b,.ip-binary i{font:inherit;background:#c4e3ff;text-align:center}
+.ip-binary i{background:#ffdf89;color:#4a2905}
+.ip-binary b{width:var(--network)}
+.ip-binary i{width:calc(100% - var(--network))}
+.ip-calc,.ip-lab{container-type:inline-size}
+@container (max-width:500px){.ip-bits{grid-template-columns:repeat(2,minmax(0,1fr));max-width:252px}}
+@container (max-width:236px){.ip-bits .ip-binary{letter-spacing:0;font-size:14px}}
+@container (max-width:156px){.ip-bits{grid-template-columns:1fr}}
 .ip-lab{max-width:740px;overflow-wrap:anywhere}
 .ip-lab button{margin:3px 4px 3px 0;white-space:normal;min-height:44px;max-width:100%}
 .ip-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;max-width:480px}

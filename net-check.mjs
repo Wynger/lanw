@@ -422,3 +422,17 @@ test('IP-калькулятор в Лаборатории и в блоке IPv4 
  assert.ok(practice.catalog(4).includes(forms))
  assert.ok(!practice.catalog(3).includes(forms))
 })
+
+test('Десятичные октеты совпадают с битами адреса, маски и сети при любом префиксе',()=>{
+ const ip=runInNewContext(source+'\n;LanIPv4')
+ for(let prefix=0;prefix<=32;prefix++){
+  const s=ip.subnet('192.168.10.77',prefix),html=ip.explain(s)
+  assert.ok(html.includes('Адрес сети · '+s.network))
+  const pairs=[...html.matchAll(/class="ip-decimal">(\d+)<\/span><span class="ip-binary"><b>([01]*)<\/b><i>([01]*)<\/i>/g)]
+  assert.deepEqual(pairs.map(m=>m[1]),[s.address,s.mask,s.network].join('.').split('.'))
+  pairs.forEach(([,decimal,net,host],i)=>{
+   assert.equal(net.length,Math.min(8,Math.max(0,prefix-8*(i%4))))
+   assert.equal(net+host,Number(decimal).toString(2).padStart(8,'0'))
+  })
+ }
+})
