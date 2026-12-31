@@ -698,3 +698,18 @@ test('Сцена · в каждом уроке есть схема с после
   assert.ok(found,'Сцена '+id)
  }`)
 })
+test('Теория и прогноз · практическая заявка только перед прогнозом во всех готовых уроках',()=>{
+ run(null).js(`
+ for(const n of Object.keys(modules).map(Number)){
+  const c=Template.entry(n)
+  Template.open(n,2)
+  assert.ok(!view.innerHTML.includes('Заявка · '+c.place),String(n))
+  assert.ok(!view.innerHTML.includes('<h2>'+c.issue+'</h2>'),String(n))
+  assert.ok(view.innerHTML.includes('Одна тема, два взгляда'),String(n))
+  Template.nav(4)
+  assert.ok(view.innerHTML.includes('aria-label="Заявка урока"'),String(n))
+  assert.ok(view.innerHTML.includes('<h3>'+c.issue+'</h3>'),String(n))
+  assert.ok(view.innerHTML.includes(c.goal),String(n))
+ }
+ `)
+})

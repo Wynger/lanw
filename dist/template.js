@@ -280,14 +280,14 @@ const Template=(()=>{
    case 1:return `<div class="study-intro">${c.recallDiagram(a.recall)}<div><div class="label">По памяти · без оценки</div><h2>${c.recall}</h2><p>${c.context}</p>
     <textarea aria-label="Ответ по памяти" maxlength="600" oninput="Template.setText(this.value)" placeholder="${c.placeholder||'Какая скорость и почему?'}" ${a.recall?'readonly':''}>${esc(a.text)}</textarea>
     ${a.recall?'<p class="study-ok">Кира · '+c.model+'</p>'+c.alternatives:`<div class="row">${btn('Сверить ответ','reveal(false)','cta')}${btn('Не помню','reveal(true)')}</div>`}</div></div>`
-   case 2:return `<div class="label">Заявка · ${c.place}</div><h2>${c.issue}</h2><p>${c.goal}</p>${typeof c.theory==='function'?c.theory():c.theory}${c.audio?'<audio controls src="'+c.audio+'"></audio>':''}${films()}`
+   case 2:return `<div class="label">Теория · ${c.place}</div>${typeof c.theory==='function'?c.theory():c.theory}${c.audio?'<audio controls src="'+c.audio+'"></audio>':''}${films()}`
    case 3:{
     const i=[0,1,2].find(i=>!a.answers['case'+i])
     return c.cases.map((q,j)=>a.answers['case'+j]?'<p class="study-ok">✓ '+q[0]+' '+q[3]+'</p>':'').join('')+
      (i===undefined?'<h2>Все три случая разобраны</h2>':i===0?`<div class="label">01 · Вместе с Кирой</div><h2>${c.cases[0][0]}</h2><p>${c.cases[0][3]}</p>${btn('Понятно, к следующему','example()','cta')}`:
      '<div class="label">'+(i===1?'02 · С опорой':'03 · Самостоятельно')+'</div>'+(i===1?'<p>'+c.cue+'</p>':'')+task('case'+i))
    }
-   case 4:return task('forecast')
+   case 4:return `<section class="study-target" aria-label="Заявка урока"><div class="label">Заявка · ${c.place}</div><h3>${c.issue}</h3><p>${c.goal}</p></section>`+task('forecast')
    case 5:return !a.answers.forecast?btn('Сначала сделай прогноз →','nav(4)','cta'):c.lab.render(a.network,a.answers.lab)+
     (n<22?'<details id="extra-interface"><summary>Дополнительно · тренажёр интерфейса</summary><div></div></details>':'')+(c.lab.host?btn('Попробовать в песочнице','fork()'):'')+
     c.hints.slice(0,a.hints).map((t,i)=>'<p class="study-tip">Кира · '+(i+1)+' / 3　'+t+'</p>').join('')+
