@@ -376,7 +376,7 @@ lessonsData.forEach((u,i)=>{
  const n=32+i,id='0'+n,lab=simulator(i),m=media[i]
  extraLessons[n]={place:'Металлургический комбинат',scene:u.title,post:u.success+'. '+['Сопоставил биты и шестнадцатеричные пары.','Разделил IPv4 на сетевую и узловую части.','Проверил расчёт побитовым И.','Нашёл диапазон /27 и разобрал исключения /31 и /32.'][i],win:u.success}
  const videos=[{title:'Кира · '+u.title,duration:m.duration,src:'kira'+id+'.mp4?v=kira2'}]
- lessonVideos[n]={pair:videos}
+ videos.push(...lessonVideos[n].pair.map(v=>({...v,youtube:true})))
  Template.register(n,{...u,version:3,skill:'ipv4.'+['octet','prefix','mask','range'][i],place:'Металлургический комбинат',lab,videos,credit:Template.entry(22).credit,
   scene:{title:u.title,src:'scene'+id+'.mp3?v=kira2',slides:m.slides},
   picture:()=>`<div class="pilot-art"><img src="workshop-${id}.png" alt="${u.title}"><button id="visitor" style="left:${[84,9,81,4][i]}%;top:${[3,1,1,4][i]}%" class="pilot-egg${states[n].found?' caught':''}" aria-label="Найти пришельца" aria-pressed="${!!states[n].found}" onclick="Template.findGuest()"></button></div>`,

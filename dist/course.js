@@ -142,7 +142,7 @@ function renderCard(n,source,offset=0,fitScene=false){
   c.restore()
   c.drawImage(source,72,0,855,855)
  }else c.drawImage(source,0,-offset,1000,1000)
- paintCard(c,n,lessons[n][0],demo[n])
+ paintCard(c,n,lessons[n][0],demo[n],earnedBlockAward(n))
  return canvas
 }
 function artwork(n){
@@ -154,7 +154,8 @@ function ctx(){
  return [frames[z.frame]+' / '+captions[z.frame],current>1?lessons[current][1]:current?"Три роли в сети теплицы":exhibits.map(x=>x[0]+' '+x[1]).join(', '),(current>1?extraLessons[current].cases:current?gardenCases:stories).filter((_,i)=>z.cases.includes(i)).map(x=>x[0]).join(', '),RouterLab.context()+' · шаг '+z.inspect+' из 3',current>1?(z.solved?"Готово":extraLessons[current].quiz[z.order.length][0]):(current?tasks1[z.order.length]+' · Роли ':'Таблички на местах ')+z.order.length+' из 3',z.score+'%'][step]}
 const done=n=>demo[n]!=null,ids=()=>Object.keys(demo).map(Number),badge=n=>blocks[n>>3][0][3],complete=i=>Array.from({length:blocks[i].length-1},(_,j)=>done(i*8+j)).every(Boolean)
 const specials={32:'Восемь ламп',33:'Черта префикса',34:'Мастер побитового И',35:'Точно в диапазоне',28:'Первый конверт',29:'Следопыт склада',30:'На границе эфира',31:'Петля снята',24:'Шесть пар',25:'Читаю кадры',26:'Точный тираж',27:'Память моста',23:'Ночная смена',22:'Диагност линии',4:'Архитектор стенда',5:'Знаток железа',6:'Следопыт кабельных линий',2:'Знаток RouterBOOT',3:'Следопыт портов',1:'Мастер трёх ролей',0:'Хранитель истории',7:'Мастерская принята',8:'Камеры живы!',9:'Мастер диалога',10:'Счётчик байтов',11:'Диагност задержек',12:'Мастер протоколов',13:'Покоритель слоёв',14:'Мастер инкапсуляции',15:'Сетевой детектив',16:'Чистый сигнал',17:'Все пары на месте',18:'Свет между корпусами',19:'Свет с запасом',20:'Ночная смена',21:'Договорились на гигабит',105:'Это мне?',106:'Транзит разрешён',107:'Сам себе источник',131:'Смена адресата',272:'Укротитель точек',284:'Верните адрес!'}
-function prizes(n){if(!done(n))return [];return [specials[n]||'Урок '+pad(n)+' · '+lessons[n][0],...(demo[n]===100?['Без единой ошибки']:[]),...(states[n]?.found?['Мне показалось? 👽']:[]),...(n%8===blocks[n>>3].length-2&&complete(n>>3)?[badge(n)]:[])]}
+function earnedBlockAward(n){return n%8===blocks[n>>3].length-2&&complete(n>>3)?badge(n):null}
+function prizes(n){if(!done(n))return [];return [specials[n]||'Урок '+pad(n)+' · '+lessons[n][0],...(demo[n]===100?['Без единой ошибки']:[]),...(states[n]?.found?['Мне показалось? 👽']:[]),...(earnedBlockAward(n)?[badge(n)]:[])]}
 function awardRow(n,items=prizes(n)){return items.map(x=>{
  const alien=x.includes('👽'),perfect=x==='Без единой ошибки'
  const motif=alien?'<path fill="#9affce" d="M11 18C11 4 37 4 37 18Q37 27 24 34Q11 27 11 18Z"/><path fill="#1c1c47" d="M14 17Q21 17 22 24Q15 24 14 17M34 17Q27 17 26 24Q33 24 34 17"/>':perfect?'<path fill="#fff" d="M24 7L28 16L38 17L30 24L32 34L24 29L15 34L17 24L10 17L20 16Z"/><path d="M19 21L23 25L29 17" stroke="#432393" fill="none" stroke-width="2.8"/>':'<circle cx="24" cy="21" r="11" fill="#dbfaff"/><path d="M24 12V21L31 24" fill="none" stroke="#492492" stroke-width="3"/>'
@@ -368,7 +369,7 @@ async function turnArt(delta){
    slide.png=png
    slide.url=URL.createObjectURL(png)
   }
-  pic.alt=slide.title+' · Урок '+pad(n)+' · '+lessons[n][0]+' · '+demo[n]+'%'
+  pic.alt=slide.title+(earnedBlockAward(n)?' · Награда за блок «'+badge(n)+'»':'')+' · Урок '+pad(n)+' · '+lessons[n][0]+' · '+demo[n]+'%'
   pic.src=slide.url
   await pic.decode()
   if(!isCurrent())return

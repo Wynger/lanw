@@ -641,3 +641,40 @@ for(const [id,steps] of [
  b.js('assert.equal(complete(4),false)')
  b.js(`Practice.train(${id},true);Practice.action(${id},'p1');Practice.train(${id});assert.ok(view.innerHTML.includes('aria-pressed="true"'));assert.equal(demo[${id}],100)`)
 })
+
+test('Теория · по два ролика YouTube во всех опубликованных уроках',()=>{
+ run(null).js(`
+ const seenClips=new Set()
+ for(const n of Object.keys(modules).map(Number)){
+  const entry=Template.entry(n),pair=lessonVideos[n].pair
+  assert.equal(pair.length,2)
+  assert.equal(entry.videos.filter(v=>v.youtube).length,2)
+  assert.equal(new Set(pair.map(v=>v.id)).size,2)
+  assert.ok(lessonVideos[n].question)
+  for(const v of pair){
+   assert.match(v.id,/^[a-zA-Z0-9_-]{11}$/)
+   if(n>=24){
+    assert.ok(!seenClips.has(v.id)&&v.note&&v.topic&&v.language)
+    assert.ok(Study.duration([v])>v.at)
+   }
+   seenClips.add(v.id)
+  }
+  Template.open(n);Template.nav(2)
+  assert.equal(view.innerHTML.split('class="videoPlay"').length-1,2)
+  if(n>=24)assert.ok(view.innerHTML.includes('kira'+pad(n)+'.mp4'))
+ }
+ `)
+})
+test('Пост · награда только за целый блок и только на финале, включая короткий блок',()=>{
+ run(null).js(`
+ for(const [i,b] of blocks.entries()){
+  const last=i*8+b.length-2
+  for(let n=i*8;n<=last;n++)demo[n]=95
+  assert.equal(earnedBlockAward(last),badge(last))
+  assert.ok(prizes(last).includes(badge(last)))
+  if(last>i*8)assert.equal(earnedBlockAward(last-1),null)
+  delete demo[i*8]
+  assert.equal(earnedBlockAward(last),null)
+ }
+ `)
+})

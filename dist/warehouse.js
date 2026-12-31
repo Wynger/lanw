@@ -123,7 +123,7 @@ units.forEach((u,i)=>{
  const n=24+i,id='0'+n,lab=exercise(n)
  extraLessons[n]={place:'Склад',scene:u.title,post:u.success+'. '+['Нашёл карту по шести парам знаков.','Прочитал кадр Ethernet II.','Разобрал три режима передачи.','Проследил обучение моста по источнику.'][i],win:u.success}
  const videos=[{title:'Кира · '+u.title,duration:'0:52',src:'kira'+id+'.mp4'}]
- lessonVideos[n]={pair:videos}
+ videos.push(...lessonVideos[n].pair.map(v=>({...v,youtube:true})))
  Template.register(n,{...u,version:3,skill:'ethernet.'+['mac','frame','delivery','learning'][i],place:'Склад',lab,videos,credit:Template.entry(22).credit,
   scene:{title:u.title,src:'scene'+id+'.mp3',slides:lines[i].map((t,j)=>[7.5*j,['Заявка','Наблюдение','Проверка','Задача'][j],t])},
   picture:()=>`<div class="pilot-art"><img src="workshop-${id}.png" alt="${u.title}"><button id="visitor" style="left:${[4,6,7,5][i]}%;top:2%" class="pilot-egg${states[n].found?' caught':''}" aria-label="Найти пришельца" aria-pressed="${!!states[n].found}" onclick="Template.findGuest()"></button></div>`,
