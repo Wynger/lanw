@@ -232,3 +232,18 @@
 .result-time .time-row{padding:5px 0}
 .result-time summary{padding:0}
 .result-ring small{margin:0}
+
+/* Схема по памяти не растягивается вместе с полем ответа. */
+.study-intro.recall-layout{align-items:start;gap:clamp(16px,2.4vw,36px)}
+.recall-layout>.pilot-link{align-self:start}
+.recall-map{margin:0;min-width:0;padding:clamp(16px,2vw,28px);border-radius:16px;background:radial-gradient(ellipse at 100% 0,#443582,transparent 70%),#191941;color:#fff;text-align:center}
+.recall-map figcaption{font-size:.84rem;line-height:1.4;font-weight:700;color:#d4d7ff;margin:0 0 16px}
+.recall-flow{display:flex;align-items:center;justify-content:center;gap:8px;line-height:1.35}
+.recall-node{min-width:0;padding:10px 12px;border:1px solid #969beb;background:#383579;border-radius:10px;font-weight:700;font-size:clamp(14px,1.15vw,18px)}
+.recall-gap{border:2px dashed #81eaff;color:#b1f5ff;background:#183c60}
+.recall-arrow{flex:none;color:#89edff;font-size:1.3rem}
+.recall-map{container-type:inline-size}
+@container(max-width:440px){.recall-flow:has(.recall-arrow){flex-direction:column;gap:4px}.recall-arrow{transform:rotate(90deg);line-height:1}.recall-node{padding:7px 12px}}
+.study-body .stage-guide{padding:14px 18px;margin:12px 0 20px;border-left:4px solid #7350da;border-radius:0 12px 12px 0;background:linear-gradient(105deg,#edefff,#f8f5ff);color:#322b58}
+.study-body .stage-guide h2{color:#4932a0;font-size:1.16rem;margin:0 0 5px}
+.stage-guide p{margin:0;max-width:90ch;font-size:1rem;line-height:1.5}

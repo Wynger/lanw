@@ -302,10 +302,27 @@ const Template=(()=>{
   if(opening.test(body))return body.replace(opening,(_,prefix,label)=>prefix+'<div class="label theory-heading">ТЕОРИЯ · '+label+'</div>')
   return '<div class="label theory-heading">ТЕОРИЯ · '+esc(c.place)+'</div>'+body
  }
+ function recallMap(text,solved){
+  const parts=text.split(/\s+([→↔⇄↘↗│])\s+/)
+  const nodes=parts.map((word,i)=>i%2?`<span class="recall-arrow">${word}</span>`:
+   `<span class="recall-node${word.includes('?')?' recall-gap':''}">${esc(word)}</span>`).join('')
+  const caption=text.includes('?')?'Восстанови пропуск по памяти':solved?'Схема для сверки':'Данные для ответа'
+  return `<figure class="recall-map"><figcaption>${caption}</figcaption><div class="recall-flow">${nodes}</div></figure>`
+ }
+ const stageGuides={
+  3:['Три кейса','Примени теорию в трёх ситуациях. Первый пример разберёт Кира, второй ты решишь с подсказкой, третий - самостоятельно. Так ты проверишь, где можешь применить правило без помощи.'],
+  4:['Прогноз','Прочитай заявку и выбери, какой результат ожидаешь. В лабораторной сравни прогноз с результатом и выясни, почему они совпали или разошлись.'],
+  5:['Лабораторная','Проверь прогноз на учебном стенде. Выполни задание и сравни результат с тем, что ожидал. Если застрянешь, открой подсказку Киры.']
+ }
+ function stageGuide(i){
+  if(!stageGuides[i])return ''
+  const [title,description]=stageGuides[i]
+  return `<aside class="stage-guide"><h2>${title}</h2><p>${description}</p></aside>`
+ }
  function content(){
   switch(a.page){
    case 0:return scene()
-   case 1:return `<div class="study-intro">${c.recallDiagram(a.recall)}<div><div class="label">По памяти · без оценки</div><h2>${c.recall}</h2><p>${c.context}</p>
+   case 1:return `<div class="study-intro recall-layout">${c.recallDiagram(a.recall)}<div><div class="label">По памяти · без оценки</div><h2>${c.recall}</h2><p>${c.context}</p>
     <textarea aria-label="Ответ по памяти" maxlength="600" oninput="Template.setText(this.value)" placeholder="${c.placeholder||'Какая скорость и почему?'}" ${a.recall?'readonly':''}>${esc(a.text)}</textarea>
     ${a.recall?'<p class="study-ok">Кира · '+c.model+'</p>'+c.alternatives:`<div class="row">${btn('Сверить ответ','reveal(false)','cta')}${btn('Не помню','reveal(true)')}</div>`}</div></div>`
    case 2:return `${theoryContent()}${c.audio?'<audio controls src="'+c.audio+'"></audio>':''}${films()}`
@@ -326,7 +343,7 @@ const Template=(()=>{
  }
  function draw(top=false){
   Topology.stop();tick();playing=false
-  const i=a.page,body=a.paused?'<h2>Занятие на паузе</h2>':content()
+  const i=a.page,body=a.paused?'<h2>Занятие на паузе</h2>':stageGuide(i)+content()
   const t=Study.duration(c.videos,a.selection)
   const completed=[a.scene,a.recall,a.theory,a.answers.case2,a.answers.forecast,a.answers.lab,a.answers.control,a.score!=null]
   const ready=[true,a.recall,true,a.answers.case2,a.answers.forecast,a.answers.lab,a.answers.control,false][i]
@@ -360,6 +377,6 @@ const Template=(()=>{
   if(top)window.scrollTo(0,0)
   else if(a.notice)view.querySelector?.('.study-error')?.scrollIntoView({block:'nearest'})
  }
- return {fork:()=>Topology.fork(n,a.network.s),register,open,syncScene,jumpScene,measure,findGuest,nav,setText,reveal,respond,example:()=>mark('case0',true),hint,labAction,leave,pause,restart,media,choose,validate,
+ return {recallMap,fork:()=>Topology.fork(n,a.network.s),register,open,syncScene,jumpScene,measure,findGuest,nav,setText,reveal,respond,example:()=>mark('case0',true),hint,labAction,leave,pause,restart,media,choose,validate,
   entry:id=>entries.get(id),reviews:id=>entries.get(id).reviews,active:()=>visible?n:null}
 })()

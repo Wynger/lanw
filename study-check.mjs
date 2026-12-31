@@ -734,3 +734,21 @@ test('Единый заголовок теории и новый экран за
  }
  `)
 })
+test('Вспомнить и вступления к практике во всех готовых уроках',()=>{
+ run(null).js(`
+ for(const n of Object.keys(modules).map(Number)){
+  Template.open(n,1)
+  assert.ok(view.innerHTML.includes('recall-layout'))
+  if(n===0)assert.ok(view.innerHTML.includes('ПК · ?'))
+  Template.reveal(true)
+  if(n===0)assert.ok(view.innerHTML.includes('ПК с настроенной пересылкой'))
+  for(const page of [2,3,4,5,6]){
+   Template.nav(page)
+   assert.equal((view.innerHTML.match(/class="stage-guide"/g)||[]).length,[3,4,5].includes(page)?1:0,n+' / '+page)
+  }
+  Study.book().attempts[n].answers.forecast=true
+  Template.nav(5)
+  assert.ok(view.innerHTML.includes('Проверь прогноз на учебном стенде'))
+ }
+ `)
+})

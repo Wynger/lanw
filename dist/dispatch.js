@@ -427,7 +427,7 @@ lessonsData.forEach((u,i)=>{
  Template.register(n,{...u,version:3,skill:'ethernet.'+['flood','move','domain','loop'][i],place:'Склад',lab,videos,credit:Template.entry(22).credit,
   scene:{title:u.title,src:'scene'+id+'.mp3?v=kira2',slides:m.slides},
   picture:()=>`<div class="pilot-art"><img src="workshop-${id}.png" alt="${u.title}"><button id="visitor" style="left:${[84,7,79,4][i]}%;top:${[3,0,3,1][i]}%" class="pilot-egg${states[n].found?' caught':''}" aria-label="Найти пришельца" aria-pressed="${!!states[n].found}" onclick="Template.findGuest()"></button></div>`,
-  recallDiagram:ok=>box('На схеме',ok?u.diagram:['SRC A → ether3 → DST Б','SW1 · принтер → ether2','Терминал и принтер → ether5','Зал А ⇄ зал Б'][i]),
+  recallDiagram:ok=>Template.recallMap((ok?["MAC А → ether3", "Принтер → известный порт ether2", "Терминал и принтер → коммутатор → ether5", "Зал А → мост в той же VLAN → зал Б"][i]:['SRC A → ether3 → DST Б','SW1 · принтер → ether2','Терминал и принтер → ether5','Зал А ⇄ зал Б'][i]),ok),
   placeholder:'Объясни своими словами',alternatives:'<p>Проверь объяснение на схеме.</p>',
   issue:u.title,theory:box('Разбор на складе',u.diagram)+'<p>'+u.extra+'</p>'+m.text.map(([title,a,b,t])=>'<h3>'+title+'</h3>'+box(a,b)+'<p>'+t+'</p>').join(''),
   cue:u.hints[0],demonstration:()=>box('Результат опыта',u.demo),

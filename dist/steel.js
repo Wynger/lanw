@@ -392,7 +392,7 @@ lessonsData.forEach((u,i)=>{
  Template.register(n,{...u,version:3,skill:'ipv4.'+['octet','prefix','mask','range','next-hop','address-type','vlsm'][i],place:'Металлургический комбинат',lab,videos,credit:Template.entry(22).credit,
   scene:u.scene||{title:u.title,src:'scene'+id+'.mp3?v=kira2',slides:m.slides},
   picture:()=>`<div class="pilot-art"><img src="workshop-${id}.png" alt="${u.title}"><button id="visitor" style="left:${[84,9,81,4,5,5,67][i]}%;top:${[3,1,1,4,9,18,8][i]}%" class="pilot-egg${states[n].found?' caught':''}" aria-label="Найти пришельца" aria-pressed="${!!states[n].found}" onclick="Template.findGuest()"></button></div>`,
-  recallDiagram:ok=>box('На схеме',ok?u.diagram:(['Этикетка → журнал моста','01001101 → ?','/26 → 24 + ?','Адрес И маска → ?'][i]||u.context)),
+  recallDiagram:ok=>Template.recallMap((ok?["MAC источника → порт моста", "01001101 → 64 + 8 + 4 + 1 → 77", "/26 → 2 бита сети │ 6 бит узла в последнем октете", "Адрес И маска → сетевые биты сохранены │ узловые обнулены", "192.168.10.64/26 → узлы .65… .126 → рассылка .127", "Таблица маршрутов → наиболее длинный подходящий префикс → следующий узел", "32 адреса → 2 границы → 30 адресов для узлов"][i]:(['Этикетка → журнал моста','01001101 → ?','/26 → 24 + ?','Адрес И маска → ?','192.168.10.77/26 → сеть ?','Удалённая сеть → следующий узел ?','32 адреса → сколько для узлов ?'][i])),ok),
   placeholder:'Объясни своими словами',alternatives:'<p>Проверь объяснение на схеме.</p>',
   issue:u.title,theory:box('Разбор в цехе',u.diagram)+u.extra.split('\n').map(t=>'<p>'+t+'</p>').join('')+(i===3?exceptions:'')+(m?.text||[]).map(([title,a,b,t])=>'<h3>'+title+'</h3>'+box(a,b)+'<p>'+t+'</p>').join(''),
   cue:u.hints[0],demonstration:()=>box('Результат опыта',u.demo),

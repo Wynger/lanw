@@ -127,7 +127,7 @@ units.forEach((u,i)=>{
  Template.register(n,{...u,version:3,skill:'ethernet.'+['mac','frame','delivery','learning'][i],place:'Склад',lab,videos,credit:Template.entry(22).credit,
   scene:{title:u.title,src:'scene'+id+'.mp3',slides:lines[i].map((t,j)=>[7.5*j,['Заявка','Наблюдение','Проверка','Задача'][j],t])},
   picture:()=>`<div class="pilot-art"><img src="${lessonArt('workshop',n)}" alt="${u.title}"><button id="visitor" style="left:${[4,6,7,5][i]}%;top:2%" class="pilot-egg${states[n].found?' caught':''}" aria-label="Найти пришельца" aria-pressed="${!!states[n].found}" onclick="Template.findGuest()"></button></div>`,
-  recallDiagram:ok=>'<div class="study-bench">'+(ok?u.diagram:['Ноутбук → кабель → ether1 · Link Up','Журнал ↔ бирка','Кадр Ethernet II · DST │ SRC','Сканер → ether1 → табло'][i])+'</div>',
+  recallDiagram:ok=>Template.recallMap((ok?["Link Up → физическая связь", "02:AA:00:10:11:12 ↔ 02-aa-00-10-11-12", "DST · табло │ SRC · касса", "Сканер → SRC · адрес сканера"][i]:['Ноутбук → кабель → ether1 · Link Up','Журнал ↔ бирка','Кадр Ethernet II · DST │ SRC','Сканер → ether1 → табло'][i]),ok),
   placeholder:'Объясни своими словами',alternatives:'',
   issue:u.title,theory:'<h3>Как читать схему</h3><div class="study-bench">'+u.diagram+'</div><p>'+u.extra+'</p>'+narration[i].map(t=>'<p>'+t.replaceAll('мак-адреса','MAC-адреса')+'</p>').join(''),
   cue:u.hints[0],demonstration:()=>'<div class="study-bench">'+u.forecast[3]+'</div>',
