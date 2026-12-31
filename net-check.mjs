@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 
 // Подключаем ровно те модули, которые открывает пользователь.
-const files=['core','ethernet','scenarios','session','diagram','operations','menu','panels','cables','editor']
+const files=['core','ethernet','forwarding','scenarios','session','diagram','operations','menu','panels','cables','editor']
 const source=files.map(f=>readFileSync('dist/net/'+f+'.js','utf8')).join('\n;')
 const api=runInNewContext(source+'\n;({LanCore,LanScenarios,LanSession,LanDiagram})')
 const {LanCore:C,LanScenarios:S,LanSession:L,LanDiagram:D}=api
@@ -341,4 +341,24 @@ test('Свободная лаборатория · данные платы, мо
  net.state.time+=310
  assert.match(win('hosts'),/Нет записей/)
  assert.doesNotMatch(win('connections'),/established/)
+})
+
+test('FDB · обучение, ответ, фильтрация входа, граница VLAN и старение',()=>{
+ const net=S.build({devices:[['switch',0,0],...Array.from({length:4},(_,i)=>['pc',100,i*100])],links:[0,1,2,3].map(i=>[0,i,i+1,0])})
+ const frame=(source,dest)=>net.send('bridge-frame',{source,dest,age:60,vlan:{n1p3:2}})
+ assert.equal(frame('n2','n3').outputs.n1.join(','),'ether2,ether3')
+ assert.equal(frame('n3','n2').outputs.n1.join(','),'ether1')
+ assert.equal(frame('n2','n2').outputs.n1.length,0)
+ net.state.time+=65
+ assert.equal(frame('n2','n3').outputs.n1.join(','),'ether2,ether3')
+ assert.equal(frame('n5','all').arrivals.length,0)
+})
+test('Защита модели · ограниченная петля, разрыв и повторный замер',()=>{
+ const net=S.build({devices:[['switch',0,0],['switch',200,0],['pc',0,100],['pc',200,100]],links:[[0,0,1,0],[0,1,1,1],[0,2,2,0],[1,2,3,0]]})
+ const probe=()=>net.send('bridge-frame',{source:'n3',limit:24})
+ const r=probe()
+ assert.ok(r.truncated&&r.changes.length>0&&r.arrivals.filter(v=>v==='n4').length>1)
+ net.disconnect(net.cable('n1p1').id)
+ assert.equal(probe().arrivals.join(','),'n4')
+ assert.equal(probe().changes.length,0)
 })
