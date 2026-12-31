@@ -713,3 +713,24 @@ test('Теория и прогноз · практическая заявка т
  }
  `)
 })
+test('Единый заголовок теории и новый экран зачёта во всех готовых уроках',()=>{
+ run(null).js(`
+ for(const n of Object.keys(modules).map(Number)){
+  Template.open(n,2)
+  assert.equal((view.innerHTML.match(/class="label theory-heading"/g)||[]).length,1,String(n))
+  assert.ok(view.innerHTML.includes('ТЕОРИЯ · '),String(n))
+  const a=Study.book().attempts[n]
+  for(const k of ['case0','case1','case2','forecast','lab','control']){a.answers[k]=true;a.first[k]=true}
+  a.elapsed[0]=60;a.retries[0]=30;a.video=10
+  Template.nav(7)
+  assert.ok(view.innerHTML.includes('Урок пройден!'),String(n))
+  assert.ok(!view.innerHTML.includes('заявка закрыта'),String(n))
+  assert.ok(view.innerHTML.includes('100% за попытку'),String(n))
+  assert.ok(view.innerHTML.includes('1:40'),String(n))
+  assert.equal((view.innerHTML.match(/class="time-row"/g)||[]).length,9,String(n))
+  assert.equal((view.innerHTML.match(/class="result-check"/g)||[]).length,5,String(n))
+  assert.ok(view.innerHTML.includes('pilot-win'),String(n))
+  assert.ok(view.innerHTML.includes('Пост для соцсетей'),String(n))
+ }
+ `)
+})

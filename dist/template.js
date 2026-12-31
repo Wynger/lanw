@@ -185,14 +185,30 @@ const Template=(()=>{
    Study.record(n,true)
    if(!c.preview){c.credit(n,a.best);states[n].templateCredit=true}
   }
-  return `${c.result?c.result(a):''}<div class="label">${c.preview?'Пробный зачёт':'Зачёт'} · ${pad(n)}</div><h2>${c.success}</h2>
-  <div class="study-score"><b>${a.score}% за попытку</b><span>Лучший результат · ${a.best}%</span></div>
-  <p>С первого раза</p>${checks().map((k,i)=>`<div class="study-line">${labels[i]}<b>${a.first[k]?'✓ Верно':'Исправлено'}</b></div>`).join('')}
-  ${a.errors.length?'<p><b>Разбор Киры</b> · '+esc(a.errors[0])+'</p>':''}
-  <h3>Взгляд инфобезопасника</h3><p>${c.risk}</p>
-  <p>${Study.skill(n).due?'Повторить · '+Study.label(Study.skill(n).due):'Цикл повторений завершён'}</p>
-  <details><summary>Время по этапам</summary>${names.map((t,i)=>`<p>${t} · ${clock(Math.floor(a.elapsed[i]))} · повторы ${clock(Math.floor(a.retries[i]))}</p>`).join('')}Видео · ${clock(Math.floor(a.video))}</details>
-  <div class="row">${btn('Пройти заново','restart()')}<button onclick="go(0)">В кабинет</button></div>${nextLessonLink(n)}`
+  const correct=checks().filter(k=>a.first[k]===true).length
+  const rows=names.map((label,i)=>({label,elapsed:Math.floor(a.elapsed[i]),retry:Math.floor(a.retries[i])}))
+  rows.push({label:'Видео',elapsed:Math.floor(a.video),retry:0,video:true})
+  const total=rows.reduce((sum,r)=>sum+r.elapsed+r.retry,0)
+  const longest=Math.max(1,...rows.map(r=>r.elapsed+r.retry))
+  const due=Study.skill(n).due
+  return `<div class="result-page" data-lesson="${pad(n)}">
+  <div class="result-hero">
+   <div class="result-ring" style="--score:${a.score}%"><div><strong>${a.score}%</strong><small>за попытку</small></div></div>
+   <div class="result-heading"><div class="label">УРОК ${pad(n)} · ${c.preview?'ПРОБНЫЙ ЗАЧЁТ':'ЗАЧЁТ'}</div><h2>${c.preview?'Пробный урок пройден!':'Урок пройден!'}</h2><p class="result-score-text">${a.score}% за попытку · Лучший результат ${a.best}%</p><p>${correct} из ${checks().length} проверок с первого раза</p></div>
+  </div>
+  <div class="result-story">${c.result?c.result(a):''}</div>
+  <div class="result-details">
+   <section class="result-card"><h3>Результаты проверки</h3><div class="result-checks">${checks().map((k,i)=>`<div class="result-check"><span>${labels[i]}</span><b class="${a.first[k]?'result-correct':'result-fixed'}">${a.first[k]?'✓ Верно':'↻ Исправлено'}</b></div>`).join('')}</div>
+    ${a.errors.length?'<div class="result-feedback"><b>Разбор Киры</b><p>'+esc(a.errors[0])+'</p></div>':''}
+    <div class="result-risk"><div class="label">ВЗГЛЯД ИНФОБЕЗОПАСНИКА</div><p>${c.risk}</p></div>
+   </section>
+   <section class="result-card result-time"><details open><summary><span>Время по этапам</span><strong>${clock(total)}</strong></summary>
+    <div class="result-time-legend"><span>Основное время</span><span>Повторы</span></div>
+    ${rows.map((r,i)=>`<div class="time-row"><div class="time-meta"><span>${r.video?'▶':String(i+1).padStart(2,'0')} · ${r.label}</span><b>${clock(r.elapsed)}${r.video?'':` <small>+ ${clock(r.retry)}</small>`}</b></div><div class="time-track" aria-hidden="true"><i style="width:${100*r.elapsed/longest}%"></i><i style="width:${100*r.retry/longest}%"></i></div></div>`).join('')}
+   </details></section>
+  </div>
+  <div class="result-bottom"><div><div class="label">ЗАКРЕПЛЕНИЕ НАВЫКА</div><b>${due?'Повторить · '+Study.label(due):'Цикл повторений завершён'}</b></div><div class="row">${btn('Пройти заново','restart()')}<button onclick="go(0)">В кабинет</button></div></div>${nextLessonLink(n)}</div>`
+
  }
  // Сцену ведёт одна звуковая дорожка. Номер кадра определяется временем,
  // поэтому перемотка и ручной выбор работают и без автозапуска звука.
@@ -239,8 +255,12 @@ const Template=(()=>{
   const line=(c.scene.motion||cues[n])?.[i]
   if(!line)return ''
   const parts=line.split('|')
-  return '<div class="cue-path'+(parts.length>4?' digits':(n===0&&i===2||n===1&&i>=2&&i<=4)?' moving':'')+'">'+parts.map((word,k)=>
-   '<b style="--step:'+k+'">'+esc(word)+'</b>').join('')+'</div>'
+  const digits=parts.length>4
+  // Пакет движется по маршруту; в двоичных разрядах подсвечиваются сами ячейки.
+  const moving=!digits&&(n===0&&i===2||n===1&&i>=2&&i<=4||/Запрос|Ответ|Клиент|Сервер|Шлюз|Маршрут|Приём|Передача|Вход|Выход|TX|RX|Коммутатор|Порт|Роутер|Ethernet/i.test(line))
+  return '<div class="cue-path'+(digits?' digits':moving?' moving':'')+'">'+parts.map((word,k)=>
+   (k&&!digits?'<i class="cue-wire" aria-hidden="true" style="--step:'+(k-1)+'"></i>':'')+'<b style="--step:'+k+'">'+esc(word)+'</b>').join('')+'</div>'
+
  }
  function slideAt(time){return Math.max(0,c.scene.slides.findLastIndex(row=>row[0]<=time))}
  function syncScene(el){
@@ -274,13 +294,21 @@ const Template=(()=>{
    <div class="study-target"><b>Задача</b> · ${c.goal}.</div>
    <small>${states[n].found?'👽 Пасхалка найдена':'Кто ещё прячется на картинке?'}</small></div></div>`
  }
+ function theoryContent(){
+  const body=typeof c.theory==='function'?c.theory():c.theory
+  // В старых сюжетах место и время уже стоят перед первым заголовком.
+  // Объединяем эти подписи, оставляя остальной материал без изменений.
+  const opening=/^(\s*(?:<div class="story000">\s*)?(?:<div class="opening">\s*)?)<div class="label">([^<]+)<\/div>/
+  if(opening.test(body))return body.replace(opening,(_,prefix,label)=>prefix+'<div class="label theory-heading">ТЕОРИЯ · '+label+'</div>')
+  return '<div class="label theory-heading">ТЕОРИЯ · '+esc(c.place)+'</div>'+body
+ }
  function content(){
   switch(a.page){
    case 0:return scene()
    case 1:return `<div class="study-intro">${c.recallDiagram(a.recall)}<div><div class="label">По памяти · без оценки</div><h2>${c.recall}</h2><p>${c.context}</p>
     <textarea aria-label="Ответ по памяти" maxlength="600" oninput="Template.setText(this.value)" placeholder="${c.placeholder||'Какая скорость и почему?'}" ${a.recall?'readonly':''}>${esc(a.text)}</textarea>
     ${a.recall?'<p class="study-ok">Кира · '+c.model+'</p>'+c.alternatives:`<div class="row">${btn('Сверить ответ','reveal(false)','cta')}${btn('Не помню','reveal(true)')}</div>`}</div></div>`
-   case 2:return `<div class="label">Теория · ${c.place}</div>${typeof c.theory==='function'?c.theory():c.theory}${c.audio?'<audio controls src="'+c.audio+'"></audio>':''}${films()}`
+   case 2:return `${theoryContent()}${c.audio?'<audio controls src="'+c.audio+'"></audio>':''}${films()}`
    case 3:{
     const i=[0,1,2].find(i=>!a.answers['case'+i])
     return c.cases.map((q,j)=>a.answers['case'+j]?'<p class="study-ok">✓ '+q[0]+' '+q[3]+'</p>':'').join('')+

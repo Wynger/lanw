@@ -160,3 +160,75 @@
  .cue-path.moving b:not(:last-child):after{content:"";position:absolute;top:50%;width:7px;height:7px;margin-top:-3px;border-radius:50%;background:#79fff6;box-shadow:0 0 7px cyan;animation:cuePacket 2.4s linear calc(var(--step)*1.2s) 3 both}
  @keyframes cuePacket{0%,51%,100%{opacity:0;left:99%}5%{opacity:1}46%{opacity:1;left:111%}50%{opacity:0;left:112%}}
 }
+
+/* Результат занятия: оценка, иллюстрация и награды, затем проверка и время. */
+.result-page{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.9fr);gap:18px 24px;margin-top:12px}
+.result-hero{grid-column:1;display:flex;align-items:center;gap:22px;padding:clamp(16px,2.4vw,30px);border:1px solid #dcd5fc;border-radius:20px;background:radial-gradient(ellipse at 0 0,#e0e7ff,transparent 65%),linear-gradient(125deg,#f6f7ff,#f2e7ff);min-width:0}
+.result-ring{width:clamp(90px,10vw,142px);aspect-ratio:1;flex:none;border-radius:50%;padding:8px;background:conic-gradient(#6244d9 0%,#9549ca var(--score),#e2ddf4 var(--score),#e2ddf4 100%);box-shadow:0 6px 20px #5f45b52b}
+.result-ring>div{display:grid;align-content:center;justify-items:center;gap:0;width:100%;height:100%;background:#fff;border-radius:50%;line-height:1.15}
+.result-ring strong{font-size:clamp(25px,3vw,40px);color:#4931a4;letter-spacing:-.05em}
+.result-ring small{font-size:.72rem;color:#615b7d}
+.result-heading .label{margin:0;color:#5238b0;font-size:.78rem}
+.result-heading h2{margin:4px 0 8px;line-height:1.1;font-size:clamp(22px,2.4vw,36px);letter-spacing:-.025em}
+.result-heading p{margin:4px 0;font-size:.88rem;color:#504b70}
+.result-heading .result-score-text{font-weight:750;color:#49329a}
+.result-story,.result-story>.study-intro{display:contents}
+.result-story>.study-intro>div{grid-column:1;min-width:0;padding:16px 20px;border:1px solid #e8e4f4;border-radius:16px;background:#faf9ff}
+.result-story>.study-intro>div>h2:first-child{margin:0 0 8px;font-size:clamp(19px,1.8vw,26px)}
+.result-story .coin{display:inline-flex;align-items:center;margin:3px 4px 3px 0;vertical-align:middle}
+.result-story .pilot-win{grid-column:2;grid-row:1/span 2;align-self:start;justify-self:center;max-width:460px;box-shadow:0 12px 30px #27205024}
+.result-page[data-lesson="000"] .pilot-win,.result-page[data-lesson="001"] .pilot-win{aspect-ratio:1254/1168;object-fit:cover;object-position:center top;height:auto}
+.result-details{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.result-card{min-width:0;padding:clamp(14px,2vw,24px);border:1px solid #e2def3;border-radius:18px;background:#fff;box-shadow:0 5px 16px #2c1f6410}
+.result-card h3{margin:0 0 12px;font-size:1.12rem}
+.result-checks{display:grid;gap:6px}
+.result-check{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;background:#f7f6fc;font-size:.9rem}
+.result-check b{flex:none;padding:3px 9px;border-radius:7px;font-size:.8rem}
+.result-correct{background:#dff8eb;color:#126447}
+.result-fixed{background:#fff0d9;color:#864c17}
+.result-feedback,.result-risk{margin-top:14px;padding:12px 14px;border-radius:10px;background:#f0edff;border-left:3px solid #7955cc}
+.result-feedback p,.result-risk p{margin:5px 0 0;font-size:.9rem}
+.result-risk .label{font-size:.72rem;margin:0}
+.result-time details{padding:0;border:0;background:transparent;box-shadow:none;margin:0}
+.result-time summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:800;font-size:1.12rem}
+.result-time summary::-webkit-details-marker{display:none}
+.result-time summary span:before{content:"▸";display:inline-block;margin-right:8px;color:#6842c8}
+.result-time details[open] summary span:before{transform:rotate(90deg)}
+.result-time summary strong{font-size:1rem;color:#5238a9;font-variant-numeric:tabular-nums}
+.result-time-legend{display:flex;flex-wrap:wrap;gap:14px;color:#615b77;font-size:.78rem;margin:12px 0}
+.result-time-legend span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;background:#7254d5;margin-right:6px}
+.result-time-legend span+span:before{background:#e5a84e}
+.time-row{padding:5px 0}
+.time-meta{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:.82rem;line-height:1.3;margin-bottom:5px}
+.time-meta b{white-space:nowrap;font-variant-numeric:tabular-nums;color:#392976}
+.time-meta small{color:#876023;font-weight:600}
+.time-track{height:6px;display:flex;overflow:hidden;border-radius:8px;background:#efedf7}
+.time-track i{height:100%;background:linear-gradient(90deg,#5265e5,#9a55dc)}
+.time-track i+i{background:#e5a84e}
+.result-bottom{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 20px;border-radius:14px;background:#f3f0ff}
+.result-bottom .label{font-size:.72rem;margin:0}
+.result-page> :last-child:not(.result-bottom){grid-column:1/-1}
+@media(max-width:850px){.result-page{grid-template-columns:minmax(0,1fr)}.result-story .pilot-win{grid-row:2;grid-column:1;max-width:420px}.result-story>.study-intro>div{grid-row:3}.result-details{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:420px){.result-hero{gap:12px;padding:12px}.result-ring{width:83px;padding:6px}.result-story>.study-intro>div{padding:12px}.result-check{padding:8px}.result-check b{padding:3px 6px}}
+/* Единая подпись теории и полноэкранная анимация внутри иллюстрации. */
+.study-body .theory-heading{font-size:14px;letter-spacing:.065em;text-transform:uppercase;text-align:left;margin:12px 0 16px;padding:8px 12px;border-left:3px solid #8a67dc;background:#f5f2ff;border-radius:0 8px 8px 0}
+.scene-shot .cue-panel{border:0}
+.scene-shot .cue-panel:has(.cue-path){inset:0;display:grid;align-content:center;gap:16px;padding:clamp(12px,4%,24px);background:#100d2cd9;border-radius:16px;box-shadow:inset 0 0 80px #0e0a35a0;animation:none}
+#scene-overlay{font-size:clamp(15px,1.5vw,23px);text-shadow:0 2px 6px #0008}
+.cue-panel .cue-path{align-items:center;gap:0;margin:0;font-size:clamp(11px,1.2vw,17px)}
+.cue-panel .cue-path b{min-height:44px;background:linear-gradient(135deg,#3b359b,#5140be);border:2px solid #8bdbff;border-radius:12px;padding:8px 5px;flex:0 1 auto;min-width:0;box-shadow:0 0 13px #44b6f129}
+.cue-panel .cue-path b+b:before,.cue-panel .cue-path.moving b:after{display:none}
+.cue-wire{height:3px;background:#e4f6ff;flex:1 1 32px;min-width:10px;position:relative}
+.cue-panel .cue-path.digits{gap:4px}
+.cue-panel .cue-path.digits b{flex:1;padding:5px 1px;min-height:36px;border-radius:7px}
+@media(prefers-reduced-motion:no-preference){
+ .cue-path.moving .cue-wire:after{content:"";position:absolute;top:50%;left:0;width:11px;height:11px;border-radius:50%;background:#8cffff;box-shadow:0 0 12px 4px #49e5ff;transform:translate(-50%,-50%);animation:scenePacket 2.8s linear calc(var(--step)*.85s) infinite both}
+ @keyframes scenePacket{0%{left:0;opacity:0}6%{opacity:1}28%{left:100%;opacity:1}32%,100%{left:100%;opacity:0}}
+}
+@media(max-width:450px){.cue-panel .cue-path b{border-width:1px;border-radius:8px;padding:5px 3px;min-height:34px}.cue-panel .cue-path.digits{gap:2px}}
+.result-details{align-items:start}
+.result-time .time-meta small{display:inline;margin:0;font-size:inherit}
+.result-time .time-meta{margin-bottom:4px}
+.result-time .time-row{padding:5px 0}
+.result-time summary{padding:0}
+.result-ring small{margin:0}
