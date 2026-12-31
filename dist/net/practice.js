@@ -10,6 +10,8 @@ const Practice=(()=>{
    <div class="lab-modes">
     <button onclick="Topology.open()"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M12 8v4M5 16v-4h14v4"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="16" y="16" width="6" height="6" rx="1"/></svg>
      <span>Песочница<small>Свободная сеть и снимки</small></span></button>
+    <button onclick="Practice.calculator()"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="3"/><rect x="7.5" y="5.5" width="9" height="4" rx="0.5"/><path stroke-linecap="round" d="M8 13h.1M12 13h.1M16 13h.1M8 17h.1M12 17h.1M16 17h.1"/></svg>
+     <span>IP-калькулятор<small>Подсети IPv4 и VLSM</small></span></button>
     <button onclick="Practice.shift()"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="3"/><path d="M8 7V4h8v3M2 12q10 4 20 0M12 13v3"/></svg>
      <span>Рабочая смена<small>Рыбная ферма · 2 заявки</small></span></button>
    </div>
@@ -31,7 +33,13 @@ const Practice=(()=>{
     <button class="cta" onclick="Template.open(${id})">Открыть урок →</button></div>
    </section>`]
   })
-  return '<button onclick="go(2)">Все блоки</button><h1>'+blocks[group][0][0]+'</h1>'+(group===4?LanIPv4.panel()+LanIPv4.freePanels():'')+labs.join('')
+  return '<button onclick="go(2)">Все блоки</button><h1>'+blocks[group][0][0]+'</h1>'+(group===4?ipv4Tools():'')+labs.join('')
+ }
+ // Оба входа используют одни и те же формы. Отдельный расчёт не создаёт попытку урока.
+ function ipv4Tools(){return LanIPv4.panel()+LanIPv4.freePanels()}
+ function calculator(){
+  enter('IP-калькулятор',ipv4Tools())
+  view.querySelector('details.ip-calc').open=true
  }
  function group(i){
   Template.leave();Topology.stop();renderMenu(2)
@@ -133,5 +141,5 @@ const Practice=(()=>{
   x.stage++;x.hyp='';x.hint=x.before=x.stream=x.ping=false
   put('shift',x);shift()
  }
- return {delta:v=>updateDelta(v),catalog,group,train,action,grade,shift,finish,help,note}
+ return {delta:v=>updateDelta(v),catalog,calculator,group,train,action,grade,shift,finish,help,note}
 })()

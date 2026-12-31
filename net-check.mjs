@@ -405,3 +405,20 @@ test('IPv4 · следующий узел, специальные диапазо
  assert.equal(calc.allocate('192.168.40.0',25,[100,50,20]),null)
  assert.equal(calc.allocate('192.168.40.1',24,[10]),null)
 })
+
+test('IP-калькулятор в Лаборатории и в блоке IPv4 использует одни и те же формы',()=>{
+ const panel={open:false},view={querySelector:()=>panel}
+ const noop=()=>{}
+ const practice=runInNewContext(source+'\n;'+readFileSync('dist/net/practice.js','utf8')+'\n;Practice',{
+  blocks:Array.from({length:5},()=>[['Блок']]),lessons:[],view,Template:{leave:noop},
+  Topology:{stop:noop},renderMenu:noop,window:{scrollTo:noop},location:{protocol:'file:'}
+ })
+ assert.match(practice.catalog(),/Topology\.open\(\).*Practice\.calculator\(\).*Practice\.shift\(\)/s)
+ practice.calculator()
+ assert.equal(panel.open,true)
+ assert.match(view.innerHTML,/go\(2\)/)
+ const forms=runInNewContext(source+'\n;LanIPv4.panel()+LanIPv4.freePanels()')
+ assert.ok(view.innerHTML.includes(forms))
+ assert.ok(practice.catalog(4).includes(forms))
+ assert.ok(!practice.catalog(3).includes(forms))
+})
