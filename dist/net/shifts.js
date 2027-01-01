@@ -131,7 +131,8 @@ const Shifts=(()=>{
  // Индексы правильных выводов соответствуют порядку заявок в блоке.
  const answers=[[[0,1],[1,0]],[[2,0],[0,1],[0,0]],null,[[1,1],[2,0],[0,1]]]
  let id,s
- const save=()=>localStorage.setItem(key(id),JSON.stringify(s))
+ // Замеры действуют только пока открыт стенд. В журнал попадают при закрытии заявки.
+ const save=()=>localStorage.setItem(key(id),JSON.stringify({...s,result:null,side:null}))
  function list(){
   const cards=targets.map((name,i)=>{
    const stage=read(i)?.stage||0
@@ -156,6 +157,9 @@ const Shifts=(()=>{
   if(i===2)return Practice.fish(fresh)
   id=i;s=!fresh&&read(i)
   if(!s){s={version:1,stage:0,log:[],net:{...initial[i]}};begin();save()}
+  // У старых сохранений могли остаться зелёные результаты от предыдущего входа.
+  s.result=s.side=null
+  save()
   Practice.enter(targets[id],'<button onclick="Practice.shift()">Все смены</button><div id="duty"></div>')
   render()
  }
@@ -164,8 +168,12 @@ const Shifts=(()=>{
   return `<label>${label}<select ${disabled?'disabled':''} onchange="Shifts.edit('${name}',this.value)">
    ${items.map(([v,text])=>`<option value="${v}" ${String(v)===String(value)?'selected':''}>${text}</option>`).join('')}</select></label>`
  }
- function choice(label,k,options){
-  return `<fieldset><legend>${label}</legend>${options.map((text,i)=>`<label class="duty-choice"><input type="radio" name="duty-${k}" value="${i}" ${String(i)===s[k]?'checked':''} onchange="Shifts.edit('${k}',this.value)">${text}</label>`).join('')}</fieldset>`
+ // Общий вид выбора причины и доказательства для обоих типов стендов.
+ function options(label,k,pairs,value,handler){
+  return `<fieldset><legend>${label}</legend>${pairs.map(([v,text])=>`<label class="duty-choice"><input type="radio" name="duty-${k}" value="${v}" ${String(v)===value?'checked':''} onchange="${handler}('${k}',this.value)">${text}</label>`).join('')}</fieldset>`
+ }
+ function choice(label,k,items){
+  return options(label,k,items.map((text,i)=>[i,text]),s[k],'Shifts.edit')
  }
  function log(){
   return s.log.map((a,i)=>`<article><h3>${i+1}. ${tickets[id][i].title}</h3>
@@ -183,7 +191,7 @@ const Shifts=(()=>{
    const [label,opts]=controls[k]
    return field(label,k,opts.flatMap((v,i)=>v===null?[]:[[typeof v==='number'?v:i,v]]),s.net[k],!s.before)
   }).join('')
-  const result=r=>r?`<p class="duty-measure ${r[0]?'good':''}">${esc(String(r[1]))}</p>`:''
+  const result=(label,r)=>r?`<p class="duty-measure ${r[0]?'good':''}"><strong>${label}</strong> ${esc(String(r[1]))}</p>`:''
   $('duty').innerHTML=`<div class="duty-head"><span class="label">Заявка ${s.stage+1} из ${count[id]}</span><h2>${t.title}</h2></div>
    <div class="duty-grid">
     <article><h3>Сообщение с объекта</h3><p>${t.story}</p><p><strong>Задача.</strong> ${t.goal}</p>
@@ -191,10 +199,11 @@ const Shifts=(()=>{
      ${s.hint?'<p class="study-target">Кира · '+t.hint+'</p>':btn('Подсказка Киры','hint')}
     </article>
     <article><h3>Проверка на стенде</h3><p>${t.map}</p>
-     <p>${s.before?'Исходный замер · '+s.before:'Сначала выполни исходный замер. Затем измени настройки и повтори обе проверки.'}</p>
+     <p>${s.before?'Исходный замер · '+esc(s.before):'Сначала выполни исходный замер. Затем измени настройки и повтори обе проверки.'}</p>
+     ${s.before&&!s.result&&!s.side?'<small class="duty-note">Для закрытия заявки выполни обе проверки с текущими настройками.</small>':''}
      <div class="duty-fields">${settings}</div>
      <div class="duty-buttons">${btn(t.probe,'test','cta')}${btn('Проверить соседние службы','side')}</div>
-     ${result(s.result)}${result(s.side)}
+     ${result('Основная проверка',s.result)}${result('Соседние службы',s.side)}
     </article>
    </div>
    <div class="duty-fields">${choice('Причина','cause',t.causes)}${choice('Доказательство','proof',t.proof)}</div>
@@ -235,7 +244,10 @@ const Shifts=(()=>{
    if(!s.before&&!r[0]){s.before=r[1];msg='Сбой зафиксирован. Теперь можно менять настройки.'}
    else s.result=r
   }
-  if(action==='side')s.side=checks()[1]
+  if(action==='side'){
+   if(s.before)s.side=checks()[1]
+   else msg='Сначала выполни исходный замер кнопкой «'+t.probe+'».'
+  }
   if(action==='close'){
    const [a,b]=answers[id][s.stage]
    if(!s.hyp.trim())msg='Запиши гипотезу.'
@@ -252,5 +264,5 @@ const Shifts=(()=>{
   }
   save();render(msg)
  }
- return {open,list,invite,edit,act}
+ return {open,list,invite,edit,act,options}
 })()

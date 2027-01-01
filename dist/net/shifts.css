@@ -7,18 +7,25 @@
 .duty-card span:last-child{font-weight:750;color:#5835b4}
 .duty-head{margin:24px 0 12px}
 .duty-head h2,.duty-grid h3{margin:6px 0}
-#duty label{display:grid;align-content:start;gap:7px;min-width:0;font-weight:700}
-#duty input,#duty select{min-width:0;width:100%;max-width:100%;padding:12px;border:1px solid #c9c4e6;background:white;color:#28234c;border-radius:10px;line-height:1.45;font-family:inherit;font-weight:400;font-size:1rem;white-space:normal}
-#duty select:disabled{opacity:.75}
+:is(#duty,.fish-duty) label{display:grid;align-content:start;gap:7px;min-width:0;font-weight:700}
+:is(#duty,.fish-duty) input,:is(#duty,.fish-duty) select{min-width:0;width:100%;max-width:100%;padding:12px;border:1px solid #c9c4e6;background:white;color:#28234c;border-radius:10px;line-height:1.45;font-family:inherit;font-weight:400;font-size:1rem;white-space:normal}
+:is(#duty,.fish-duty) select:disabled{opacity:.75}
 .duty-grid label{margin-bottom:14px}
 .duty-grid .duty-fields{grid-template-columns:1fr;gap:0}
 .duty-buttons{display:flex;flex-wrap:wrap;gap:10px}
-.duty-measure,#duty-status:not(:empty){border-radius:12px;background:#fff0d9;color:#703400;padding:12px 16px}
+.duty-measure,:is(#duty-status,#shift-status):not(:empty){border-radius:12px;background:#fff0d9;color:#703400;padding:12px 16px}
 .duty-measure.good{background:#daf6ec;color:#15563e}
-#duty details article{padding:10px 0;border-top:1px solid #e3dcff}
+:is(#duty,.fish-duty) details article{padding:10px 0;border-top:1px solid #e3dcff}
 @media(max-width:850px){.duty-list,.duty-grid,.duty-fields{grid-template-columns:minmax(0,1fr)}.duty-buttons button{width:100%}}
-#duty fieldset{margin:0;min-width:0;padding:14px;border:1px solid #ded9f3;border-radius:14px}
-#duty legend{padding:0 6px;font-weight:750}
-#duty .duty-choice{display:flex;align-items:baseline;gap:10px;font-weight:500;cursor:pointer;padding:9px;border-radius:10px}
-#duty .duty-choice:has(:checked){background:#eeeaff;color:#402193}
-#duty .duty-choice input{width:18px;height:18px;flex:none;accent-color:#633aca;margin:0;align-self:center}
+:is(#duty,.fish-duty) fieldset{margin:0;min-width:0;padding:14px;border:1px solid #ded9f3;border-radius:14px}
+:is(#duty,.fish-duty) legend{padding:0 6px;font-weight:750}
+:is(#duty,.fish-duty) .duty-choice{display:flex;align-items:baseline;gap:10px;font-weight:500;cursor:pointer;padding:9px;border-radius:10px}
+:is(#duty,.fish-duty) .duty-choice:has(:checked){background:#eeeaff;color:#402193}
+:is(#duty,.fish-duty) .duty-choice input{width:18px;height:18px;flex:none;accent-color:#633aca;margin:0;align-self:center}
+
+.duty-note{display:block;color:#554b79;font-size:.95rem;line-height:1.55}
+#shift-net{margin:18px 0}
+#shift-net #net-report{padding:16px 0 0}
+#shift-net #net-report .duty-measure{margin:8px 0}
+.fish-duty #shift-tip[hidden]{display:none}
+.fish-duty .duty-grid input{margin:0}

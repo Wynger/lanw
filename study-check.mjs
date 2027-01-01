@@ -256,13 +256,21 @@ test('Смена · откат второй заявки сохраняет пе
  assert.match(view.innerHTML,/После ремонта.*6 000 кадров.*4 ответа/)
  Practice.note('проверить линию')
  const status=()=>JSON.parse(localStorage.getItem('lanw.shift'))
- const close=cause=>{fields['shift-cause']={value:cause};fields['shift-proof']={value:'test'};Practice.finish()}
+ const close=cause=>{Practice.answer('cause',cause);Practice.answer('proof','test');Practice.finish()}
  click('probe');close('line')
  assert.equal(status().stage,0)
  assert.match(fields['shift-status'].textContent,/зафиксируй сбой/)
  click('send')
  assert.equal(status().before,true)
- click('health:ok');click('send');click('probe');close('line')
+ click('health:ok');click('send');click('probe')
+ assert.equal((fields['#net-report'].innerHTML.match(/duty-measure good/g)||[]).length,2)
+ localStorage.setItem('lanw.shift',JSON.stringify({...status(),stream:true,ping:true}))
+ go(2);Shifts.open(2)
+ assert.doesNotMatch(fields['#net-report'].innerHTML,/duty-measure/)
+ assert.match(view.innerHTML,/duty-grid/)
+ assert.match(view.innerHTML,/duty-choice/)
+ close('line');assert.equal(status().stage,0)
+ click('send');click('probe');close('line')
  assert.match(view.innerHTML,/перестали обновляться показания/)
  assert.match(view.innerHTML,/До ремонта.*Проверить датчик/)
  click('send')
@@ -830,9 +838,18 @@ for(const [id,path] of [
    edit('cause',String(cause));edit('proof',String(proof))
    act('test');act('close');assert.equal(state().stage,i)
    act('side')
+   assert.equal((fields.duty.innerHTML.match(/duty-measure good/g)||[]).length,2)
+   assert.equal(state().result,null)
+   assert.equal(state().side,null)
+   const saved=state()
+   localStorage.setItem('lanw.shift.block.'+id,JSON.stringify({...saved,result:[true,'старый замер'],side:[true,'старый замер']}))
    Shifts.list();Shifts.open(id)
-   assert.ok(state().side[0],state().side[1])
-   assert.ok(state().result[0],state().result[1])
+   assert.doesNotMatch(fields.duty.innerHTML,/duty-measure|старый замер/)
+   assert.deepEqual(state().net,saved.net)
+   act('close');assert.equal(state().stage,i)
+   act('test');act('close');assert.equal(state().stage,i)
+   act('side')
+   assert.equal((fields.duty.innerHTML.match(/duty-measure good/g)||[]).length,2)
    edit('proof',String(1-proof));act('close');assert.equal(state().stage,i)
    edit('proof',String(proof));act('close')
    assert.equal(state().stage,i+1)
@@ -849,9 +866,22 @@ test('Смена · отключение провайдера и ошибочн�
  run().js(`
  const {act,edit}=Shifts
  Shifts.open(0);act('test');edit('uplink','2');act('test')
- assert.equal(JSON.parse(localStorage.getItem('lanw.shift.block.0')).result[0],false)
+ assert.doesNotMatch(fields.duty.innerHTML,/duty-measure good/)
  Shifts.open(3);act('test');edit('port','0');act('test')
- const result=JSON.parse(localStorage.getItem('lanw.shift.block.3')).result
- assert.equal(result[0],false);assert.match(result[1],/ether3/)
+ assert.doesNotMatch(fields.duty.innerHTML,/duty-measure good/);assert.match(fields.duty.innerHTML,/SW-01 выдаёт на .*ether3/)
+ `)
+})
+test('Вход в любую смену не показывает прошлые измерения, подсказка не запускает тест',()=>{
+ run().js(`
+ for(const id of [0,1,2,3]){
+  Shifts.open(id,true)
+  const html=()=>id===2?view.innerHTML+fields['#net-report'].innerHTML:fields.duty.innerHTML
+  assert.match(html(),/duty-grid/)
+  assert.match(html(),/Проверка на стенде/)
+  assert.doesNotMatch(html(),/duty-measure/)
+  if(id===2)Practice.help()
+  else {Shifts.act('hint');Shifts.act('side')}
+  assert.doesNotMatch(html(),/duty-measure/)
+ }
  `)
 })

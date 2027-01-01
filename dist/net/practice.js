@@ -87,13 +87,25 @@ const Practice=(()=>{
  }
  let x,updateDelta
  function shift(){Shifts.list()}
+ // Результаты замеров живут только в открытой заявке, даже для прежних сохранений.
+ let videoCheck,sensorCheck
+ function clearChecks(){
+  videoCheck=sensorCheck=null
+  x.s.last=null
+  delete x.stream
+  delete x.ping
+ }
+ function persistFish(){put('shift',{...x,s:{...x.s,last:null}})}
  function fish(fresh=false){
   x=!fresh&&get('shift')||start()
   if(x.stage===2){
-   enter('Смена завершена · 2 из 2',`<button onclick="Practice.shift()">Все смены</button><p>Кира · Обе службы проверены. Итог смены хранится отдельно от курса.</p>
-    ${x.log.map(t=>'<p>'+Study.esc(t)+'</p>').join('')}<button onclick="Practice.fish(true)">Новая смена</button>`)
+   enter('Рыбная ферма',`<button onclick="Practice.shift()">Все смены</button><div class="fish-duty">
+   <h2>Смена завершена · 2 из 2</h2><p>Кира · Видеопоток восстановлен, датчик отвечает. Обе службы проверены.</p>
+   <div class="duty-grid">${x.log.map((t,i)=>'<article><h3>'+(i?'2. Связь с датчиком':'1. Видеопоток камеры')+'</h3><p>'+Study.esc(t)+'</p></article>').join('')}</div>
+   <button onclick="Practice.fish(true)">Новая смена</button></div>`)
    return
   }
+  clearChecks()
   // Сначала показываем симптом и способ его воспроизвести. Причину ученик находит на стенде.
   const ticket=x.stage?{
    title:'На экране диспетчера перестали обновляться показания',
@@ -108,60 +120,76 @@ const Practice=(()=>{
    first:'Под схемой в разделе «Тест Ethernet» выбери CAM-03 в поле «Откуда» и PC-01 в поле «Куда». Нажми «Запустить тест». Посмотри, сколько из 6 000 кадров потеряно. Затем нажми «Проверить датчик».',
    prompt:'Почему часть кадров может теряться, хотя изображение есть?'
   }
-  enter('Рыбная ферма · Заявка '+(x.stage+1)+' из 2',`<button onclick="Practice.shift()">Все смены</button><section class="shift-brief">
-   <h3>${ticket.title}</h3>
-   <p class="study-target"><strong>Диспетчер</strong> ${ticket.story}</p>
-   <p><strong>Задача.</strong> ${ticket.goal}</p>
-   <p><strong>До ремонта.</strong> ${ticket.first}</p>
-   <p><strong>После ремонта.</strong> Повтори обе проверки. В тесте Ethernet от CAM-03 до PC-01 должны дойти все 6 000 кадров, а по кнопке «Проверить датчик» - все 4 ответа.</p>
-   </section>
-   <label for="shift-hyp"><strong>Моя гипотеза</strong> · ${ticket.prompt}</label>
-   <input id="shift-hyp" style="width:100%;margin:8px 0 14px" maxlength="180" value="${Study.esc(x.hyp)}" oninput="Practice.note(this.value)">
-   <button onclick="Practice.help()">Подсказка Киры</button><p id="shift-tip"></p>
+  enter('Рыбная ферма',`<button onclick="Practice.shift()">Все смены</button>
+   <div class="fish-duty">
+    <div class="duty-head"><span class="label">Заявка ${x.stage+1} из 2</span><h2>${ticket.title}</h2></div>
+    <div class="duty-grid">
+     <article><h3>Сообщение с объекта</h3><p>${ticket.story}</p>
+      <p><strong>Задача.</strong> ${ticket.goal}</p>
+      <label>Моя гипотеза<input id="shift-hyp" maxlength="180" value="${Study.esc(x.hyp)}" oninput="Practice.note(this.value)" placeholder="Что могло произойти?"></label>
+      <button onclick="Practice.help()">Подсказка Киры</button><p class="study-target" id="shift-tip" hidden></p>
+     </article>
+     <article><h3>Проверка на стенде</h3>
+      <p><strong>До ремонта.</strong> ${ticket.first}</p>
+      <p><strong>После ремонта.</strong> Повтори обе проверки. В тесте Ethernet от CAM-03 до PC-01 должны дойти все 6 000 кадров, а по кнопке «Проверить датчик» - все 4 ответа.</p>
+      <small class="duty-note">Схема и инструменты находятся ниже. После возвращения на стенд повтори замеры.</small>
+     </article>
+    </div>
+   </div>
    <div id="shift-net"></div>
-   <p>Выбери причину сбоя и доказательство того, что обе службы работают.</p>
-   <label>Причина <select id="shift-cause"><option value="">Выбери</option><option value="port">Порт выключен</option><option value="line">Помехи на линии</option></select></label>
-   <label>Доказательство <select id="shift-proof"><option value="">Выбери</option><option value="led">Горит индикатор</option><option value="test">Дошли все кадры и ответы датчика</option></select></label>
-   <button class="cta" onclick="Practice.finish()">Закрыть заявку</button><p id="shift-status" role="status"></p>`)
+   <div class="fish-duty">
+    <div class="duty-fields">
+     ${Shifts.options('Причина','cause',[['port','Порт выключен'],['line','Помехи на линии']],x.cause,'Practice.answer')}
+     ${Shifts.options('Доказательство','proof',[['led','Горит индикатор'],['test','Дошли все кадры и ответы датчика']],x.proof,'Practice.answer')}
+    </div>
+    <div class="duty-buttons"><button class="cta" onclick="Practice.finish()">Закрыть заявку</button>
+    <button onclick="Practice.rollback()">Откатить текущую заявку</button></div>
+    <p id="shift-status" role="status"></p>
+    ${x.log.length?'<details><summary>Закрытые заявки · '+x.log.length+'</summary><article>'+Study.esc(x.log[0])+'</article></details>':''}
+   </div>`)
   if(x.hint)help()
-  Topology.embed($('shift-net'),{session:x.s,allow(){},reset(){
-   x.s=clone(x.checkpoint);x.before=x.stream=x.ping=false;put('shift',x);fish()
-  },observe(net,e){
-   if(['admin','connect','disconnect','cable'].includes(e.kind))x.stream=x.ping=false
+  Topology.embed($('shift-net'),{session:x.s,allow(){},resetPrompt:'Откатить текущую заявку? Закрытые заявки сохранятся.',reset:resetFish,observe(net,e){
+   if(['admin','connect','disconnect','cable'].includes(e.kind))clearChecks()
    if(e.kind==='test'&&e.from==='n4'&&e.to==='n3'){
     if(!x.stage&&e.delivered>0&&e.delivered<e.frames)x.before=true
-    x.stream=e.delivered===6000
+    videoCheck=e.delivered
    }
-   if(e.kind==='ping'&&e.from==='n3'&&e.to==='n5'&&e.count===4)x.ping=e.replies===e.count
+   if(e.kind==='ping'&&e.from==='n3'&&e.to==='n5'&&e.count===4)sensorCheck=e.replies
   },probe(net){
    const r=net.send('ping',{from:'n3',to:'n5'})
    if(x.stage&&!r.replies)x.before=true
    return 'Датчик · '+r.replies+' / '+r.count
   },save(){
-   put('shift',x)
+   persistFish()
    const first=x.stage?'Нажми «Проверить датчик» до ремонта.':'Запусти тест от CAM-03 до PC-01 до ремонта.'
+   const result=(label,n,total,unit)=>n==null?'':`<p class="duty-measure ${n===total?'good':''}"><strong>${label}</strong> · ${n} из ${total} ${unit}</p>`
    return `<button data-act="probe">Проверить датчик</button>
-    <p><strong>${x.before?'Исходный сбой зафиксирован.':first}</strong></p>
-    <p>CAM-03 → PC-01 · ${x.stream?'✓ 6 000 из 6 000 кадров':'нет подтверждения передачи без потерь'}<br>
-    PC-01 → Датчик · ${x.ping?'✓ 4 из 4 ответов':'нет подтверждения четырёх ответов'}</p>`
+    <p>${x.before?'Исходный сбой зафиксирован.':first}</p>
+    ${result('CAM-03 → PC-01',videoCheck,6000,'кадров')}${result('PC-01 → Датчик',sensorCheck,4,'ответов')}`
   }})
  }
- function note(v){x.hyp=v.slice(0,180);put('shift',x)}
+ function resetFish(){
+  x.s=clone(x.checkpoint);x.before=false;x.cause=x.proof='';clearChecks();persistFish();fish()
+ }
+ function rollback(){if(confirm('Откатить текущую заявку? Закрытые заявки сохранятся.'))resetFish()}
+ function note(v){x.hyp=v.slice(0,180);persistFish()}
+ function answer(k,v){if(k==='cause'||k==='proof'){x[k]=v;persistFish()}}
  function help(){
-  x.hint=true;put('shift',x)
-  $('shift-tip').textContent=x.stage?'Проверь административное состояние ether7 на SW-01.':'Сравни принятые кадры и ошибки на ether6. Измени только линию камеры.'
+  x.hint=true;persistFish()
+  $('shift-tip').hidden=false
+  $('shift-tip').textContent=x.stage?'Кира · Проверь административное состояние ether7 на SW-01.':'Кира · Сравни принятые кадры и ошибки на ether6. Измени только линию камеры.'
  }
  function finish(){
   const net=new LanCore.Network(x.s.state)
   const service=['n1','n3','n4','n5'].every((id,i)=>{
    const p=net.info('n2p'+[0,1,5,6][i]);return p.up&&p.remote.node.id===id&&p.l.health==='ok'
   })
-  if(!x.hyp.trim()||!x.before||!x.stream||!x.ping||!service||$('shift-cause').value!==(x.stage?'port':'line')||$('shift-proof').value!=='test'){
+  if(!x.hyp.trim()||!x.before||videoCheck!==6000||sensorCheck!==4||!service||x.cause!==(x.stage?'port':'line')||x.proof!=='test'){
    $('shift-status').textContent=!x.before?
     'Сначала зафиксируй сбой. '+(x.stage?'Нажми «Проверить датчик».':'Запусти тест от CAM-03 до PC-01.')+' Если уже всё исправлено, нажми «Сбросить» на стенде текущей заявки.':
     !x.hyp.trim()?'Запиши предположение в поле «Моя гипотеза» над схемой.':
-    !x.stream?'Проверь передачу от CAM-03 до PC-01. Нужны все 6 000 кадров.':
-    !x.ping?'Нажми «Проверить датчик». Нужны все 4 ответа.':
+    videoCheck!==6000?'Проверь передачу от CAM-03 до PC-01. Нужны все 6 000 кадров.':
+    sensorCheck!==4?'Нажми «Проверить датчик». Нужны все 4 ответа.':
     !service?'Проверь исходные подключения устройств к SW-01 и состояние линий.':
     'Проверь выбранную причину и доказательство по результатам обоих тестов.'
    return
@@ -171,8 +199,8 @@ const Practice=(()=>{
    net.setPort('n2p6',false);x.s.state=net.snapshot();x.s.port='n2p6';x.s.last=null;x.s.undo=null
    x.checkpoint=clone(x.s)
   }
-  x.stage++;x.hyp='';x.hint=x.before=x.stream=x.ping=false
-  put('shift',x);fish()
+  x.stage++;x.hyp=x.cause=x.proof='';x.hint=x.before=false;clearChecks()
+  persistFish();fish()
  }
- return {delta:v=>updateDelta(v),catalog,calculator,group,enter,fish,train,action,grade,shift,finish,help,note}
+ return {delta:v=>updateDelta(v),catalog,calculator,group,enter,fish,train,action,grade,shift,finish,help,note,answer,rollback}
 })()

@@ -230,7 +230,7 @@ const Topology=(()=>{
   if(drag?.plug)return
   if(lessonHost){
    if(act==='reset'){
-    if(confirm('Начать лабораторную заново? Ответы на предыдущих этапах сохранятся.'))lessonHost.reset()
+    if(confirm(lessonHost.resetPrompt||'Начать лабораторную заново? Ответы на предыдущих этапах сохранятся.'))lessonHost.reset()
     return
    }
    if(['add','remove'].includes(act)||act==='health'&&arg!=='ok')return
