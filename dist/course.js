@@ -333,6 +333,16 @@ function quickLessons(active, published=Object.keys(modules).map(Number)){
  const start=Math.max(0,Math.min(published.indexOf(active)-3,published.length-8))
  return published.slice(start,start+8)
 }
+// Футер кабинета берёт готовые уроки из реестра, а направления тренажёров — из карты курса.
+ // Отдельные режимы Лаборатории всегда доступны; калькулятор не дублируем под вторым именем.
+function homeFooter(published){
+ const trainers=[...new Set(['Песочница','IP-калькулятор','Рабочая смена',...published
+  .filter(n=>Template.entry(n)?.lab)
+  .map(n=>LanMenu.studyMap.tools[n])
+  .filter(Boolean)
+  .map(name=>name==='Калькулятор подсетей'?'IP-калькулятор':name)])]
+ return `<footer class="home-footer" aria-label="Информация о курсе"><p><span class="home-footer-count">Готово уроков: <b>${published.length} из ${lessons.length}</b></span><span class="home-footer-trainers">Доступные тренажёры: ${trainers.join(' · ')}</span></p><p>Автор - <a href="https://vk.ru/wynger" target="_blank" rel="noopener noreferrer">Олег</a></p></footer>`
+}
 // Для повторного прохождения учитываем зачёты нового формата отдельно.
 // Кабинет: первый незачтённый опубликованный урок, быстрый переход, повторение, навыки и достижения.
 function home(){
@@ -343,7 +353,7 @@ function home(){
  let a=lessons[current],b=blocks[current>>3][0],count=ids().length
 return `<div class="topgrid"><section class="feature"><div class="intro"><div class="label">${allPublishedPassed?'Все доступные уроки пройдены': 'Урок '+pad(current)+' · '+(current>1?extraLessons[current].place:current?'Цветочная ферма':b[1])}</div><h1>${a[0]}</h1><p>${a[1]}</p><button class="cta" onclick="openCourse()">${done(current)?'Повторить урок':z.seen.length||Study.book().attempts[current]?'Продолжить урок':'Открыть урок'}</button>${allPublishedPassed?'<button onclick="go(2)">Лаборатория →</button>':''}</div><div class="art" style="background-image:url(${lessonArt('workshop',current)})"></div></section>
 <section class="panel side"><h2>Твой маршрут</h2><div class="nums"><div>Уроки · <strong>${count}</strong> / ${lessons.length}</div><div>Награды · <strong>${ids().reduce((s,n)=>s+prizes(n).length,0)}</strong></div></div><progress max="${lessons.length}" value="${count}"></progress><h3>Быстрый переход</h3>${quickLessons(current).map(link).join("")}${Template.entry(current)?'':'<button class="item" onclick="lesson(current,3)">Тренажёр LANW</button>'}<button class="item" onclick="Topology.open()">Песочница</button><button class="item" onclick="blockView(0)">План первого блока →</button></section></div>
-${Study.dashboard()}<div class="between"><h2>Мои достижения</h2><button onclick="go(4)">Все награды ›</button></div><div class="cards achievements">${progressCards()}</div>${lowerRows()}`}
+${Study.dashboard()}<div class="between"><h2>Мои достижения</h2><button onclick="go(4)">Все награды ›</button></div><div class="cards achievements">${progressCards()}</div>${lowerRows()}${homeFooter(published)}`}
 const topics='MikroTik LAN Ethernet Ethernet IPv4 Wireshark TCPIP RouterOS RouterOS DHCP IP DNS WinBox Firewall Firewall ConnectionTracking NAT NAT RouterOS VLAN RSTP Switch Multicast Виртуализация MultiWAN PacketFlow QoS IPv6 IPv6 PKI RADIUS PPP WiFi WiFi CAPsMAN CAPsMAN Dot1X VPN IPsec OSPF BGP MPLS Диагностика MikroTik RouterOS ИнформационнаяБезопасность RouterOS СегментацияСети MikroTik АнализЖурналов ИнформационнаяБезопасность'.split(' ')
 function tag(n){let t=lessons[n][0];return ({4:'MikroTikCHR',5:'RouterBOARD',6:'ТопологияСети',2:'RouterBOOT',3:'WinBox',1:'СетевыеУстройства',7:'MikroTik',8:'LAN',9:'КлиентСервер',10:'БитыИБайты',11:'ЗадержкаСети',12:'СетевыеПротоколы',13:'МодельOSI',14:'Инкапсуляция',15:'ДиагностикаСети',16:'Ethernet',17:'ВитаяПара',18:'Оптоволокно',19:'ОптическийБюджет',20:'PoE',21:'Автосогласование',89:'Firewall',90:'Firewall',91:'Firewall',115:'DNAT'})[n]||t.match(/CAPsMAN|FastTrack|IPsec|WireGuard|BGP|DNS|DHCP|NAT|OSPF|IPv6|VLAN|WinBox|RSTP|Wireshark|VRRP|SNMP|TCP|UDP|ARP/i)?.[0]||topics[n>>3]}
 let gallery=null

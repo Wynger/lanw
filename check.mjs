@@ -51,6 +51,13 @@ test('Forty lessons, legacy progress, trainers, retries and sharing',()=>{
   for(const n of scores){states[n].score=100;demo[n]=100}
   for(const n of visited)states[n].seen=[0]
   const html=home()
+  const footer=html.slice(html.lastIndexOf('<footer class="home-footer"'))
+  assert.ok(footer.includes('Готово уроков: <b>40 из 401</b>'))
+  assert.ok(footer.includes('Доступные тренажёры: Песочница · IP-калькулятор · Рабочая смена'))
+  assert.ok(footer.includes('Кадры и таблица MAC'))
+  assert.ok(!footer.includes('Wireshark и кэш соседей'))
+  assert.ok(footer.includes('Автор - <a href="https://vk.ru/wynger"'))
+  assert.ok(footer.endsWith('</footer>'))
   assert.equal(current,expected)
   const banner=html.split('<section class="panel side">')[0]
   assert.ok(banner.includes(lessons[expected][0]))

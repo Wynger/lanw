@@ -271,3 +271,13 @@
 .result-page .next-lesson-button small,.result-page .next-lesson-button strong{color:white}
 .result-page .next-lesson-button:hover{background:linear-gradient(110deg,#4625af,#6e1d9a)}
 .result-page .next-lesson-button .next-lesson-arrow{background:#fff;color:#5a32b7}
+
+
+/* Футер только главной страницы: счётчик и список в строку, подпись автора ниже.
+   На небольших экранах текст переносится, не создавая горизонтальную прокрутку. */
+.home-footer{margin:28px 0 0;padding:16px 8px 8px;text-align:center;border-top:1px solid #423b8e22;color:#39325c;font-size:.86rem;line-height:1.55;overflow-wrap:anywhere}
+.home-footer p{margin:0 0 6px}
+.home-footer-count{display:inline-block;margin-right:12px}
+.home-footer-trainers{display:inline}
+.home-footer a{color:#4c2b9d;font-weight:700;text-decoration:underline;text-underline-offset:2px}
+.home-footer a:hover,.home-footer a:focus-visible{color:#281858}
