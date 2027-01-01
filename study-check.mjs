@@ -984,3 +984,52 @@ test('044–045 · задания содержат контекст и крит�
  const p=Template.entry(45).lab,y=p.init();[0,1,2].forEach((a,i)=>p.apply(y,'answer'+i+':'+a));p.apply(y,'source:1');p.apply(y,'limit:2');p.apply(y,'view:0');assert.equal(p.apply(y,'check').pass,false);
  `)
 })
+
+// Для каждой тренировки проверяем реальный обработчик, ошибку, повтор и независимость от зачёта.
+for(const [id,steps,bad,fix] of [
+ [40,['port:0','capture','filter:ip.addr == 192.168.10.22 && ip.addr == 192.168.10.11'],'filter:icmp',['filter:ip.addr == 192.168.10.11 && ip.addr == 192.168.10.22','filter:']],
+ [41,['row:1','row:2','mac:1'],'check',['row:3']],
+ [42,['send','send','clear','send','proof:1'],'clear',['send']],
+ [43,['capture','row:0','row:1','field0:0','field1:2','field2:0','field3:3'],'check',['row:2']],
+ [44,['open:0','open:1','field0:0','field1:0','field2:1','field3:1','field4:0'],'expired:0',['expired:1']],
+ [45,['ping:0','view:0','ping:1','view:1','ping:2','view:2','answer0:0','answer1:1','answer2:2','source:1'],'limit:0',['limit:2']]
+])test('Проверка 0'+id+' · самостоятельная тренировка и вывод восьми этапов',()=>{
+ const b=run(null,'','/urok-0'+id)
+ const u=b.js('Template.entry('+id+')')
+ assert.notEqual(u.issue,u.goal)
+ assert.ok(u.recallDiagram(false).includes('?'))
+ assert.ok(!u.recallDiagram(true).includes('?'))
+ for(const [q,items,key,why] of [...u.cases,u.forecast,...u.tests]){
+  assert.ok(q.length>=90,q);assert.ok(why.trim().length>20,why)
+  if(items.length)assert.ok(items[key])
+ }
+ const before=b.js('JSON.stringify(demo)')
+ b.js('Practice.train('+id+',true)')
+ const act=op=>b.js('Practice.action('+id+','+JSON.stringify(op)+')')
+ for(const op of steps){
+  act(op);assert.doesNotMatch(b.view.innerHTML,/Template\.labAction|undefined|\[object Object\]|NaN/)
+  if(id===43&&/^row/.test(op))assert.match(b.view.innerHTML,/ARP opcode/)
+  if(id===41&&op==='row:1')assert.match(b.view.innerHTML,/Sender MAC: 02:00:00:00:10:11/)
+ }
+ act(bad);act('check')
+ assert.doesNotMatch(b.js("fields['training-result'].textContent"),/Проверка пройдена/)
+ for(const op of fix)act(op)
+ act('check');assert.match(b.js("fields['training-result'].textContent"),/Проверка пройдена/)
+ assert.equal(before,b.js('JSON.stringify(demo)'))
+ act('reset');act('check');assert.doesNotMatch(b.js("fields['training-result'].textContent"),/Проверка пройдена/)
+ const c=run(null,'','/urok-0'+id)
+ c.js('const u=Template.entry('+id+')')
+ for(let i=0;i<8;i++){
+  c.js('Template.nav('+i+')')
+  assert.doesNotMatch(c.view.innerHTML,/undefined|NaN|\[object Object\]|Осталось выполнить/)
+  if(i===1)c.js('Template.reveal(true)')
+  if(i===3)c.js("Template.example(); Template.respond('case1',u.cases[1][2]);Template.respond('case2',u.cases[2][2])")
+  if(i===4){assert.ok(c.view.innerHTML.includes(u.issue));c.js("Template.respond('forecast',u.forecast[2])")}
+  if(i===5){
+   for(const op of [...steps,...fix,'check'])c.js('Template.labAction('+JSON.stringify(op)+')')
+   assert.match(c.view.innerHTML,/Результат лабораторной/)
+  }
+  if(i===6)c.js("Template.respond('control',u.tests[0][2])")
+ }
+ assert.equal(c.js('demo['+id+']'),100)
+})

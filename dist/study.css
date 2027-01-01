@@ -294,3 +294,15 @@
 .packet-table .packet-selected{background:#dbd3fa}
 .packet-table button{padding:4px 8px;min-width:32px}
 .packet-lab .study-bench{overflow-wrap:anywhere}
+
+/* Разбор пакетов 040-045. У таблицы свой скролл, длинный ответ виден полностью. */
+.packet-lab,.packet-lab label{grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere}
+.packet-lab .packet-scroll{min-width:0}
+.packet-lab .packet-value{display:block;font-size:.94em;line-height:1.45;white-space:normal}
+.packet-lab .study-bench a{color:#c6e8ff;text-decoration:underline}
+.packet-lab .packet-done{display:grid;min-width:0;grid-template-columns:minmax(0,1fr);gap:12px;border:0;margin:0;padding:0}
+.packet-lab .packet-done legend{font-weight:bold}
+.packet-lab .packet-done select:disabled{opacity:1}
+.packet-lab .packet-table tr.packet-selected{background:#dbd3fa}
+.packet-lab .packet-table button{background:#463894;color:white}
+.study .story000 code,.study .choice,.packet-lab button{overflow-wrap:anywhere;white-space:normal}
