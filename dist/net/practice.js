@@ -15,7 +15,7 @@ const Practice=(()=>{
     <button onclick="Practice.calculator()"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="3"/><rect x="7.5" y="5.5" width="9" height="4" rx="0.5"/><path stroke-linecap="round" d="M8 13h.1M12 13h.1M16 13h.1M8 17h.1M12 17h.1M16 17h.1"/></svg>
      <span>IP-калькулятор<small>Подсети IPv4 и VLSM</small></span></button>
     <button onclick="Practice.shift()"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="3"/><path d="M8 7V4h8v3M2 12q10 4 20 0M12 13v3"/></svg>
-     <span>Рабочая смена<small>4 смены · 10 заявок</small></span></button>
+     <span>Рабочая смена<small>${Shifts.stats()}</small></span></button>
    </div>
   </div>`
   const groups=blocks.map(([header,...rows],i)=>{

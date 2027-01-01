@@ -410,8 +410,8 @@ test('IPv4 · следующий узел, специальные диапазо
 test('IP-калькулятор в Лаборатории и в блоке IPv4 использует одни и те же формы',()=>{
  const panel={open:false},view={querySelector:()=>panel}
  const noop=()=>{}
- const practice=runInNewContext(source+'\n;'+readFileSync('dist/net/practice.js','utf8')+'\n;Practice',{
-  blocks:Array.from({length:5},()=>[['Блок']]),lessons:[],view,Template:{leave:noop},
+ const practice=runInNewContext(source+'\n;'+readFileSync('dist/net/practice.js','utf8')+'\n;'+readFileSync('dist/net/shifts.js','utf8')+'\n;Practice',{
+  blocks:Array.from({length:5},()=>[['Блок']]),lessons:[],view,Study:{esc:String},Template:{leave:noop},
   Topology:{stop:noop},renderMenu:noop,window:{scrollTo:noop},location:{protocol:'file:'}
  })
  assert.match(practice.catalog(),/Topology\.open\(\).*Practice\.calculator\(\).*Practice\.shift\(\)/s)
@@ -436,4 +436,18 @@ test('Десятичные октеты совпадают с битами ад�
    assert.equal(net+host,Number(decimal).toString(2).padStart(8,'0'))
   })
  }
+})
+
+test('IPv4 · аудит плана, границы, вместимость, точная агрегация',()=>{
+ const ip=runInNewContext(readFileSync('dist/net/ipv4.js','utf8')+'\n;LanIPv4')
+ const row=(name,address,prefix,need)=>({name,address,prefix,need})
+ const good=[row('A','192.168.46.0',25,96),row('B','192.168.46.128',26,51),row('C','192.168.46.192',28,13),row('D','192.168.46.208',28,13),row('E','192.168.46.224',29,6)]
+ const p=ip.auditPlan('192.168.46.0',24,good)
+ assert.equal(p.ok,true);assert.equal(p.free,24);assert.equal(ip.exactSummary(p.ranges.slice(2,4)).network,'192.168.46.192')
+ assert.equal(ip.exactSummary(p.ranges.slice(2,4)).prefix,27)
+ assert.equal(ip.exactSummary([p.ranges[1],p.ranges[3]]),null)
+ assert.equal(ip.auditPlan('192.168.46.0',24,[...good,row('F','192.168.46.208',28,3)]).ok,false)
+ assert.equal(ip.auditPlan('192.168.46.0',24,[row('X','192.168.46.193',28,3)]).ok,false)
+ assert.equal(ip.auditPlan('192.168.46.0',24,[row('X','192.168.46.192',28,15)]).ok,false)
+ assert.equal(ip.auditPlan('192.168.46.0',24,[row('X','192.168.47.0',28,3)]).ok,false)
 })

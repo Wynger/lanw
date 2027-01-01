@@ -35,3 +35,11 @@
 .ip-lab .ip-grid button:focus-visible{outline:3px solid #ec8b00;outline-offset:1px}
 .ip-lab details summary{cursor:pointer}
 .ip-lab details p{color:#ecedff}
+
+/* Урок 039: ведомость пяти отделов, поля изменяют отдельный расчётный стенд. */
+.ip-plan{max-width:none}
+.ip-plan .plan-rows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px}
+.ip-plan .plan-rows article{min-width:0;padding:14px;border:1px solid #dcd7f1;border-radius:12px;background:#f8f6ff}
+.ip-plan label{display:grid;gap:4px;margin:10px 0;font-weight:650}
+.ip-plan select{width:100%;min-width:0;max-width:100%;padding:10px;border:1px solid #c9c4e6;border-radius:8px;font:inherit;background:white}
+.ip-plan small{display:block;overflow-wrap:anywhere}

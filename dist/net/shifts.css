@@ -35,3 +35,8 @@
 #shift-net #net-report .duty-measure{margin:8px 0}
 .fish-duty #shift-tip[hidden]{display:none}
 .fish-duty .duty-grid input{margin:0}
+
+/* Комбинат: общая адресная схема ниже заявки, без автоматических плашек успеха. */
+.duty-ip-map{margin:18px 0}
+.duty-ip-nodes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}
+.duty-ip-nodes span{display:block;min-width:0;background:#eeeaff;border:1px solid #cbc2ed;border-radius:10px;padding:12px;overflow-wrap:anywhere;color:#302657}

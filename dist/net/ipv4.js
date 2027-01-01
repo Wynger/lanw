@@ -109,5 +109,32 @@ const LanIPv4=(()=>{
     <div data-result aria-live="polite">${explain(subnet('192.168.10.77',26))}</div>
    </form></details>`
  }
- return {parse,binary,dotted,subnet,renderBits,explain,panel,update,nextHop,classify,allocate,free,freePanels}
+ // Проверка адресного плана: вместимость, точность границ, отсутствие перекрытий.
+ // Порядок ranges совпадает с исходной ведомостью; свободные адреса не равны свободным адресам узлов внутри выделенных сетей.
+ function auditPlan(parent,prefix,rows){
+  const outer=subnet(parent,prefix),ranges=[]
+  if(!outer||outer.network!==parent||!Array.isArray(rows))return {ok:false,message:'Некорректная исходная сеть.',ranges}
+  const low=parse(outer.network),high=low+outer.size-1
+  for(const row of rows){
+   const b=subnet(row.address,row.prefix)
+   if(!b||row.prefix>30||b.network!==row.address)return {ok:false,message:row.name+': начало должно совпадать с границей обычной подсети.',ranges}
+   const start=parse(b.network),end=start+b.size-1
+   if(start<low||end>high)return {ok:false,message:row.name+': блок выходит за пределы исходной сети.',ranges}
+   if(!Number.isInteger(row.need)||row.need<1||b.count<row.need)return {ok:false,message:row.name+': требуется '+row.need+' адресов узлов, доступно '+b.count+'.',ranges}
+   const clash=ranges.find(r=>start<=r.end&&end>=r.start)
+   if(clash)return {ok:false,message:row.name+' и '+clash.name+': пересекаются диапазоны.',ranges}
+   ranges.push({...b,start,end,name:row.name})
+  }
+  return {ok:true,ranges,free:outer.size-ranges.reduce((n,r)=>n+r.size,0),message:'Границы, вместимость и отсутствие пересечения подтверждены.'}
+ }
+ // Точный общий префикс лишь если непрерывный диапазон без пропусков полностью заполняет выровненный блок.
+ function exactSummary(ranges){
+  if(!Array.isArray(ranges)||!ranges.length)return null
+  const sorted=ranges.slice().sort((a,b)=>a.start-b.start)
+  let end=sorted[0].start-1
+  for(const r of sorted){if(!Number.isInteger(r.start)||!Number.isInteger(r.end)||r.start<0||r.end>=2**32||r.end<r.start||r.start!==end+1)return null;end=r.end}
+  const start=sorted[0].start,size=end-start+1,bits=Math.log2(size)
+  return Number.isInteger(bits)&&start%size===0?subnet(dotted(start),32-bits):null
+ }
+ return {parse,binary,dotted,subnet,renderBits,explain,panel,update,nextHop,classify,allocate,free,freePanels,auditPlan,exactSummary}
 })()

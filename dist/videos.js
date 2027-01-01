@@ -20,7 +20,7 @@ function videoBlock(n){
     <div class="videoPair">${item.pair.map((v,i)=>{
       const stamp=Math.floor(v.at/60)+':'+String(v.at%60).padStart(2,'0')
       return `<article>
-        <div class="videoScreen"><button class="videoPlay" aria-label="Загрузить видео · ${v.author}" onclick="startClip(this,${n},${i},0)"><span>${v.topic}</span>
+        <div class="videoScreen"><button class="videoPlay" aria-label="Загрузить видео · ${v.author}" onclick="startClip(this,${n},${i},${v.start??0})"><span>${v.topic}</span>
           <svg width="66" height="46" viewBox="0 0 66 46" aria-hidden="true"><rect width="66" height="46" rx="13" fill="#ee1742"/><path d="M27 13L44 23L27 33Z" fill="white"/></svg>
           <small>${v.duration}</small></button></div>
         <div class="ytDirect">
@@ -43,7 +43,7 @@ function startClip(button,n,i,at){
   frame.allow='autoplay; encrypted-media; picture-in-picture; fullscreen'
   frame.allowFullscreen=true
   frame.referrerPolicy='strict-origin-when-cross-origin'
-  frame.src='https://www.youtube-nocookie.com/embed/'+clip.id+'?hl=ru&playsinline=1&autoplay=1&start='+at+(clip.language==='Английский'?'&cc_load_policy=1&cc_lang_pref=ru':'')
+  frame.src='https://www.youtube-nocookie.com/embed/'+clip.id+'?hl=ru&playsinline=1&autoplay=1&start='+at+(clip.end!=null?'&end='+clip.end:'')+(clip.language==='Английский'?'&cc_load_policy=1&cc_lang_pref=ru':'')
   const screen=button.closest('article').querySelector('.videoScreen')
   screen.replaceChildren(frame)
   frame.focus({preventScroll:true})
@@ -146,3 +146,9 @@ lessonVideos[36]={"question": "Для A и B с разными масками к
 lessonVideos[37]={"question": "Что ещё нужно узнать у оператора, если WAN находится в 100.64/10?", "pair": [{"id": "Xi0YCYXWOIo", "author": "Кирилл Антонов", "title": "Частные (приватные, локальные, внутренние, серые) IP-адреса и белые/глобальные IP-адреса", "duration": "7:00", "at": 0, "topic": "Частные диапазоны", "note": "Назови три диапазона RFC1918.", "language": "Русский", "fragment": ""}, {"id": "xUqgkpnmQJ4", "author": "Просто ИНФОРМАТИКА", "title": "Технология NAT, локальные и реальные IP-адреса", "duration": "19:25", "at": 0, "topic": "Трансляция адресов", "note": "Сравни адрес WAN и адрес, который видит интернет.", "language": "Русский", "fragment": ""}]}
 
 lessonVideos[38]={"question": "Как разместить 100, 50, 20 узлов в /24 без перекрытий?", "pair": [{"id": "bdayXNwGKIs", "author": "N_G", "title": "Бесклассовая адресация и маска подсети в IP сетях (CIDR и VLSM)", "duration": "14:01", "at": 0, "topic": "Зачем разные маски", "note": "Сравни размеры блоков и число адресов узлов.", "language": "Русский", "fragment": ""}, {"id": "RLCd5u0sjoU", "author": "Sunny Classroom", "title": "VLSM Subnetting - subnetting a subnet", "duration": "14:32", "at": 0, "topic": "Практическое разбиение", "note": "Проследи размещение от крупной подсети к мелкой.", "language": "Английский", "fragment": ""}]}
+
+// Урок 039: фрагменты расчёта и точной суммаризации. Полные ролики открываются по внешней ссылке.
+lessonVideos[39]={question:'Почему сводный префикс нельзя выбирать только по близости адресов? Как проверить чужой план?',pair:[
+ {id:'bBqRGvZMrjc',author:'Сингулярный Эхо',title:'Сетевые маски: полный разбор Cisco CCNA + RFC 950 | IPv4, IPv6, VLSM, практика',duration:'9:05',start:1362,end:1907,at:1362,topic:'Расчёт и проверка подсети',note:'Фрагмент 22:42–31:47: алгоритм расчёта, размеры блоков и диапазоны узлов. Сравни с ведомостью пяти отделов.',language:'Русский',fragment:'22:42–31:47'},
+ {id:'Q4MArJTbUwk',author:'Practical Networking',title:'Supernetting, IP Aggregation, and IP Summarization — Subnetting Mastery',duration:'10:27',start:25,end:652,at:25,topic:'Точная агрегация префиксов',note:'Фрагмент 0:25–10:52: сравни точное объединение с более широким блоком. Где появляются лишние адреса?',language:'Английский',fragment:'0:25–10:52'}
+]}

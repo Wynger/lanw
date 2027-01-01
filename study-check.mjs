@@ -359,7 +359,7 @@ test('Лаборатория · общие режимы вне карточек,
   assert.ok(head.includes('Practice.group('+i+')'))
   b.js('Practice.group('+i+')')
   const group=b.view.innerHTML.split('<section class="panel lab-course">').slice(1)
-  assert.equal(group.length,i===4?7:8)
+  assert.equal(group.length,8)
   cards.push(...group)
  }
  b.js('go(2)')
@@ -367,7 +367,7 @@ test('Лаборатория · общие режимы вне карточек,
   assert.ok(head.includes(action))
   assert.equal(b.view.innerHTML.split(action).length,2)
  }
- assert.equal(cards.length,39)
+ assert.equal(cards.length,40)
  for(const id of cards.keys()){
   assert.ok(cards[id].includes('Practice.train('+id+')'))
   assert.ok(cards[id].includes('Template.open('+id+')'))
@@ -463,7 +463,7 @@ test('План · 401 урок, словарь, награды и поиск п�
  assert.ok(blocks.slice(0,-1).every(g=>g.length===9))
  assert.equal(blocks.at(-1).length,2)
  assert.equal(topics.length,blocks.length)
- assert.equal(Object.keys(modules).length,39)
+ assert.equal(Object.keys(modules).length,40)
  assert.equal(specials[272],'Укротитель точек')
  assert.equal(specials[284],'Верните адрес!')
  assert.match(security[396],/учётной записи/)
@@ -536,7 +536,7 @@ test('401 занятие · опорные темы, сценарии, срок�
   if(n)assert.ok(requires[n].length)
   assert.ok(requires[n].every(k=>Number.isInteger(k)&&k>=0&&k<n),String(n))
   assert.ok(tools[n]&&full(n).includes(tools[n]))
-  if(n>=39){
+  if(n>=40){
    assert.ok(full(n).includes(timing[n]))
    assert.ok(LanMenu.scenarios.get(tools[n]).lessons.includes(n))
    for(const k of requires[n])assert.ok(full(n).includes(lessons[k][0]))
@@ -575,7 +575,7 @@ test('Кабинет · карусели, план, сброс и восстан
  resetCourse(true)
  assert.equal(demo[0],95);assert.equal(demo[1],85)
  assert.equal(Study.queue().length,5)
- for(let n=0;n<39;n++){
+ for(let n=0;n<40;n++){
   assert.doesNotMatch(full(n),/В разработке для свободной лаборатории/)
   assert.ok(LanMenu.forLesson(n).length)
   Practice.train(n,true)
@@ -683,7 +683,7 @@ test('Теория · по два ролика YouTube во всех опубл�
    assert.match(v.id,/^[a-zA-Z0-9_-]{11}$/)
    if(n>=24){
     assert.ok(!seenClips.has(v.id)&&v.note&&v.topic&&v.language)
-    assert.ok(Study.duration([v])>v.at)
+    assert.ok(v.end!=null? v.end>v.at&&Study.duration([v])===v.end-v.start : Study.duration([v])>v.at)
    }
    seenClips.add(v.id)
   }
@@ -796,11 +796,11 @@ test('Прогноз: одно объяснение после сверки, п�
  `)
 })
 
-test('Рабочие смены · 4 объекта, 10 заявок, отдельные сохранения и приглашение',()=>{
+test('Рабочие смены · 5 объектов, 14 заявок, отдельные сохранения и приглашение',()=>{
  run().js(`
  Practice.shift()
- for(const name of ['Мастерская Киры','Цветочная ферма','Рыбная ферма','Склад'])assert.ok(view.innerHTML.includes(name))
- assert.ok(Practice.catalog().includes('4 смены · 10 заявок'))
+ for(const name of ['Мастерская Киры','Цветочная ферма','Рыбная ферма','Склад','Металлургический комбинат'])assert.ok(view.innerHTML.includes(name))
+ assert.ok(Practice.catalog().includes('5 смен · 14 заявок'))
  assert.equal(Shifts.invite(7),'')
  for(let n=0;n<8;n++)demo[n]=100
  assert.ok(Shifts.invite(7).includes('Shifts.open(0)'))
@@ -818,7 +818,9 @@ for(const [id,path] of [
  [1,[[{line:1},2,0],[{server:1,transport:1},0,1],[{rate:8},0,0]]],
  [1,[[{line:1},2,0],[{server:1,transport:1},0,1],[{copy:10},0,0]]],
  [3,[[{port:3},1,1],[{scanner:1},2,0],[{extra:0},0,1]]],
- [3,[[{port:3},1,1],[{scanner:1},2,0],[{main:0},0,1]]]
+ [3,[[{port:3},1,1],[{scanner:1},2,0],[{main:0},0,1]]],
+ [4,[[{terminalPrefix:25},0,0],[{instrument:130},0,0],[{newBlock:192},0,0],[{aggregate:27},0,0]]],
+ [4,[[{terminalPrefix:25},0,0],[{instrument:131},0,0],[{newBlock:208},0,0],[{aggregate:27},0,0]]]
 ]){
  test('Смена '+id+' · прохождение, откат, доказательства '+JSON.stringify(path.at(-1)[0]),()=>{
   run().js(`
@@ -875,7 +877,7 @@ test('Смена · отключение провайдера и ошибочн�
 })
 test('Вход в любую смену не показывает прошлые измерения, подсказка не запускает тест',()=>{
  run().js(`
- for(const id of [0,1,2,3]){
+ for(const id of [0,1,2,3,4]){
   Shifts.open(id,true)
   const html=()=>id===2?view.innerHTML+fields['#net-report'].innerHTML:fields.duty.innerHTML
   assert.match(html(),/duty-grid/)
@@ -885,5 +887,60 @@ test('Вход в любую смену не показывает прошлые
   else {Shifts.act('hint');Shifts.act('side')}
   assert.doesNotMatch(html(),/duty-measure/)
  }
+ `)
+})
+
+test('039 · адресный план, независимый аудит, отказ от перекрытия, награда и переход в смену',()=>{
+ let b=run(null,'','/urok-039')
+ b.js(`
+ const u=Template.entry(39),planLab=u.lab
+ assert.equal(Template.active(),39)
+ const x=planLab.init()
+ assert.equal(planLab.apply(x,'check').pass,false)
+ assert.equal(planLab.apply(x,'verify').pass,false)
+ // Два допустимых размещения, включая перестановку соседних отделов.
+ for(const plan of [[0,128,192,208,224],[0,128,240,224,192]]){
+  const y=planLab.init()
+  ;[25,26,28,28,29].forEach((p,i)=>planLab.apply(y,'p'+i+':'+p))
+  plan.forEach((v,i)=>planLab.apply(y,'o'+i+':'+v))
+  planLab.apply(y,'verify');assert.equal(y.step,1)
+  planLab.apply(y,'s:'+(plan[2]===192?192:224));planLab.apply(y,'r:48')
+  assert.equal(planLab.apply(y,'audit').pass,false);assert.equal(y.step,1)
+  planLab.apply(y,'r:64');planLab.apply(y,'audit');assert.equal(y.step,2);assert.ok(planLab.apply(y,'check').pass)
+ }
+ Template.nav(1);Template.reveal(true);Template.nav(2);Template.nav(3);Template.example()
+ Template.respond('case1',u.cases[1][2]);Template.respond('case2',u.cases[2][2]);Template.nav(4);Template.respond('forecast',u.forecast[2]);Template.nav(5)
+ assert.match(view.innerHTML,/Прокат/)
+ Template.labAction('check');assert.ok(!Study.book().attempts[39].answers.lab)
+ ;[25,26,28,28,29].forEach((p,i)=>Template.labAction('p'+i+':'+p))
+ ;[0,128,192,208,224].forEach((v,i)=>Template.labAction('o'+i+':'+v))
+ Template.labAction('verify');assert.equal(Study.book().attempts[39].network.step,1)
+ `)
+ b=run(b.save(),'','/urok-039')
+ b.js(`
+ assert.equal(Study.book().attempts[39].network.step,1)
+ assert.equal(Study.book().attempts[39].first.lab,false)
+ Template.labAction('s:192');Template.labAction('r:64');Template.labAction('audit');Template.labAction('check')
+ Template.nav(6);Template.respond('control',Template.entry(39).tests[0][2]);Template.nav(7)
+ assert.equal(demo[39],80);assert.equal(earnedBlockAward(39),null)
+ for(let n=32;n<39;n++)demo[n]=100
+ assert.equal(earnedBlockAward(39),'Повелитель масок')
+ assert.ok(Shifts.invite(39).includes('Shifts.open(4)'))
+ assert.match(nextLessonLink(39),/040.*Знакомство с Wireshark/)
+ Practice.train(39,true);Practice.action(39,'p0:25');assert.match(view.innerHTML,/Прокат/)
+ assert.equal(demo[39],80)
+ `)
+})
+test('Смена IPv4 · ошибочная маска, конфликт, перекрытие и широкая сводка не дают закрыть заявку',()=>{
+ run().js(`
+ Shifts.open(4);Shifts.act('test');Shifts.edit('terminalPrefix','24');Shifts.act('test')
+ assert.doesNotMatch(fields.duty.innerHTML,/duty-measure good/)
+ Shifts.edit('terminalPrefix','25');Shifts.edit('hyp','маска');Shifts.edit('cause','0');Shifts.edit('proof','0');Shifts.act('test');Shifts.act('side');Shifts.act('close')
+ Shifts.act('test');Shifts.edit('instrument','132');Shifts.act('test');Shifts.act('side');assert.doesNotMatch(fields.duty.innerHTML,/duty-measure good/)
+ Shifts.edit('instrument','130');Shifts.edit('hyp','граница');Shifts.edit('cause','0');Shifts.edit('proof','0');Shifts.act('test');Shifts.act('side');Shifts.act('close')
+ Shifts.act('test');Shifts.edit('newBlock','224');Shifts.act('test');assert.doesNotMatch(fields.duty.innerHTML,/duty-measure good/)
+ Shifts.edit('newBlock','192');Shifts.edit('hyp','перекрытие');Shifts.edit('cause','0');Shifts.edit('proof','0');Shifts.act('test');Shifts.act('side');Shifts.act('close')
+ Shifts.act('test');Shifts.edit('aggregate','25');Shifts.act('test');assert.doesNotMatch(fields.duty.innerHTML,/duty-measure good/)
+ assert.equal(JSON.parse(localStorage.getItem('lanw.shift.block.4')).stage,3)
  `)
 })
