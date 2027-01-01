@@ -22,7 +22,7 @@ function videoBlock(n){
       return `<article>
         <div class="videoScreen"><button class="videoPlay" aria-label="Загрузить видео · ${v.author}" onclick="startClip(this,${n},${i},${v.start??0})"><span>${v.topic}</span>
           <svg width="66" height="46" viewBox="0 0 66 46" aria-hidden="true"><rect width="66" height="46" rx="13" fill="#ee1742"/><path d="M27 13L44 23L27 33Z" fill="white"/></svg>
-          <small>${v.duration}</small></button></div>
+          <small>${v.duration||"Длительность не уточнена"}</small></button></div>
         <div class="ytDirect">
           <strong>На YouTube</strong>
           <a target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=${v.id}" aria-label="${v.author} · на YouTube с начала">С начала ↗</a>
@@ -152,3 +152,19 @@ lessonVideos[39]={question:'Почему сводный префикс нель�
  {id:'bBqRGvZMrjc',author:'Сингулярный Эхо',title:'Сетевые маски: полный разбор Cisco CCNA + RFC 950 | IPv4, IPv6, VLSM, практика',duration:'9:05',start:1362,end:1907,at:1362,topic:'Расчёт и проверка подсети',note:'Фрагмент 22:42–31:47: алгоритм расчёта, размеры блоков и диапазоны узлов. Сравни с ведомостью пяти отделов.',language:'Русский',fragment:'22:42–31:47'},
  {id:'Q4MArJTbUwk',author:'Practical Networking',title:'Supernetting, IP Aggregation, and IP Summarization — Subnetting Mastery',duration:'10:27',start:25,end:652,at:25,topic:'Точная агрегация префиксов',note:'Фрагмент 0:25–10:52: сравни точное объединение с более широким блоком. Где появляются лишние адреса?',language:'Английский',fragment:'0:25–10:52'}
 ]}
+
+// Уроки 040–043: подтверждённые публичные ролики и фрагменты по главам.
+// Два подхода на урок; локальные клипы не дублируются.
+const packetVideo=(id,author,title,language,topic,note,start,end)=>({id,author,title,language,topic,note,at:start,duration:Math.floor((end-start)/60)+':'+String((end-start)%60).padStart(2,'0'),fragment:Math.floor(start/60)+':'+String(start%60).padStart(2,'0')+'–'+Math.floor(end/60)+':'+String(end%60).padStart(2,'0'),start,end})
+lessonVideos[40]={question:'Как доказать, что фильтр скрыл строки, но не удалил их?',pair:[
+ packetVideo('xxSM5Ucfrf0','Professor S','Wireshark Intro','Английский','Знакомство с инструментом','Сравни выбор интерфейса, список захвата и панель фильтра.',126,757),
+ packetVideo('-HDpYR_QSFw','Chris Greer','How to Filter Traffic // Intro to Wireshark Tutorial // Lesson 5','Английский','Capture и display filters','Сравни синтаксис фильтров и изменение числа видимых записей.',29,608)]}
+lessonVideos[41]={question:'Какие поля позволяют сопоставить вопрос и ответ ARP?',pair:[
+ packetVideo('0T9WRzHDhlA','xBackend | Parviz Yuldashev','Как работает ARP и почему его так легко обмануть','Русский','ARP и таблица соседей','Сопоставь запрос, ответ и запись. Риск: адрес не является доказательством личности.',25,459),
+ packetVideo('o2LoG-83rp8','danscourses','When do you need the ARP protocol? -Wireshark','Английский','Захват и таблица ARP','Проследи запросы и ответы, затем таблицу в Windows.',0,467)]}
+lessonVideos[42]={question:'Как проверить, что отсутствие ARP связано с кэшем?',pair:[
+ packetVideo('OWRkjpBqpwo','Network is reachable','Домашняя работа PacketTracer 1. Протокол ARP','Русский','Заполнение кэша','Сравни таблицы до и после отправки в учебной сети.',0,463),
+ packetVideo('8v5XUXBT_Mo','The IT Office','What Is ARP (Address Resolution Protocol) and How Does It Work? + Lab with Wireshark','Английский','Очистка кэша и повторный ping','Следи за таблицей и кадрами. Успешный ARP не доказывает доступность сервиса.',78,570)]}
+lessonVideos[43]={question:'Что изменится в Ethernet и IPv4 при отправке через маршрутизатор?',pair:[
+ packetVideo('AWHuY7OcMuM','SimplyExplained','7.2 ARP таблица и ARP протокол','Русский','Как определяется следующий узел','Сравни роли таблицы маршрутизации и ARP. При изменении TTL пересчитывается контрольная сумма IPv4.',0,519),
+ packetVideo('YJGGYKAV4pA','Practical Networking','How Data moves through the Internet - Networking Fundamentals','Английский','Отправка между сетями','Проследи адреса в кадре при переходе от локального к удалённому получателю.',863,1421)]}

@@ -281,3 +281,16 @@
 .home-footer-trainers{display:inline}
 .home-footer a{color:#4c2b9d;font-weight:700;text-decoration:underline;text-underline-offset:2px}
 .home-footer a:hover,.home-footer a:focus-visible{color:#281858}
+
+/* Сетевой анализ: таблица прокручивается внутри стенда, не расширяя страницу. */
+.packet-lab{min-width:0;max-width:100%;display:grid;gap:12px}
+.packet-lab label{display:grid;gap:5px;max-width:100%;min-width:0}
+.packet-lab select,.packet-lab input{max-width:100%;width:100%;min-width:0}
+.packet-scroll{max-width:100%;overflow:auto;border:1px solid #d5d3e6;border-radius:8px}
+.packet-table{border-collapse:collapse;width:100%;font-size:.83rem;text-align:left;background:#fff;color:#2b2948}
+.packet-table th,.packet-table td{padding:7px;border-bottom:1px solid #e6e2f1;white-space:nowrap}
+.packet-table th{background:#e8e5f7;color:#332569}
+.packet-table tr:nth-child(even){background:#f1eef9}
+.packet-table .packet-selected{background:#dbd3fa}
+.packet-table button{padding:4px 8px;min-width:32px}
+.packet-lab .study-bench{overflow-wrap:anywhere}

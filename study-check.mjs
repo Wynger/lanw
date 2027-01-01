@@ -355,11 +355,11 @@ test('Лаборатория · общие режимы вне карточек,
  assert.match(b.js('menu.innerHTML'),/>Лаборатория</)
  const head=b.view.innerHTML,cards=[]
  assert.ok(!head.includes('Practice.train('))
- for(let i=0;i<5;i++){
+ for(let i=0;i<6;i++){
   assert.ok(head.includes('Practice.group('+i+')'))
   b.js('Practice.group('+i+')')
   const group=b.view.innerHTML.split('<section class="panel lab-course">').slice(1)
-  assert.equal(group.length,8)
+  assert.equal(group.length,i===5?4:8)
   cards.push(...group)
  }
  b.js('go(2)')
@@ -367,7 +367,7 @@ test('Лаборатория · общие режимы вне карточек,
   assert.ok(head.includes(action))
   assert.equal(b.view.innerHTML.split(action).length,2)
  }
- assert.equal(cards.length,40)
+ assert.equal(cards.length,44)
  for(const id of cards.keys()){
   assert.ok(cards[id].includes('Practice.train('+id+')'))
   assert.ok(cards[id].includes('Template.open('+id+')'))
@@ -463,7 +463,7 @@ test('План · 401 урок, словарь, награды и поиск п�
  assert.ok(blocks.slice(0,-1).every(g=>g.length===9))
  assert.equal(blocks.at(-1).length,2)
  assert.equal(topics.length,blocks.length)
- assert.equal(Object.keys(modules).length,40)
+ assert.equal(Object.keys(modules).length,44)
  assert.equal(specials[272],'Укротитель точек')
  assert.equal(specials[284],'Верните адрес!')
  assert.match(security[396],/учётной записи/)
@@ -536,7 +536,7 @@ test('401 занятие · опорные темы, сценарии, срок�
   if(n)assert.ok(requires[n].length)
   assert.ok(requires[n].every(k=>Number.isInteger(k)&&k>=0&&k<n),String(n))
   assert.ok(tools[n]&&full(n).includes(tools[n]))
-  if(n>=40){
+  if(n>=44){
    assert.ok(full(n).includes(timing[n]))
    assert.ok(LanMenu.scenarios.get(tools[n]).lessons.includes(n))
    for(const k of requires[n])assert.ok(full(n).includes(lessons[k][0]))
@@ -575,8 +575,8 @@ test('Кабинет · карусели, план, сброс и восстан
  resetCourse(true)
  assert.equal(demo[0],95);assert.equal(demo[1],85)
  assert.equal(Study.queue().length,5)
- for(let n=0;n<40;n++){
-  assert.doesNotMatch(full(n),/В разработке для свободной лаборатории/)
+ for(let n=0;n<44;n++){
+  if(n===41)assert.match(full(n),/В разработке для свободной лаборатории · IP \\/ ARP/);else assert.doesNotMatch(full(n),/В разработке для свободной лаборатории/)
   assert.ok(LanMenu.forLesson(n).length)
   Practice.train(n,true)
   assert.ok(view.innerHTML.includes('Practice.group('+(n>>3)+')'))
@@ -943,4 +943,29 @@ test('Смена IPv4 · ошибочная маска, конфликт, пер
  Shifts.act('test');Shifts.edit('aggregate','25');Shifts.act('test');assert.doesNotMatch(fields.duty.innerHTML,/duty-measure good/)
  assert.equal(JSON.parse(localStorage.getItem('lanw.shift.block.4')).stage,3)
  `)
+})
+
+// Блок сетевого анализа: неправильное действие не даёт зачёт, сохранение
+// восстанавливает стенд. Самостоятельная тренировка не меняет баллы.
+for(const [id,ops] of [
+ [40,['port:0','capture','filter:icmp','check','filter:ip.addr == 192.168.10.11 && ip.addr == 192.168.10.22','filter:']],
+ [41,['row:1','row:3','mac:1']],
+ [42,['send','send','clear','send','proof:1']],
+ [43,['capture','row:2','field0:0','field1:2','field2:0','field3:3']]
+])test('Пакетный анализ · сценарий, восстановление и зачёт '+id,()=>{
+ let b=run(null,'','/urok-0'+id)
+ assert.match(b.view.innerHTML,new RegExp('workshop-0'+id))
+ b.js(`const u=Template.entry(${id});const x=u.lab.init();assert.equal(u.lab.apply(x,'check').pass,false)
+ Template.nav(1);Template.reveal(true);Template.nav(2);Template.nav(3);Template.example();
+ Template.respond('case1',u.cases[1][2]);Template.respond('case2',u.cases[2][2]);Template.nav(4);Template.respond('forecast',u.forecast[2]);Template.nav(5);
+ Template.labAction('check');assert.ok(!Study.book().attempts[${id}].answers.lab)`)
+ const initOps=ops.slice(0,2)
+ for(const op of initOps)b.js('Template.labAction('+JSON.stringify(op)+')')
+ const prior=b.js('JSON.stringify(Study.book().attempts['+id+'].network)')
+ b=run(b.save(),'','/urok-0'+id)
+ assert.equal(b.js('JSON.stringify(Study.book().attempts['+id+'].network)'),prior)
+ for(const op of ops.slice(2))b.js('Template.labAction('+JSON.stringify(op)+')')
+ b.js(`const entry=Template.entry(${id});Template.labAction('check');assert.ok(Study.book().attempts[${id}].answers.lab);
+ Template.nav(6);Template.respond('control',entry.tests[0][2]);Template.nav(7);assert.equal(demo[${id}],80);
+ Practice.train(${id},true);assert.equal(demo[${id}],80)`)
 })
