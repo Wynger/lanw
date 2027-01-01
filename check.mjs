@@ -221,3 +221,35 @@ test('036–039 · уникальные сцены, результаты и оз
   }
  }
 })
+
+// Контроль учебных PCAP: формат Ethernet, корректные границы записей и
+// ожидаемое количество кадров ARP. Файлы не содержат реального трафика.
+test('040–043 · учебные файлы PCAP',()=>{
+ for(const [name,count,arp] of [['040',7,2],['041',6,4],['042-cold',4,2],['042-warm',2,0],['043',3,2]]){
+  const b=read('dist/lab'+name+'.pcap')
+  assert.equal(b.readUInt32LE(0),0xa1b2c3d4)
+  assert.equal(b.readUInt32LE(20),1)
+  let offset=24,n=0,a=0
+  while(offset<b.length){
+   const len=b.readUInt32LE(offset+8)
+   assert.equal(len,b.readUInt32LE(offset+12))
+   assert.ok(len>=60&&offset+16+len<=b.length)
+   const kind=b.readUInt16BE(offset+16+12)
+   assert.ok([0x0800,0x0806].includes(kind));if(kind===0x0806)a++
+   offset+=16+len;n++
+  }
+  assert.equal(offset,b.length);assert.equal(n,count);assert.equal(a,arp)
+ }
+})
+
+test('040–043 · уникальные сцены, результаты и озвучка',()=>{
+ const seen=[]
+ for(const id of ['040','041','042','043']){
+  for(const path of ['workshop-'+id+'.png','victory-'+id+'.png','scene'+id+'.mp3']){
+   const buf=read('dist/'+path);assert.ok(buf.length>1024,path)
+   assert.ok(!seen.some(b=>b.equals(buf)),path);seen.push(buf)
+   if(path.endsWith('.png')){assert.equal(buf.toString('ascii',1,4),'PNG');assert.equal(buf.readUInt32BE(16),buf.readUInt32BE(20))}
+   else assert.ok(buf.toString('ascii',0,3)==='ID3'||(buf[0]===255&&(buf[1]&224)===224))
+  }
+ }
+})

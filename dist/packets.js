@@ -24,7 +24,8 @@
  const table=(rows,selected=-1,clickable=false)=>'<div class="packet-scroll"><table class="packet-table"><thead><tr><th>№</th><th>Источник</th><th>Назначение</th><th>Протокол</th><th>Описание</th></tr></thead><tbody>'+rows.map((r,i)=>'<tr class="'+(i===selected?'packet-selected':'')+'"><td>'+(clickable?btn('row:'+i,r.no??i+1):r.no??i+1)+'</td><td>'+r.src+'</td><td>'+r.dst+'</td><td>'+r.proto+'</td><td>'+r.info+'</td></tr>').join('')+'</tbody></table></div>'
  const details=r=>r?'<div class="study-bench"><strong>Поля кадра</strong><p>Ethernet source: '+r.smac+'<br>Ethernet destination: '+r.dmac+'</p><p>'+(r.op?'ARP opcode: '+r.op+' · Sender IP: '+r.src+' · Target IP: '+r.dst:'IPv4 source: '+r.src+' · IPv4 destination: '+r.dst)+'</p></div>':'<p>Выбери строку для просмотра полей.</p>'
  const select=(label,op,items,value)=>'<label>'+label+'<select onchange="Template.labAction(\''+op+':\'+this.value)"><option value="-1">Выбери</option>'+items.map((v,i)=>'<option value="'+i+'" '+(i===value?'selected':'')+'>'+v+'</option>').join('')+'</select></label>'
- const shell=(name,body,done)=>'<div class="packet-lab"><div class="label">LANW · модель сетевого анализа</div><h3>'+name+'</h3><p>Синтетические кадры из изолированной учебной сети. Захват реального трафика не производится.</p>'+body+(done?'':'<p>'+btn('reset','Начать заново')+'</p>')+'</div>'
+ const pcap=(n)=>'<p class="study-bench">Проверь отдельно в установленном Wireshark: '+(n===42?'<a href="lab042-cold.pcap" download>Холодный захват (PCAP)</a> · <a href="lab042-warm.pcap" download>Тёплый захват (PCAP)</a>':'<a href="lab0'+n+'.pcap" download>Скачать учебную запись (PCAP)</a>')+'. Открой через File → Open, файл не содержит производственных данных.</p>'
+ const shell=(name,body,done,n)=>'<div class="packet-lab"><div class="label">LANW · модель сетевого анализа</div><h3>'+name+'</h3><p>Синтетические кадры из изолированной учебной сети. Захват реального трафика не производится.</p>'+body+pcap(n)+(done?'':'<p>'+btn('reset','Начать заново')+'</p>')+'</div>'
  const fail=message=>({pass:false,message}),ok=message=>({message})
  const bounded=(x,lo,hi)=>Number.isInteger(x)&&x>=lo&&x<=hi
  // 040: выбор интерфейса, применение фильтра, возврат к полному захвату.
@@ -50,7 +51,7 @@
   },
   render(x,done){
    const rows=x.port===0?filter(capture,x.f)||[]:[],r=rows[x.selected]
-   return shell('Захват и фильтр отображения','<p>Оставь IPv4-диалог '+A+' ↔ '+B+' в обоих направлениях, затем верни полный список.</p>'+(!x.started?select('Интерфейс','port',['Ethernet · стенд','Служебный'],x.port)+btn('capture','Открыть учебный захват',x.port<0):'<label>Display filter <input id="packet-filter" value="'+esc(x.f)+'" placeholder="ip.addr == …"></label><button onclick="Template.labAction(\'filter:\'+document.getElementById(\'packet-filter\').value)">Применить</button> '+btn('filter:','Очистить')+'<p>Показано '+rows.length+' / '+(x.port===0?capture.length:0)+'</p>'+table(rows,x.selected,true)+details(r)+'<p>'+btn('check','Сдать лабораторную',done)+'</p>'),done)
+   return shell('Захват и фильтр отображения','<p>Оставь IPv4-диалог '+A+' ↔ '+B+' в обоих направлениях, затем верни полный список.</p>'+(!x.started?select('Интерфейс','port',['Ethernet · стенд','Служебный'],x.port)+btn('capture','Открыть учебный захват',x.port<0):'<label>Display filter <input id="packet-filter" value="'+esc(x.f)+'" placeholder="ip.addr == …"></label><button onclick="Template.labAction(\'filter:\'+document.getElementById(\'packet-filter\').value)">Применить</button> '+btn('filter:','Очистить')+'<p>Показано '+rows.length+' / '+(x.port===0?capture.length:0)+'</p>'+table(rows,x.selected,true)+details(r)+'<p>'+btn('check','Сдать лабораторную',done)+'</p>'),done,40)
   }
  }
  // 041: просмотр именно вопроса и парного ответа, затем запись соответствия.
@@ -67,7 +68,7 @@
   },
   render(x,done){
    const rows=[arp(1,D,md,G),arp(1,A,ma,B),arp(2,G,mg,D,md),arp(2,B,mb,A,ma),ip(A,B,ma,mb),ip(B,A,mb,ma,'ICMP','Echo reply')]
-   return shell('Декодирование ARP','<p>Нужно найти соответствие '+B+' для машины '+A+'. Открой строки вопроса и ответа.</p>'+table(rows,x.row,true)+details(rows[x.row])+select('MAC для '+B,'mac',[mg,mb,ma,md],x.mac)+btn('check','Сдать лабораторную',done),done)
+   return shell('Декодирование ARP','<p>Нужно найти соответствие '+B+' для машины '+A+'. Открой строки вопроса и ответа.</p>'+table(rows,x.row,true)+details(rows[x.row])+select('MAC для '+B,'mac',[mg,mb,ma,md],x.mac)+btn('check','Сдать лабораторную',done),done,41)
   }
  }
  // 042: динамический кэш сохраняется после отправки. Сравнение холодного и
@@ -86,7 +87,7 @@
   },
   render(x,done){
    const n=x.runs.at(-1),rows=n===2?exchange(B,mb):n===0?exchange(B,mb).slice(2):[]
-   return shell('Кэш соседей','<p>Выполни два запроса подряд, сравни захват, удали только учебную динамическую запись и повтори.</p><div class="study-bench">Таблица соседей: '+(x.cache?B+' → '+mb+' (динамическая)':'запись отсутствует')+'</div><p>'+btn('send','Отправить ping',done||x.runs.length>=6)+' '+btn('clear','Удалить запись',done||x.runs.length<2)+'</p><p>История ARP-кадров по прогонам: '+(x.runs.join(' → ')||'ещё нет')+'</p>'+table(rows)+select('Причина исчезновения ARP','proof',['Кадры не передаются','Адрес уже известен из кэша','IP сменился'],x.proof)+btn('check','Сдать лабораторную',done),done)
+   return shell('Кэш соседей','<p>Выполни два запроса подряд, сравни захват, удали только учебную динамическую запись и повтори.</p><div class="study-bench">Таблица соседей: '+(x.cache?B+' → '+mb+' (динамическая)':'запись отсутствует')+'</div><p>'+btn('send','Отправить ping',done||x.runs.length>=6)+' '+btn('clear','Удалить запись',done||x.runs.length<2)+'</p><p>История ARP-кадров по прогонам: '+(x.runs.join(' → ')||'ещё нет')+'</p>'+table(rows)+select('Причина исчезновения ARP','proof',['Кадры не передаются','Адрес уже известен из кэша','IP сменился'],x.proof)+btn('check','Сдать лабораторную',done),done,42)
   }
  }
  // 043: четыре адреса первого кадра. Эталон рассчитывается для заданной
@@ -106,7 +107,7 @@
   },
   render(x,done){
    const rows=[arp(1,A,ma,G),arp(2,G,mg,A,ma),ip(A,C,ma,mg)]
-   return shell('Первый кадр с IPv4-пакетом до шлюза','<div class="study-bench"><b>ПК A</b> '+A+'/24 → <b>Шлюз</b> '+G+' → <b>Сервер C</b> '+C+'/24<p>MAC ПК: '+ma+' · MAC шлюза: '+mg+' · MAC сервера: '+mc+'</p></div><p>Открой захват на ПК, затем строку IP-пакета. Заполни четыре поля первого кадра с IPv4-пакетом.</p>'+btn('capture','Открыть захват',x.captured||done)+(x.captured?table(rows,-1,true)+(x.inspected?details(rows[2]):''):'')+['Ethernet source','Ethernet destination','IPv4 source','IPv4 destination'].map((l,i)=>select(l,'field'+i,i<2?[ma,mb,mg,mc]:[A,B,G,C],x.fields[i])).join('')+btn('check','Сдать лабораторную',done),done)
+   return shell('Первый кадр с IPv4-пакетом до шлюза','<div class="study-bench"><b>ПК A</b> '+A+'/24 → <b>Шлюз</b> '+G+' → <b>Сервер C</b> '+C+'/24<p>MAC ПК: '+ma+' · MAC шлюза: '+mg+' · MAC сервера: '+mc+'</p></div><p>Открой захват на ПК, затем строку IP-пакета. Заполни четыре поля первого кадра с IPv4-пакетом.</p>'+btn('capture','Открыть захват',x.captured||done)+(x.captured?table(rows,-1,true)+(x.inspected?details(rows[2]):''):'')+['Ethernet source','Ethernet destination','IPv4 source','IPv4 destination'].map((l,i)=>select(l,'field'+i,i<2?[ma,mb,mg,mc]:[A,B,G,C],x.fields[i])).join('')+btn('check','Сдать лабораторную',done),done,43)
   }
  }
  const data=[
@@ -162,7 +163,7 @@
  // Регистрация четырёх самостоятельных занятий в общем шаблоне.
  for(const [i,d] of data.entries()){
   const n=40+i,id='0'+n,place='Заводская лаборатория'
-  const egg=['left:80%;top:9%;width:14%;height:13%','left:75%;top:2%;width:13%;height:11%','left:81%;top:3%;width:12%;height:10%','left:72%;top:5%;width:23%;height:28%'][i]
+  const egg=['left:80%;top:9%;width:14%;height:13%','left:75%;top:2%;width:13%;height:11%','left:81%;top:3%;width:12%;height:10%','left:79%;top:3%;width:13%;height:12%'][i]
   extraLessons[n]={place,scene:d.title,post:d.success+'! '+d.goal+'.',win:d.success}
   Template.register(n,{...d,place,version:3,credit:Template.entry(22).credit,videos:lessonVideos[n].pair.map(v=>({...v,youtube:true})),
    scene:{title:d.title,src:'scene'+id+'.mp3',slides:d.speech.map((line,j)=>[j*10,d.labels[j],line]),motion:d.motion},
