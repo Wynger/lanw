@@ -229,7 +229,7 @@
  ]
  // Регистрация самостоятельных занятий в общем шаблоне.
  for(const [i,d] of data.entries()){
-  const n=40+i,id='0'+n,place='Заводская лаборатория',artVersion=[40,41,44,45].includes(n)?'hands4':n>=41&&n<=43?'portrait3':'portrait2'
+  const n=40+i,id='0'+n,place='Заводская лаборатория',artVersion=[40,41,44].includes(n)?'tribal5':n===45?'hands4':n>=41&&n<=43?'portrait3':'portrait2'
   const egg=['left:80%;top:9%;width:14%;height:13%','left:75%;top:2%;width:13%;height:11%','left:81%;top:3%;width:12%;height:10%','left:79%;top:3%;width:13%;height:12%','left:76%;top:2%;width:18%;height:25%','left:84%;top:5%;width:15%;height:15%'][i]
   extraLessons[n]={place,scene:d.title,post:d.success+'! '+d.goal+'.',win:d.success}
   Template.register(n,{...d,place,version:3,credit:Template.entry(22).credit,videos:lessonVideos[n].pair.map(v=>({...v,youtube:true})),
