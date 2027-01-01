@@ -168,3 +168,9 @@ lessonVideos[42]={question:'Как проверить, что отсутстви
 lessonVideos[43]={question:'Что изменится в Ethernet и IPv4 при отправке через маршрутизатор?',pair:[
  packetVideo('AWHuY7OcMuM','SimplyExplained','7.2 ARP таблица и ARP протокол','Русский','Как определяется следующий узел','Сравни роли таблицы маршрутизации и ARP. При изменении TTL пересчитывается контрольная сумма IPv4.',0,519),
  packetVideo('YJGGYKAV4pA','Practical Networking','How Data moves through the Internet - Networking Fundamentals','Английский','Отправка между сетями','Проследи адреса в кадре при переходе от локального к удалённому получателю.',863,1421)]}
+lessonVideos[44]={question:'Что изменилось на новом Ethernet-участке, что сохранилось в IPv4 и зачем уменьшается TTL?',pair:[
+ packetVideo('qJcpxJVsVBs','N_G','TTL или время жизни IP-пакета. Как работает защита от петель маршрутизации','Русский','TTL на стенде','Сравни нормальный путь и петлю. Почему пакет с исчерпанным TTL не пересылается?',15,667),
+ packetVideo('xUWxfWYQuZM','NetworkBruh','1.3.c TTL (Time To Live) - CCNP Route Exam 300-101 v2.0','Английский','TTL на маршруте','Обрати внимание: считаем переходы через роутеры, а не количество устройств на схеме.',0,625)]}
+lessonVideos[45]={question:'Как отличить отсутствие ответа от явно полученного служебного сообщения и не сделать лишний вывод о сервисе?',pair:[
+ packetVideo('9iG6ECpF-ko','Andrey Sozykin','Протокол ICMP | Курс «Компьютерные сети»','Русский','Типы и коды ICMP','Сопоставь типы 0, 8, 3 и 11. Почему IP не обещает доставку?',0,442),
+ packetVideo('zAEyHvhCYG4','Pedro Lino Cáceres','ICMP explicado: cómo ayuda a diagnosticar problemas de red','Испанский','ICMP и захват Wireshark','В практической части сравни Echo Request, Echo Reply и Destination Unreachable; при необходимости используй субтитры.',0,633)]}

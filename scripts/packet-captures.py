@@ -1,4 +1,4 @@
-"""Создаёт синтетические Ethernet/IPv4-записи для занятий 040–043.
+"""Создаёт синтетические Ethernet/IPv4-записи для занятий 040–045.
 Никаких запросов в сеть: только запись байтов с вымышленными адресами.
 Поля соответствуют учебным стендам в dist/packets.js. Запуск из корня."""
 import struct, socket
@@ -17,7 +17,7 @@ def eth(s,d,t,body):
 def arp(op,s,sm,d,dm=b'\0'*6):
     body=struct.pack('!HHBBH',1,0x0800,6,4,op)+sm+p(s)+dm+p(d)
     return eth(sm,bc if op==1 else dm,0x0806,body)
-def ipv4(s,d,sm,dm,kind=1,reply=False):
+def ipv4(s,d,sm,dm,kind=1,reply=False,ttl=64,ident=1):
     if kind==1:
         data=b'LANW laboratory test'
         body=struct.pack('!BBHHH',0 if reply else 8,0,0,1,1)+data
@@ -25,18 +25,35 @@ def ipv4(s,d,sm,dm,kind=1,reply=False):
     else:
         data=b'LANW sensor'
         body=struct.pack('!HHHH',5000 if reply else 5001,5001 if reply else 5000,8+len(data),0)+data
-    h=struct.pack('!BBHHHBBH4s4s',0x45,0,20+len(body),1,0,64,kind,0,p(s),p(d))
+    h=struct.pack('!BBHHHBBH4s4s',0x45,0,20+len(body),ident,0,ttl,kind,0,p(s),p(d))
     h=h[:10]+struct.pack('!H',csum(h))+h[12:]
     return eth(sm,dm,0x0800,h+body)
 def exchange(dest,mac):
     return [arp(1,A,ma,dest),arp(2,dest,mac,A,ma),ipv4(A,dest,ma,mac),ipv4(dest,A,mac,ma,reply=True)]
-def write(name,rows):
+def write(name,rows,times=None):
     data=struct.pack('<IHHIIII',0xa1b2c3d4,2,4,0,0,65535,1)
     for i,frame in enumerate(rows):
-        data+=struct.pack('<IIII',1700000000,i*1000,len(frame),len(frame))+frame
+        us=times[i] if times is not None else i*1000
+        data+=struct.pack('<IIII',1700000000+us//1000000,us%1000000,len(frame),len(frame))+frame
     Path('dist',name).write_bytes(data)
 write('lab040.pcap',[ipv4(D,A,md,ma),*exchange(B,mb),ipv4(A,D,ma,md,17),ipv4(D,A,md,ma,17,True)])
 write('lab041.pcap',[arp(1,D,md,G),arp(1,A,ma,B),arp(2,G,mg,D,md),arp(2,B,mb,A,ma),ipv4(A,B,ma,mb),ipv4(B,A,mb,ma,reply=True)])
 write('lab042-cold.pcap',exchange(B,mb))
 write('lab042-warm.pcap',exchange(B,mb)[2:])
 write('lab043.pcap',[arp(1,A,ma,G),arp(2,G,mg,A,ma),ipv4(A,C,ma,mg)])
+
+# Один Echo Request на двух последовательных Ethernet-участках, корректные контрольные суммы.
+mgr=bytes.fromhex('020000002001')
+write('lab044-in.pcap',[ipv4(A,C,ma,mg,ttl=64,ident=440)])
+write('lab044-out.pcap',[ipv4(A,C,mgr,mc,ttl=63,ident=440)])
+# ICMP type 3/code 0 содержит исходный IPv4-заголовок и первые 8 байт данных.
+silent='192.168.20.34'
+unreachable='192.168.30.77'
+request=ipv4(A,unreachable,ma,mg,ident=453)
+quoted=request[14:14+28]
+body=struct.pack('!BBHI',3,0,0,0)+quoted
+body=body[:2]+struct.pack('!H',csum(body))+body[4:]
+h=struct.pack('!BBHHHBBH4s4s',0x45,0,20+len(body),454,0,64,1,0,p(G),p(A))
+h=h[:10]+struct.pack('!H',csum(h))+h[12:]
+error=eth(mg,ma,0x0800,h+body)
+write('lab045.pcap',[ipv4(A,B,ma,mb,ident=451),ipv4(B,A,mb,ma,reply=True,ident=452),ipv4(A,silent,ma,mg,ident=455),request,error],[0,12000,2000000,4000000,4010000])
