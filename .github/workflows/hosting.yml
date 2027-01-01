@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['dist/**', 'firebase.json', 'lesson-pages.mjs', 'check.mjs']
+    paths: ['dist/**', 'firebase.json', 'lesson-pages.mjs', 'check.mjs', '.github/workflows/hosting.yml', 'hosting-retain.mjs']
 permissions:
   contents: read
 concurrency:
@@ -31,4 +31,8 @@ jobs:
           project_id: lan-wynger
           workload_identity_provider: projects/328475294835/locations/global/workloadIdentityPools/lanw-gh-1513815638/providers/github
           service_account: lanw-hosting@lan-wynger.iam.gserviceaccount.com
+      - name: Retain five Hosting versions
+        run: node hosting-retain.mjs
       - run: firebase deploy --only hosting --project lan-wynger --non-interactive
+      - name: Verify Hosting retention after deployment
+        run: node hosting-retain.mjs
