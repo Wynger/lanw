@@ -3,10 +3,13 @@
 .duty-card,.duty-grid article{min-width:0;border:1px solid #ddd7f5;border-radius:18px;background:#f8f7ff;color:#292450;padding:clamp(16px,2vw,26px);overflow-wrap:anywhere}
 /* Карточка объекта, подсветка фокуса и шкала завершения. */
 .duty-card{display:grid;gap:10px;text-align:left;align-content:start;font-size:1rem;font-weight:500;line-height:1.45}
-.duty-card:hover,.duty-card:focus-visible{border-color:#7656dc;background:#f0edff}
+/* Светлая карточка не должна наследовать белый текст глобального button:hover.
+   Цвет берём из тёмной части градиента верхнего меню; подписи также читаемы. */
+.duty-card:hover,.duty-card:focus-visible{border-color:#7656dc;background:#f0edff;color:#100e31}
 .duty-card strong{font-size:1.35rem}
 .duty-card progress{width:100%;height:10px;accent-color:#6940cc}
 .duty-card span:last-child{font-weight:750;color:#5835b4}
+.duty-card:is(:hover,:focus-visible) span{color:#100e31}
 .duty-head{margin:24px 0 12px}
 .duty-head h2,.duty-grid h3{margin:6px 0}
 /* Общие поля для новых смен и рыбной фермы. */
