@@ -229,15 +229,15 @@
  ]
  // Регистрация самостоятельных занятий в общем шаблоне.
  for(const [i,d] of data.entries()){
-  const n=40+i,id='0'+n,place='Заводская лаборатория'
+  const n=40+i,id='0'+n,place='Заводская лаборатория',artVersion=n>=41&&n<=43?'portrait3':'portrait2'
   const egg=['left:80%;top:9%;width:14%;height:13%','left:75%;top:2%;width:13%;height:11%','left:81%;top:3%;width:12%;height:10%','left:79%;top:3%;width:13%;height:12%','left:76%;top:2%;width:18%;height:25%','left:84%;top:5%;width:15%;height:15%'][i]
   extraLessons[n]={place,scene:d.title,post:d.success+'! '+d.goal+'.',win:d.success}
   Template.register(n,{...d,place,version:3,credit:Template.entry(22).credit,videos:lessonVideos[n].pair.map(v=>({...v,youtube:true})),
    scene:{title:d.title,src:'scene'+id+'.mp3',slides:d.speech.map((line,j)=>[j*10,d.labels[j],line]),motion:d.motion},
-   picture:()=>'<div class="pilot-art"><img src="workshop-'+id+'.png?v=portrait2" alt="Олег и Кира: '+d.title+'"><button id="visitor" style="'+egg+'" class="pilot-egg'+(states[n].found?' caught':'')+'" aria-label="Найти пришельца" aria-pressed="'+!!states[n].found+'" onclick="Template.findGuest()"></button></div>',
+   picture:()=>'<div class="pilot-art"><img src="workshop-'+id+'.png?v='+artVersion+'" alt="Олег и Кира: '+d.title+'"><button id="visitor" style="'+egg+'" class="pilot-egg'+(states[n].found?' caught':'')+'" aria-label="Найти пришельца" aria-pressed="'+!!states[n].found+'" onclick="Template.findGuest()"></button></div>',
    theory:'<div class="story000">'+d.theory+'</div>',recallDiagram:ok=>Template.recallMap(ok?d.diagram:d.diagram.replace(/→ [^→]+$/,'→ ?')),placeholder:'Объясни своими словами',alternatives:'<p>Сопоставь наблюдение и уровень сети.</p>',
    issue:d.issue||d.goal,cue:'Сначала наблюдение, затем проверка гипотезы.',controlIntro:'Новая ситуация — объясни вывод по данным.',reviews:[...d.tests,d.cases[2]],
-   result:a=>'<div class="study-intro"><div>'+d.lab.render(a.network,true)+awardRow(n)+'<button onclick="sharePost('+n+')">Пост для соцсетей</button></div><img class="pilot-win" src="victory-'+id+'.png?v=portrait2" alt="'+d.success+'"></div>'
+   result:a=>'<div class="study-intro"><div>'+d.lab.render(a.network,true)+awardRow(n)+'<button onclick="sharePost('+n+')">Пост для соцсетей</button></div><img class="pilot-win" src="victory-'+id+'.png?v='+artVersion+'" alt="'+d.success+'"></div>'
   })
  }
 })()
