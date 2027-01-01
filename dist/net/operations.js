@@ -121,5 +121,16 @@ const LanOps=(()=>{
   }
   throw Error('Команда не поддерживается. Введи help для списка команд.')
  }
- return {run,commands,events,configure,stamp,identity,address,managed}
+ // В песочнице одна сеть /24. Мосты не уменьшают TTL.
+ function trace(net,n,dst){
+  if(!dst||dst===n||!address(dst))throw Error('Выбери другой адресованный узел.')
+  const probe=net.send('ping-series',{from:n.id,to:dst.id,count:3})
+  const cells=[]
+  return ()=>{
+   const r=probe()
+   cells.push(r.ok?'Echo Reply':'*')
+   return {done:r.sent===3,text:'ICMP · '+address(n)+' → '+address(dst)+'\nTTL 1 · '+cells.join(' | ')+(r.sent===3?'\n'+(r.replies?'Цель ответила · '+r.replies+' из 3':'Нет ответа за три пробы. Проверь порты и линии.'):'')}
+  }
+ }
+ return {trace,run,commands,events,configure,stamp,identity,address,managed}
 })()

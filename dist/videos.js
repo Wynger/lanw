@@ -174,3 +174,6 @@ lessonVideos[44]={question:'Что изменилось на новом Ethernet
 lessonVideos[45]={question:'Как отличить отсутствие ответа от явно полученного служебного сообщения и не сделать лишний вывод о сервисе?',pair:[
  packetVideo('9iG6ECpF-ko','Andrey Sozykin','Протокол ICMP | Курс «Компьютерные сети»','Русский','Типы и коды ICMP','Сопоставь типы 0, 8, 3 и 11. Почему IP не обещает доставку?',0,442),
  packetVideo('zAEyHvhCYG4','Pedro Lino Cáceres','ICMP explicado: cómo ayuda a diagnosticar problemas de red','Испанский','ICMP и захват Wireshark','В практической части сравни Echo Request, Echo Reply и Destination Unreachable; при необходимости используй субтитры.',0,633)]}
+lessonVideos[46]={question:'Как по TTL исходной пробы и типу ICMP понять, кто ответил и что означает пропуск между двумя ответами?',pair:[
+ packetVideo('pBcerifwvek','VK Team','3. LINUX. Linux и сеть (основы) | Технострим','Русский','От маршрутизатора к трассировке','На 28:11 обрати внимание на поле TTL. Как ограничение жизни пакета помогает увидеть путь?',1469,1909),
+ packetVideo('xhL5Usvklpo','David Bombal','Traceroute explained // Featuring Elon Musk // Demo with Windows, Linux, macOS','Английский','Windows tracert в Wireshark','С 4:10 сравни захват с выводом команды. Найди пробы с разным TTL и посмотри, откуда приходят ответы.',152,618)]}

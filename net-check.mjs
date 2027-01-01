@@ -323,6 +323,8 @@ test('Свободная лаборатория · данные платы, мо
  for(const path of ['System / Resources','System / RouterBOARD','Bridge / Hosts','Bridge / Ports','Bridge / Bridge','IP / Firewall / Connections','Tools / Packet Sniffer','Interfaces / Ethernet']){
    assert.ok(m.actions[path]);assert.equal(m.pending(path),undefined)
  }
+ assert.equal(m.actions['Tools / Traceroute'],'page:trace')
+ assert.match(win('trace'),/Запустить трассировку/)
  assert.match(win('resources'),/Board Name/)
  assert.match(win('board',router),/Current Firmware/)
  assert.match(win('ethernet'),/Предел порта/)
@@ -450,4 +452,14 @@ test('IPv4 · аудит плана, границы, вместимость, т�
  assert.equal(ip.auditPlan('192.168.46.0',24,[row('X','192.168.46.193',28,3)]).ok,false)
  assert.equal(ip.auditPlan('192.168.46.0',24,[row('X','192.168.46.192',28,15)]).ok,false)
  assert.equal(ip.auditPlan('192.168.46.0',24,[row('X','192.168.47.0',28,3)]).ok,false)
+})
+test('046 · Traceroute в подсети песочницы учитывает состояние порта',()=>{
+ const ops=runInNewContext(source+'\n;LanOps'),net=S.build(),sw=net.node('n2'),cam=net.state.nodes.find(n=>n.name==='CAM-03')
+ const step=ops.trace(net,sw,cam)
+ assert.match(step().text,/TTL 1 · Echo Reply/)
+ net.setPort('n2p2',false)
+ assert.match(step().text,/Echo Reply \| \*/)
+ assert.match(step().text,/1 из 3/)
+ const again=ops.trace(net,sw,cam)
+ again();again();assert.match(again().text,/Нет ответа/)
 })

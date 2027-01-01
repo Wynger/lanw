@@ -113,8 +113,9 @@ const LanPanels=(()=>{
   const menu=LanOps.managed(n)?LanMenu.render(v.page):'<div class="lan-endpoint">'+btn('page:ports','Interfaces')+btn('page:ip','IP')+btn('page:identity','Имя')+(n.type==='camera'?'':btn('tab:cli','Terminal'))+btn('journal','Log')+'</div>'
   const targets=net.state.nodes.filter(t=>t!==n&&LanOps.address(t))
   const ping=targets.length?`<div class="net-tools"><select id="net-ping" aria-label="Получатель Ping">${options(targets.map(t=>[t.id,LanOps.identity(t)]),v.target)}</select>${btn('ping','Запустить Ping')}</div><pre id="net-echo" role="log" class="lan-echo">${esc(v.reply||'Выбери узел учебной сети.')}</pre>`:'Добавь второй узел в топологию.'
+  const trace=targets.length?'<p>Trace To · ICMP · Max Hops 1 · Count 3</p><div class="net-tools"><select id="net-ping" aria-label="Адрес трассировки">'+options(targets.map(t=>[t.id,LanOps.identity(t)+' · '+LanOps.address(t)]),v.target)+'</select>'+btn('trace','Запустить трассировку')+'</div><pre id="net-echo" role="log" class="lan-echo">'+esc(v.reply||'Выбери адрес учебной сети.')+'</pre><small>Одна подсеть /24. Коммутаторы не уменьшают TTL. Звёздочка означает отсутствие ответа на пробу. Для маршрута через два роутера открой тренировку 046.</small>':'Добавь второй узел в топологию.'
   const brand=($('brand')?.innerHTML||'LANW').replace(/<defs>[\s\S]*?<\/defs>/,'')
-  const content=LanOps.managed(n)&&diagnostics(net,n,s,v,targets)|| (v.page==='ping'?ping:v.page==='ports'?ports(net,n,s):v.page==='ip'?
+  const content=LanOps.managed(n)&&diagnostics(net,n,s,v,targets)|| (v.page==='trace'?trace:v.page==='ping'?ping:v.page==='ports'?ports(net,n,s):v.page==='ip'?
     addresses(n):
     esc(n.name)+' · '+esc(LanCore.types.get(n.type).label))
   return `<div class="lan-caption">LANW · Интерфейс <small>Учебная среда</small></div>

@@ -359,7 +359,7 @@ test('Лаборатория · общие режимы вне карточек,
   assert.ok(head.includes('Practice.group('+i+')'))
   b.js('Practice.group('+i+')')
   const group=b.view.innerHTML.split('<section class="panel lab-course">').slice(1)
-  assert.equal(group.length,i===5?6:8)
+  assert.equal(group.length,i===5?7:8)
   cards.push(...group)
  }
  b.js('go(2)')
@@ -367,7 +367,7 @@ test('Лаборатория · общие режимы вне карточек,
   assert.ok(head.includes(action))
   assert.equal(b.view.innerHTML.split(action).length,2)
  }
- assert.equal(cards.length,46)
+ assert.equal(cards.length,47)
  for(const id of cards.keys()){
   assert.ok(cards[id].includes('Practice.train('+id+')'))
   assert.ok(cards[id].includes('Template.open('+id+')'))
@@ -463,7 +463,7 @@ test('План · 401 урок, словарь, награды и поиск п�
  assert.ok(blocks.slice(0,-1).every(g=>g.length===9))
  assert.equal(blocks.at(-1).length,2)
  assert.equal(topics.length,blocks.length)
- assert.equal(Object.keys(modules).length,46)
+ assert.equal(Object.keys(modules).length,47)
  assert.equal(specials[272],'Укротитель точек')
  assert.equal(specials[284],'Верните адрес!')
  assert.match(security[396],/учётной записи/)
@@ -536,7 +536,7 @@ test('401 занятие · опорные темы, сценарии, срок�
   if(n)assert.ok(requires[n].length)
   assert.ok(requires[n].every(k=>Number.isInteger(k)&&k>=0&&k<n),String(n))
   assert.ok(tools[n]&&full(n).includes(tools[n]))
-  if(n>=46){
+  if(n>=47){
    assert.ok(full(n).includes(timing[n]))
    assert.ok(LanMenu.scenarios.get(tools[n]).lessons.includes(n))
    for(const k of requires[n])assert.ok(full(n).includes(lessons[k][0]))
@@ -953,7 +953,8 @@ for(const [id,ops] of [
  [42,['send','send','clear','send','proof:1']],
  [43,['capture','row:2','field0:0','field1:2','field2:0','field3:3']],
  [44,['open:0','open:1','field0:0','field1:0','field2:1','field3:1','field4:0','expired:1']],
- [45,['ping:0','view:0','ping:1','view:1','ping:2','view:2','answer0:0','answer1:1','answer2:2','source:1','limit:2']]
+ [45,['ping:0','view:0','ping:1','view:1','ping:2','view:2','answer0:0','answer1:1','answer2:2','source:1','limit:2']],
+ [46,['ttl1','ttl2','ttl3','inspect','first:1','gap:2','end:0','back:1']]
 ])test('Пакетный анализ · сценарий, восстановление и зачёт '+id,()=>{
  let b=run(null,'','/urok-0'+id)
  assert.match(b.view.innerHTML,new RegExp('workshop-0'+id))
@@ -972,9 +973,9 @@ for(const [id,ops] of [
  Practice.train(${id},true);assert.equal(demo[${id}],80)`)
 })
 
-test('044–045 · задания содержат контекст и критерии, случайный ответ без наблюдения не засчитывается',()=>{
+test('044–046 · задания содержат контекст и критерии, случайный ответ без наблюдения не засчитывается',()=>{
  run().js(`
- for(const n of [44,45]){
+ for(const n of [44,45,46]){
   const u=Template.entry(n);assert.ok(u.issue.length>35);assert.ok(u.goal.length>80);
   for(const [question] of [...u.cases,u.forecast,...u.tests])assert.ok(question.length>90, question);
   const x=u.lab.init();assert.equal(u.lab.apply(x,'check').pass,false);
@@ -992,7 +993,8 @@ for(const [id,steps,bad,fix] of [
  [42,['send','send','clear','send','proof:1'],'clear',['send']],
  [43,['capture','row:0','row:1','field0:0','field1:2','field2:0','field3:3'],'check',['row:2']],
  [44,['open:0','open:1','field0:0','field1:0','field2:1','field3:1','field4:0'],'expired:0',['expired:1']],
- [45,['ping:0','view:0','ping:1','view:1','ping:2','view:2','answer0:0','answer1:1','answer2:2','source:1'],'limit:0',['limit:2']]
+ [45,['ping:0','view:0','ping:1','view:1','ping:2','view:2','answer0:0','answer1:1','answer2:2','source:1'],'limit:0',['limit:2']],
+ [46,['ttl1','ttl2','ttl3','inspect','first:1','gap:2','end:0'],'back:0',['back:1']]
 ])test('Проверка 0'+id+' · самостоятельная тренировка и вывод восьми этапов',()=>{
  const b=run(null,'','/urok-0'+id)
  const u=b.js('Template.entry('+id+')')

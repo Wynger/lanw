@@ -287,6 +287,11 @@ const Topology=(()=>{
    if(arg&&!Object.hasOwn(LanMenu.titles,arg))return
    tools.page=arg;tools.reply=''
   }
+  if(act==='trace'&&tools.page==='trace'&&LanOps.managed(chosen())){
+   const target=net.node($n('ping').value)
+   tools.target=target.id
+   return runPing(LanOps.trace(net,chosen(),target))
+  }
   if(act==='ping'&&tools.page==='ping'&&LanOps.managed(chosen())){
    const target=net.node($n('ping').value)
    tools.target=target.id

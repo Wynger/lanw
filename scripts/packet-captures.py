@@ -1,4 +1,4 @@
-"""Создаёт синтетические Ethernet/IPv4-записи для занятий 040–045.
+"""Создаёт синтетические Ethernet/IPv4-записи для занятий 040–046.
 Никаких запросов в сеть: только запись байтов с вымышленными адресами.
 Поля соответствуют учебным стендам в dist/packets.js. Запуск из корня."""
 import struct, socket
@@ -57,3 +57,22 @@ h=struct.pack('!BBHHHBBH4s4s',0x45,0,20+len(body),454,0,64,1,0,p(G),p(A))
 h=h[:10]+struct.pack('!H',csum(h))+h[12:]
 error=eth(mg,ma,0x0800,h+body)
 write('lab045.pcap',[ipv4(A,B,ma,mb,ident=451),ipv4(B,A,mb,ma,reply=True,ident=452),ipv4(A,silent,ma,mg,ident=455),request,error],[0,12000,2000000,4000000,4010000])
+
+# 046. Три пробы на TTL. Точки наблюдения и номера ICMP как в тренажёре.
+def trace_frame(src,dst,ttl,seq,kind,quote=b''):
+    payload = (bytes(4)+quote if kind==11 else struct.pack('!HH',46,seq)+b'LANW laboratory test')
+    body=struct.pack('!BBH',kind,0,0)+payload
+    body=body[:2]+struct.pack('!H',csum(body))+payload
+    h=struct.pack('!BBHHHBBH4s4s',0x45,0,20+len(body),460+seq,0,ttl,1,0,p(src),p(dst))
+    h=h[:10]+struct.pack('!H',csum(h))+h[12:]
+    return eth(ma if src==A else mg,mg if src==A else ma,0x0800,h+body)
+rows,times=[],[]
+for i,delay in enumerate([2,3,2,None,None,None,8,9,8]):
+    ttl=i//3+1
+    req=trace_frame(A,C,ttl,i+1,8)
+    rows.append(req)
+    times.append(i*1100000)
+    if delay:
+        rows.append(trace_frame(G,A,64,i+1,11,req[14:42]) if ttl==1 else trace_frame(C,A,62,i+1,0))
+        times.append(times[-1]+delay*1000)
+write('lab046.pcap',rows,times)
