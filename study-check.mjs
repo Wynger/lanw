@@ -1005,6 +1005,11 @@ for(const [id,steps,bad,fix] of [
  }
  const before=b.js('JSON.stringify(demo)')
  b.js('Practice.train('+id+',true)')
+ // Браузер пропускает disabled без selected и показывает первый реальный ответ.
+ for(const [html] of b.view.innerHTML.matchAll(/<select[^>]*>.*?<\/select>/gs)){
+  assert.match(html,/<option value="-1" disabled selected>Выбери/)
+  assert.equal(html.match(/ selected/g).length,1)
+ }
  const act=op=>b.js('Practice.action('+id+','+JSON.stringify(op)+')')
  for(const op of steps){
   act(op);assert.doesNotMatch(b.view.innerHTML,/Template\.labAction|undefined|\[object Object\]|NaN/)
