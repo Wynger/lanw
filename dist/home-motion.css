@@ -1,4 +1,6 @@
-/* Shared logo and dashboard. The base layout remains usable without motion. */
+/* Анимация логотипа и кабинета; изменение длительности/траектории не должно блокировать базовую вёрстку. */
+/* Общие логотип и кабинет. Основная вёрстка работает и без анимации. */
+/* Анимируем только если пользователь не отключил движение. */
 @media (prefers-reduced-motion:no-preference) {
   @keyframes home-enter {
     from {opacity:0;translate:0 10px}
@@ -63,7 +65,7 @@
   .topgrid button:active,.topgrid~.cards button:active {transform:scale(.98);transition-duration:.08s}
 }
 
-/* Each light crosses the screen on its own orbit and pulse cycle. */
+/* Каждый световой элемент движется по своей орбите и циклу пульсации. */
 @media screen and (prefers-reduced-motion:no-preference) and (forced-colors:none) {
   body { isolation:isolate }
   body::before, body::after, body > main::before, body > main::after {

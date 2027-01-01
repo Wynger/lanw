@@ -1,5 +1,7 @@
+// Образец конфигурации нового урока и адаптера сети. Это пример для разработчика; сверяй поля с Template.register.
 // Адаптер измерений использует общую модель Ethernet, но хранит отдельную сеть урока.
 ;(()=>{
+ // Демонстрационные исходные данные для учебной сети.
  const sample=(port,start,end,traffic)=>[
   port+' · За минуту счётчик FCS изменился с '+start+' до '+end+'. Принято '+traffic+' кадров. Что подтверждено?',
   ['Новых ошибок FCS при нагрузке нет','Появились новые ошибки FCS','Нужен новый замер при нагрузке'],
@@ -16,6 +18,7 @@
  }
  const init=()=>({model:null,fcs:1000,phase:0,patch:false,traffic:true,neighbor:false,baseline:null,start:null,end:null})
  const button=(label,k)=>`<button onclick="Template.labAction('${k}')">${label}</button>`
+ // Образец контракта лабораторной: инициализация, проверка, операции и вывод.
  const lab={
   init,
   valid:x=>x&&(!x.model||network(x).info("n2p2").l)&&Number.isInteger(x.phase)&&x.phase>=0&&x.phase<=3&&Number.isInteger(x.fcs)&&['patch','traffic','neighbor'].every(k=>typeof x[k]==='boolean')&&

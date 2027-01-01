@@ -1,8 +1,11 @@
+/* Блок «Одна тема — два взгляда»: карточки роликов, экран просмотра, прямые ссылки и адаптивность. */
 .videoBlock{max-width:1000px;margin:36px auto 0;border-top:1px solid #dedcf3;padding-top:26px}
 .videoBlock h2{margin:8px 0}
 .videoBlock p{margin:6px 0 16px}
+/* Две карточки роликов; на узком экране переходят в одну колонку. */
 .videoPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
 .videoPair article{border:1px solid #e0dff2;border-radius:16px;overflow:hidden;display:flex;flex-direction:column;background:#fff;min-width:0;padding:0}
+/* Экран 16:9 и кнопка отложенной загрузки ролика. */
 .videoScreen{width:100%;aspect-ratio:16/9;background:#15133a;position:relative}
 .videoScreen iframe,.videoScreen .videoPlay{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:0;display:block}
 .videoScreen .videoPlay{background:radial-gradient(circle at 90% 90%,#4871ff,transparent 58%),linear-gradient(130deg,#141034,#51189a);color:white;display:grid;place-content:center;justify-items:center;gap:14px;font-size:clamp(17px,2vw,24px)}
@@ -11,6 +14,7 @@
 .videoPlay:hover svg{transform:scale(1.09)}
 .videoPlay:focus-visible{outline:3px solid #98fafe;outline-offset:-5px}
 .videoPlay small{position:absolute;bottom:10px;right:12px;padding:3px 7px;background:#100e26e6;border-radius:6px;color:white;font-size:14px}
+/* Текст, описание и ссылки под роликом. */
 .vidInfo,.vidLinks{padding:16px 18px 0}
 .vidInfo b,.vidAsk b{display:block;color:#5440ab;font-size:14px;margin-bottom:6px}
 .vidInfo h3{margin:0;font-size:19px;line-height:1.28}
@@ -18,6 +22,7 @@
 .vidLinks button{background:#eeedff;color:#402492;font-size:14px;text-align:left}
 .videoBlock .vidAsk{margin:18px 0 0;background:#f1f0ff;border-radius:16px 16px 16px 3px;padding:16px 20px;font-size:17px}
 @media(max-width:760px){.videoPair{grid-template-columns:1fr}.videoPlay svg{width:50px;height:36px}}
+/* Прямой переход к внешнему ролику или его фрагменту. */
 .ytDirect{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:10px 14px;background:#f1f1ff;font-size:15px}
 .ytDirect strong{color:#2c2459;margin-right:auto}
 .core .ytDirect a{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:6px 12px;border-radius:10px;color:#41369c;background:#fff;border:1px solid #dcd9fa;text-decoration:none;font-weight:700}

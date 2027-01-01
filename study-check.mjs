@@ -1,9 +1,11 @@
+// Проверка прохождения восьми этапов, зачётов, импорта, наград, смен и повторения. Все тесты работают с изолированным профилем.
 // Проверяем сценарии с реальными модулями курса и изолированным хранилищем.
 import {readFileSync as read} from 'node:fs'
 import {createContext,runInContext} from 'node:vm'
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
 const shell=read('dist/index.html','utf8')
+// Создаёт тестовое окружение браузера и управляемое время; реальный профиль пользователя не используется.
 function run(saved,hash='',pathname='/'){
  let now=1000
  // Управляем очередью секундных запросов отдельно от таймера подсветки.

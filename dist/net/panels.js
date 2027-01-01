@@ -1,3 +1,4 @@
+// Панели редактора: интерфейсы, диагностика, MAC, IP, настройки, CLI и журнал. Операции выполняет net/operations.js.
 // Вкладки содержат только представление и локальные настройки.
 // Команды меняют тот же экземпляр сети, который рисует редактор.
 const LanPanels=(()=>{
@@ -7,6 +8,7 @@ const LanPanels=(()=>{
  const btn=(act,text,on=false)=>`<button type="button" data-act="${esc(act)}" class="${on?'current':''}">${esc(text)}</button>`
  const options=(pairs,v)=>pairs.map(([id,text])=>`<option value="${esc(id)}" ${id===v?'selected':''}>${esc(text)}</option>`).join('')
  const pages=LanMenu.titles
+ // Начальное состояние вкладок и выбранной страницы.
  function create(){
   return {tab:'map',page:'ports',kind:'',filter:'',sessions:new Map()}
  }
@@ -18,6 +20,7 @@ const LanPanels=(()=>{
   return Object.entries(tabs).map(([id,t])=>btn('tab:'+id,t,id===v.tab)).join('')+
    `<select id="net-more" aria-label="Ещё разделы"><option value="">Ещё</option>${options(Object.entries(tabs).filter(([id])=>id!==v.tab),'')}</select>`
  }
+ // Таблица портов и действия с состоянием интерфейса.
  function ports(net,n,s){
   const rows=n.ports.map(({id})=>{
    const i=net.info(id)
@@ -36,6 +39,7 @@ const LanPanels=(()=>{
  function table(head,rows,empty='Нет записей'){
   return '<div class="lan-scroll" tabindex="0"><table><thead><tr>'+head.map(t=>'<th>'+esc(t)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(t=>'<td>'+esc(String(t))+'</td>').join('')+'</tr>').join('')+'</tbody></table>'+(rows.length?'':'<p>'+empty+'</p>')+'</div>'
  }
+ // Поля диагностических команд и вывод измерений.
  function diagnostics(net,n,s,v,targets){
   const page=v.page,sw=n.type==='switch',time=net.state.time
   const lines=n.ports.map(p=>net.info(p.id)),live=lines.filter(i=>i.up)
@@ -94,6 +98,7 @@ const LanPanels=(()=>{
  function mac(id,port=0){
   return '02:'+port.toString(16).padStart(2,'0').toUpperCase()+':'+Number(id.slice(1)).toString(16).padStart(8,'0').match(/../g).join(':').toUpperCase()
  }
+ // Отображение и ввод адресных параметров.
  function addresses(n){
   const ip=LanOps.address(n)
   if(!ip)return esc(n.name)+' · без адреса'
@@ -102,6 +107,7 @@ const LanPanels=(()=>{
    table(['Address','Network','Interface'],[[ip+'/24',calc.network,n.type==='switch'?'bridge':'ether1']])+
    '<details><summary>Как получилась сеть /24</summary>'+LanIPv4.explain(calc)+'</details>'
  }
+ // Разметка учебной панели управления выбранным устройством.
  function manage(net,n,s,v){
   // У конечных устройств сохраняем просмотр и диагностику без меню маршрутизатора.
   const menu=LanOps.managed(n)?LanMenu.render(v.page):'<div class="lan-endpoint">'+btn('page:ports','Interfaces')+btn('page:ip','IP')+btn('page:identity','Имя')+(n.type==='camera'?'':btn('tab:cli','Terminal'))+btn('journal','Log')+'</div>'
@@ -138,6 +144,7 @@ const LanPanels=(()=>{
    <small>Время стенда · сначала новые · хранятся последние 200 событий</small>
    <div class="lan-scroll" tabindex="0">${rows.map(e=>`<div class="lan-event"><time>${esc(LanOps.stamp(e.time))}</time><b class="${e.k==='error'?'bad':''}">${kinds[e.k]}</b><span>${esc(e.text)}</span></div>`).join('')||'По этим фильтрам событий нет.'}</div>`
  }
+ // Выбор содержимого панели по вкладке и состоянию редактора.
  function render(net,n,s,v){
   if(v.tab==='logs')return logs(net,v)
   if(!n)return 'Добавь устройство на вкладке «Топология».'

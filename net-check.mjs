@@ -1,3 +1,4 @@
+// Автоматические проверки модели Ethernet, редактора, меню, терминала и IPv4. Используются изолированные учебные сети и хранилища.
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'

@@ -1,3 +1,4 @@
+// Модель обучения MAC-адресов, VLAN и пересылки кадров для коммутаторов. Функция зарегистрирована в ядре как bridge-frame.
 // Покадровая модель для чистых линий без STP. Работает на общей топологии.
 // Ограничение обхода защищает интерфейс даже при замкнутом пути.
 // По умолчанию порт в VLAN 1. В этой модели один порт принадлежит одной VLAN.
@@ -7,11 +8,14 @@
   requireState(Number.isInteger(limit)&&limit>0&&limit<=256&&Number.isInteger(age)&&age>0,'Неверный предел симуляции')
   const start=net.node(source).ports[0].id
   if(dest!=='all')net.node(dest)
+  // Динамическая таблица MAC-адресов; устаревшие и потерявшие линию записи удаляются.
   const table=net.state.fdb??={}
   const now=++net.state.time
   for(const [key,e] of Object.entries(table))if(now-e.at>=age||!net.state.links.some(l=>l.id===e.link))delete table[key]
+  // Очередь выходов кадра; предел обхода предотвращает бесконечную симуляцию петли.
   const queue=[start],arrivals=[],changes=[],outputs={}
   let hops=0
+  // Обрабатываем доступные выходы и фиксируем прибытия и изменения MAC-таблицы.
   while(queue.length&&hops<limit){
    const out=queue.shift(),edge=net.info(out)
    if(!edge.up)continue

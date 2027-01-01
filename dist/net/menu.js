@@ -1,3 +1,4 @@
+// Единый каталог меню LANW и карта упражнений. Разделы, маршруты и планируемые пункты привязаны к номерам уроков.
 // Общая карта курса. У старых упражнений и нового стенда разные обработчики,
 // но одни и те же названия разделов и иконки.
 const LanMenu=(()=>{
@@ -5,6 +6,7 @@ const split=s=>s.split('|')
 const menu=split('WiFi|Interfaces|WireGuard|PPP|Bridge|Switch|Mesh|IP|IPv6|MPLS|Routing|System|Queues|Dot1X|Files|Log|RADIUS|Tools|Partition|Make Supout.rif')
 // План разработки. При подготовке урока сначала проверяем его зависимости.
 // Названия окон на стенде и в каталоге получаются из одного списка.
+// Темы, ещё не реализованные в тренажёре; при выпуске урока сверяй привязку.
 const planned=[
  {name:'Сервер RADIUS',lessons:[240, 241, 244, 246, 247, 288, 295],group:'RADIUS',label:'Server'},
  {name:'Windows Server NPS',lessons:[242, 243, 247, 289, 290, 295],group:'RADIUS',label:'Windows NPS'},
@@ -65,6 +67,7 @@ function icon(n){return n==='IP'||n==='IPv6'?'<b class="ipr">'+(n==='IP'?'v4':'v
  // Вкладки Interfaces показываются внутри окна портов.
  const interfaceTabs=split('Ethernet|VLAN|Bonding|VRRP|EoIP Tunnel|GRE Tunnel|Interface List')
  const all=[...walk(''),...interfaceTabs.map(name=>'Interfaces / '+name)]
+// Соответствие разделов меню номерам курса.
 const lessonMap={
  '': 'WiFi=264 Interfaces=1 WireGuard=297 PPP=84 Bridge=73 Switch=164 Mesh=268 IP=74 IPv6=216 MPLS=331 Routing=312 System=58 Queues=208 Dot1X=288 Files=61 Log=68 RADIUS=240 Tools=45 Partition=65 Make_Supout.rif=70 Terminal=58 Wireless=264 CAPsMAN=272',
  Interfaces:'Ethernet=59 VLAN=157 Bonding=163 VRRP=320 EoIP_Tunnel=301 GRE_Tunnel=301 Interface_List=114',
@@ -132,6 +135,7 @@ const pending=path=>!actions[path]&&!sections[path]?bindings.get(path):undefined
  }
  // Иконка следует цвету подписи. Текст доступен при наведении и для экранного диктора.
  const clock='<svg class="lan-clock" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" role="img" aria-label="В разработке"><title>В разработке</title><circle cx="10" cy="10" r="8"/><path d="M10 5.5V10l3 2"/></svg>'
+ // Формирует список запланированных упражнений и их статусы.
  function roadmap(){
   const groups=new Map()
   const courseLabs='<details class="future-labs"><summary>'+clock+' Сценарии к будущим урокам · '+scenarios.size+'</summary><div>'+[...scenarios.values()].map(t=>'<button type="button" disabled><span>'+t.name+'<small>Уроки · '+t.lessons.map(n=>String(n).padStart(3,'0')).join(', ')+'</small></span>'+clock+'</button>').join('')+'</div></details>'
@@ -154,6 +158,7 @@ const pending=path=>!actions[path]&&!sections[path]?bindings.get(path):undefined
   return `<button type="button" ${attr} class="${selected?'current':''}" ${path===active?'aria-current="page"':''}>
    ${!full&&!path.includes('/')?icon(name):''}<span>${text}${future?'<small>Урок '+future.lessons[0]+'</small>':''}</span>${branch?'<b aria-hidden="true">›</b>':!actions[path]?clock:''}</button>`
  }
+ // Вывод иерархии меню для выбранного режима.
  function render(page){
   return `<div role="group" class="lan-menu" aria-label="Разделы LANW">
    <button type="button" class="lan-toggle" aria-controls="lan-list" aria-expanded="false">☰ Меню</button>
@@ -162,6 +167,7 @@ const pending=path=>!actions[path]&&!sections[path]?bindings.get(path):undefined
    <div id="lan-fly" hidden></div></div>`
  }
  // Переключение подменю не перерисовывает сеть и не меняет попытку.
+ // Подключает управление меню мышью, клавиатурой и мобильным раскрытием.
  function mount(pane,page){
   const rail=pane.querySelector('.lan-menu')
   if(!rail?.querySelector)return

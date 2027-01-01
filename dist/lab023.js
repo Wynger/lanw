@@ -1,6 +1,8 @@
+// Сетевой адаптер лабораторной 023: камера, датчик, питание PoE и проверка доступности.
 // Питание камеры независимо от административного состояния порта.
 // В стенде недостаток мощности вызывает перезапуск, а не ошибку FCS.
 const Lab023=(()=>{
+ // Начальное состояние питания, сети и диагностики.
  function init(){
   const s=LanSession.create(LanScenarios.cameraTest)
   s.from='n4';s.to='n3';s.port='n2p2'
@@ -16,6 +18,7 @@ const Lab023=(()=>{
    return p.up&&p.remote.node.id===id&&p.l.health==='ok'
   })
  }
+ // Отчёт по текущим измерениям; результат не заменяет критерий проверки.
  function report(x,done=false){
   return `<div class="study-bench"><b>CAM-03 · отдельное питание 12 В</b>
    <p>День 6 Вт · с ИК 12 Вт · источник ${x.watts===9?'0,75':'1,5'} А</p>
@@ -25,6 +28,7 @@ const Lab023=(()=>{
    <button data-act="power:supply">Установить 12 В · 1,5 А</button>
    <button data-act="probe">Проверить датчик</button></div>`)
  }
+ // Связывает учебную попытку с редактором сети.
  function host(x,save,reset){
   return {session:x.s,reset,save(){save();return report(x)},
    allow(){throw Error('Кабель уже проверен. В этой заявке меняем только питание.')},
@@ -58,6 +62,7 @@ const Lab023=(()=>{
    <p>На ether3 камера, на ether4 датчик. Кабель проверен. Сравни работу камеры с подсветкой до и после одной замены. Используй кнопки ночного теста под схемой. Обычная передача моделирует день. Проверь журнал коммутатора и соседний датчик.</p>
    <div id="study-network"></div>${Study.confidence()}<button class="cta" onclick="Template.labAction('check')">Сдать лабораторную</button>`
  }
+ // Применяет действие ученика и возвращает состояние/результат для Template.
  function apply(x,key){
   if(key!=='check')return {}
   return x.baseline&&x.watts===18&&x.night&&x.neighbor&&intact(new LanCore.Network(x.s.state))?{pass:true}:

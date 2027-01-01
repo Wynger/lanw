@@ -1,3 +1,4 @@
+// Управление свободными кабелями и перетыканием в редакторе. Подключение подтверждает ядро, а визуальная геометрия рисуется отдельно.
 // Свободный кабель живёт в редакторе. Ядро получает только проверенную пару
 // портов. При перетыкании сохраняем рабочую линию до подтверждения порта.
 const LanCables=(()=>{
@@ -16,6 +17,7 @@ const LanCables=(()=>{
   }
   return true
  }
+ // Начало перетаскивания конца кабеля или существующей линии.
  function begin(net,lead,key){
   if(key==='0'||key==='1')return {index:+key,ends:lead.slice()}
   const l=net.cable(key)
@@ -34,6 +36,7 @@ const LanCables=(()=>{
   }
   op.ends[op.index]=op.target?{node:op.target}:p
  }
+ // Причина запрета соединения для подсказки пользователю.
  function reason(net,op,id){
   const other=op.ends[1-op.index].port,i=net.info(id)
   if(i.node.id!==op.target)return 'Другое устройство'
@@ -54,6 +57,7 @@ const LanCables=(()=>{
    return `<button type="button" data-act="plug:${id}" ${why?'disabled':''}>${esc(i.name)} · ${esc(i.medium)}<small>${esc(why||(i.p.on?'Свободен':'Выключен'))}</small></button>`
   }).join('')+'</div><button type="button" data-act="cancel">Отмена</button>'
  }
+ // Подтверждение выбранного порта и изменение модели только после проверки.
  function attach(net,op,id){
   const why=reason(net,op,id)
   if(why)throw Error(why)
@@ -64,6 +68,7 @@ const LanCables=(()=>{
   return null
  }
  // Подключённый штекер следует за карточкой, свободный остаётся на полотне.
+ // Отображение свободных концов и предварительного кабеля.
  function draw(net,ends,z,preview=false){
   if(!ends)return ''
   const pts=ends.map(p=>net.state.layout[p.port?net.port(p.port).node.id:p.node]||p)

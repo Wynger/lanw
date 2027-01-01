@@ -1,3 +1,4 @@
+// Отрисовка сети в SVG: иконки, узлы, кабели и движение кадра. Положение и подсветка не влияют на симуляцию.
 // SVG строится по снимку. Геометрия и подсветка не влияют на передачу кадров.
 const LanDiagram=(()=>{
  const icons={
@@ -8,6 +9,7 @@ const LanDiagram=(()=>{
  }
  const icon=t=>`<svg viewBox="0 0 44 38" width="36" height="32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${icons[t]||icons.pc}</svg>`
  const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+ // Вычисление масштаба и положения содержимого для доступного поля.
  function fit(net,w,h,lead=[]){
   const pts=Object.values(net.state.layout).concat(lead.filter(p=>!p.port))
   if(!pts.length)return {x:w/2,y:h/2,zoom:1,auto:true}
@@ -16,6 +18,7 @@ const LanDiagram=(()=>{
   const zoom=Math.min(1.45,w/(dx+176),h/(dy+172))
   return {x:w/2-(Math.min(...xs)+dx/2)*zoom,y:h/2-(Math.min(...ys)+dy/2)*zoom,zoom,auto:true}
  }
+ // Геометрия линии между портами.
  function cable(net,l,s,active){
   const a=net.info(l.a),b=net.info(l.b),p=net.state.layout[a.node.id],q=net.state.layout[b.node.id]
   const x=q.x-p.x,y=q.y-p.y,wide=Math.abs(x)>=Math.abs(y)
@@ -47,6 +50,7 @@ const LanDiagram=(()=>{
    <g transform="translate(${mx},${my})"><rect x="-67" y="-10" width="134" height="20" rx="7"/><text y="4" text-anchor="middle">${a.medium==='RJ45'?'UTP':'Оптика'} · ${text}</text></g>
    ${end(a,u,v,sign)}${end(b,r,t,-sign)}</g>`
  }
+ // Формирование SVG по текущему снимку сети и выбранной подсветке.
  function paint(net,s,active=[],op=null){
   const {x,y,zoom}=s.view
   const wires=net.state.links.filter(l=>l.id!==op?.line).map(l=>cable(net,l,s,active.find(e=>e.id===l.id))).join('')

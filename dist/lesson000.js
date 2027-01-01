@@ -1,4 +1,6 @@
-// Start with a working network, introduce one change, then let the learner test the consequence.
+// Урок 000: история MikroTik и первый контакт с RouterOS. Теория, интерактивная схема и опыт; общая регистрация в foundations.js.
+// Сначала показываем исправную сеть, затем одно изменение и предлагаем проверить его последствия.
+// HTML теории, вводная история, термины и ссылки на интерактивные элементы.
 function theory(){return `<div class="story000">
 <div class="opening"><div class="label">МАСТЕРСКАЯ КИРЫ　 /　 1990-е</div>
 <h2>Сети уже работали. Зачем понадобился MikroTik?</h2>
@@ -21,6 +23,7 @@ function theory(){return `<div class="story000">
 <p>Абоненту достаточно передавать пакеты через маршрутизатор. Если дать ему ещё и права администратора, он сможет изменить маршрут для всего посёлка. Поэтому управление разрешают только доверенным пользователям из выделенной сети. В рабочей сети для просмотра версии попроси доступ только на чтение.</p></div>
 <small>Источники · <a target="_blank" rel="noopener" href="https://mikrotik.com/aboutus/company">MikroTik</a> · <a target="_blank" rel="noopener" href="https://www.inovis-group.com/en/line-card/mikrotik">Хронология</a> · <a target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/MikroTik">Основатели</a></small>
 </div>`}
+// Обработчик демонстрационного опыта; меняет только представление и результат опыта.
 function try000(b,i){
  for(let el of b.parentNode.children)el.setAttribute('aria-pressed',el===b)
  $("exp000").innerHTML=diagram(!i).replace("?", "Выключен")

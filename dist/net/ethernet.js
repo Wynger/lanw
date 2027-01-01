@@ -1,3 +1,4 @@
+// Модель Ethernet и диагностических передач. Использует ядро для состояния линий и событий; не является полным стеком RouterOS.
 // Первая модель проверяет путь Ethernet. Маршрутизатор здесь конечный узел.
 // Пересылка между его портами потребует отдельного модуля маршрутизации.
 ;(()=>{
@@ -12,6 +13,7 @@
  device('pc',{label:'Компьютер',prefix:'PC',ports:ports(1)})
  device('camera',{label:'Камера',prefix:'CAM',ports:ports(1,100)})
  // Детерминированный поиск одного кратчайшего пути, без моделирования STP и обучения MAC.
+ // Поиск доступного пути между узлами с учётом состояния линий.
  function path(net,from,to,ip=false){
   net.node(from);net.node(to)
   requireState(from!==to,'Выбери разные узлы')
@@ -35,6 +37,7 @@
   const steps=path(net,from,to)
   return forward(net,from,to,steps,frames,seconds,true)
  })
+ // Передача по найденному пути и формирование событий/счётчиков.
  function forward(net,from,to,steps,frames,seconds,test,meta={}){
   net.state.time+=seconds
   let delivered=steps.length?frames:0
@@ -53,6 +56,7 @@
  // Счётчики растут только на реально пройденных участках модели.
  // Один вызов шага отправляет один запрос. Состояние портов проверяем заново.
  // Зачёт и журнал получают общий результат только после последнего шага.
+ // Серия диагностических передач для формирования результата измерения.
  function series(net,{from,to,count=4}){
   requireState(Number.isInteger(count)&&count>=1&&count<=10,'Допустимо от 1 до 10 запросов')
   requireState(+from.slice(1)<=254&&+to.slice(1)<=254,'Узел без учебного IP')

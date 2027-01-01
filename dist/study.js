@@ -1,6 +1,8 @@
+// Методика обучения: навыки, интервалы повторения, время, оценка и состояние попыток. Интерфейс этапов использует этот модуль.
 // Учебное состояние хранится внутри профиля. Старые зачёты не означают,
 // что ученик уже подтвердил навык через несколько дней.
 const Study=(()=>{
+ // Интервалы повторения меняй здесь, отдельно от правил зачёта.
  const intervals=[1,3,7,14,30]
  const date=(day=new Date())=>Date.UTC(day.getFullYear(),day.getMonth(),day.getDate())/86400000
  const label=d=>d?new Date(d*86400000).toLocaleDateString('ru-RU',{timeZone:'UTC'}):'пока нет'
@@ -9,6 +11,7 @@ const Study=(()=>{
  const skill=n=>book().skills[n]??={hints:0,round:0,days:[],status:'Знакомство'}
  const clock=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0')
  // У альтернатив общий ключ группы. Неполные метаданные не превращаем в ноль минут.
+ // Суммируем продолжительность роликов с учётом альтернатив в одной группе.
  function duration(clips=[],selection={}){
   const used=new Set()
   let seconds=0
@@ -28,6 +31,7 @@ const Study=(()=>{
   return t===null?'27 минут + видео':t?'27 мин работы · видео '+clock(t)+' · всего '+clock(1620+t):'27 минут работы · без видео'
  }
  // При пропуске нескольких сроков выдаём одну задачу. Все сроки привязаны к первому успеху.
+ // Фиксация учебного результата и обновление навыка.
  function record(n,ok,confident=false,today=date(),review=false){
   const s=skill(n)
   s.last=today
@@ -45,6 +49,7 @@ const Study=(()=>{
   s.status=s.days.length>=2?'Закреплено':'Самостоятельно'
   s.due=intervals.map(k=>s.start+k).find(d=>d>today)||null
  }
+ // Очередь повторения на текущий день; уже закрытые задания не добавляются повторно.
  function queue(today=date()){
   const m=book().skills
   const sorted=Object.keys(m).map(Number).filter(n=>m[n].due&&m[n].due<=today)
@@ -85,6 +90,7 @@ const Study=(()=>{
   slides.forEach((v,i)=>v.hidden=i!==pos)
   root.querySelector('.deck-controls span').textContent=(pos+1)+' / '+slides.length
  }
+ // Карточки повторения и навыков в кабинете.
  function dashboard(){
   const due=queue(),m=book().skills,list=[...new Set([...Object.keys(m).map(Number),...ids()])]
   for(let i=list.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[list[i],list[j]]=[list[j],list[i]]}
@@ -96,6 +102,7 @@ const Study=(()=>{
   return '<div class="study-hub">'+carousel('Повторить сегодня','Память · до 15 минут',reviews,'На сегодня всё. Следующие задания появятся по расписанию.')+carousel('Мои навыки','Освоение · '+list.length,skills,'Здесь появятся навыки после первого задания.')+'</div>'
  }
  let active
+ // Интерфейс повторения изученного материала.
  function review(n){
   const s=skill(n),pool=quizzes(n)
   active={n,q:pool[(s.turn||0)%pool.length]}
@@ -130,6 +137,7 @@ const Study=(()=>{
 
  }
  // Проверяем структуру до замены текущего профиля. Данные из файла не исполняются.
+ // Проверка структуры учебной части импортируемого профиля.
  function validate(x){
   if(x===undefined)return
   if(!x||!x.skills||!x.attempts||typeof x.skills!=='object'||typeof x.attempts!=='object'||Array.isArray(x.skills)||Array.isArray(x.attempts))throw Error()

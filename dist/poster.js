@@ -1,3 +1,5 @@
+// Оформление квадратного изображения для публикации результата. Вызывается course.js при создании карточки.
+// Графика подписи, номер урока и результат; размеры связаны с холстом.
 function paintCard(c,n,title,score,award){
  if(award)paintBlockAward(c,award)
  c.fillStyle='#141039f5';c.fillRect(0,855,1000,145)
@@ -10,6 +12,7 @@ function paintCard(c,n,title,score,award){
 }
 
 // Отдельная полоса над подписью оставляет название урока и баллы на прежнем месте.
+// Награда блока на карточке завершившего последний урок.
 function paintBlockAward(c,award){
  c.save()
  const g=c.createLinearGradient(0,0,1000,0)

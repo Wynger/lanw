@@ -1,3 +1,5 @@
+// Каталог «Одна тема — два взгляда». Ссылки, таймкоды и описания редактируются здесь, внешний вид — videos.css.
+// Ключ — номер урока; пара содержит данные роликов, фрагменты и пояснения.
 const lessonVideos = {
   0: {
     question:'Если RouterOS можно поставить на обычный компьютер, зачем провайдеру отдельная плата RouterBOARD?',
@@ -7,6 +9,7 @@ const lessonVideos = {
     ]
   }
 }
+// Формирует карточки двух роликов, ссылки и переключатели.
 function videoBlock(n){
   const item=lessonVideos[n]
   if(!item)return ''
@@ -33,6 +36,7 @@ function videoBlock(n){
     <p class="vidAsk"><b>Кира · Сравни объяснения</b>${item.question}</p>
   </section>`
 }
+// Встраивает выбранный ролик только после действия пользователя и передаёт нужную позицию.
 function startClip(button,n,i,at){
   const clip=lessonVideos[n].pair[i],frame=document.createElement('iframe')
   frame.title=clip.title

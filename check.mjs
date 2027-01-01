@@ -1,3 +1,4 @@
+// Проверки оболочки сайта, прямых ссылок, медиа и базовых сценариев. Запуск из корня: node --test check.mjs.
 import {readFileSync as read} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 import {test} from 'node:test'
@@ -40,7 +41,7 @@ test('Thirty-nine lessons, legacy progress, trainers, retries and sharing',()=>{
  const box={assert,location:{origin:'https://demo.test',pathname:'/',hash:''},Image:class {},window:{addEventListener(){},scrollTo(){}},menu:{},view:{},localStorage:{getItem(){},setItem(k,v){this.save=v}},document:{getElementById(){return {pause(){},addEventListener(){}}}}}
  for(const file of ['net/menu','router','lesson000','videos','poster','lesson001','lessons23','lessons456','lessons789','lessons1013','lessons1416','lessons1718','lessons1920','lesson021','net/core','net/ethernet','net/scenarios','net/session','net/diagram','net/operations','net/panels','net/cables','net/editor','study','template','lab022','lesson022','lab023','lesson023','warehouse','net/forwarding','dispatch','net/ipv4','steel','course'])runInNewContext(read('dist/'+file+'.js','utf8'),box,{filename:file})
  runInNewContext(`
- // Visiting a later lesson must never skip the first lesson without a credit.
+ // Вход в более поздний урок не должен пропускать первый незачтённый урок.
  for(const [scores,visited,expected] of [
   [[],[],0], [[],[2,6],0], [[0],[2],1], [[0],[1,6],1],
   [[0,2,3],[6],1], [[0,1],[6],2], [[0,1,2,3,4,5],[6],6],
@@ -56,8 +57,8 @@ test('Thirty-nine lessons, legacy progress, trainers, retries and sharing',()=>{
   assert.ok(banner.includes(lessonArt('workshop',expected)))
   assert.equal(banner.includes('Все доступные уроки пройдены'),scores.length===39)
  }
- // Completed score survives a retry, but a new lesson with all steps completed
- // still must visit Result before the dashboard moves on.
+ // Сохранённый зачёт переживает повторную попытку, а новый урок со всеми шагами
+ // всё ещё требует открытия результата, прежде чем кабинет предложит следующий урок.
  loadProgress({...fresh(),score:95,garden:{...fresh(),seen:[0,1,2,3,4,5,6],theory:true,cases:[0,1,2],inspect:3,solved:true}})
  home();assert.equal(current,1);assert.equal(missing(),-1)
  finish();home();assert.equal(current,2)
@@ -126,7 +127,7 @@ test('Thirty-nine lessons, legacy progress, trainers, retries and sharing',()=>{
  assert.equal(states[0].score,95)
  assert.equal(states[1].score,100)
  }
- // Interactive diagrams should change state and return to normal.
+ // Интерактивные схемы должны менять состояние и возвращаться к исходному виду.
  const output={textContent:''}, wan={dataset:{wan:'on'},querySelector:()=>output}
  const toggle={closest:()=>wan,setAttribute(){},textContent:''}
  toggleWan789(toggle);assert.equal(wan.dataset.wan,'off');assert.ok(output.textContent.includes('✗ Облачный архив'))
@@ -137,7 +138,7 @@ test('Thirty-nine lessons, legacy progress, trainers, retries and sharing',()=>{
  buttons.forEach(b=>b.closest=()=>ex)
  clientMode789(buttons[1],1);assert.equal(nodes['[data-client]'].textContent,'Камера · клиент')
  clientMode789(buttons[0],0);assert.equal(nodes['[data-server]'].textContent,'Камера · сервер')
- // New interactive exercises: arithmetic, graph selection, field order, layers.
+ // Интерактивные упражнения: вычисления, выбор графика, порядок полей и уровни.
  const size={value:'900'},rate={value:'100'},units={value:'1.048576'},calcOutput={}
  const calculator={querySelectorAll:()=>[size,rate],querySelector:k=>k==='select'?units:calcOutput}
  recalc1013({closest:()=>calculator})

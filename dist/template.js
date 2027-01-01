@@ -1,3 +1,4 @@
+// Общий сценарий восьми этапов урока. Содержимое передаётся при регистрации; состояние и результаты хранятся через Study и профиль.
 // Каркас урока. Содержимое и операции стенда регистрируются в файле сценария.
 // В режиме предпросмотра используется отдельная попытка без зачёта в основном курсе.
 const Template=(()=>{
@@ -7,11 +8,14 @@ const Template=(()=>{
  const {esc,clock}=Study
  const requiredSteps=['case0','case1','case2','forecast','lab','control']
  let n,c,a,started=0,playing=false,visible=false
+ // Контракт данных урока: сцена, теория, кейсы, прогноз, лабораторная, контроль и медиа. Для новых уроков сверяйся с template-example.js.
  function register(id,data){
   if(entries.has(id)||data.cases.length!==3||data.tests.length<2||data.hints.length!==3||data.reviews.length<2)throw Error('Проверь сценарий '+id)
   entries.set(id,data)
  }
+ // Начальные данные попытки; изменения схемы должны быть совместимы с validate.
  function fresh(c){return {version:c.version,skill:c.skill,page:0,answers:{},first:{},errors:[],variant:0,hints:0,network:c.lab.init(),elapsed:times.map(()=>0),retries:times.map(()=>0),video:0,positions:{},selection:{},best:null,attempt:1}}
+ // Восстанавливаем только допустимые поля попытки, включая сеть, время и ответы.
  function validate(attempts){
   for(const [id,x] of Object.entries(attempts)){
    const cfg=entries.get(+id)
@@ -42,6 +46,7 @@ const Template=(()=>{
   }
  }
  // Время скрытой вкладки и явной паузы исключаем. Секунды видео не дублируем в теории.
+ // Учёт времени этапа и повторных попыток; пауза и уход со страницы не должны накручивать время.
  function tick(){
   const now=Date.now()
   if(started&&visible&&!a.paused){
@@ -58,6 +63,7 @@ const Template=(()=>{
  window.addEventListener('pagehide',leave)
  window.addEventListener('pageshow',e=>{if(e.persisted&&document.getElementById('study-lesson'))open(n)})
  window.addEventListener('visibilitychange',()=>{if(visible){tick();keep()}})
+ // Вход и возврат к сохранённому этапу, включая предпросмотр без зачёта.
  function open(id,stage){
   leave();$('voice')?.pause()
   n=id;c=entries.get(id);selectLesson(id)
@@ -79,6 +85,7 @@ const Template=(()=>{
  const checks=()=>requiredSteps.slice(1)
  const labels=['Кейс с опорой','Кейс без опоры','Прогноз','Лабораторная','Обоснование']
  function required(){return requiredSteps.filter(k=>!a.answers[k])}
+ // Запоминаем первый ответ отдельно от исправленного; повторная проверка не стирает факт ошибки.
  function mark(k,ok,why){
   tick()
   a.first[k]??=ok
@@ -105,6 +112,7 @@ const Template=(()=>{
   if(k==='forecast')return c.forecast
   return c.cases[Number(k.slice(-1))]
  }
+ // Отображение вариантов и обратной связи. Текст вопроса, варианты и индекс верного ответа поступают из конфигурации урока.
  function task(k){
   const [q,choices,correct,why]=question(k)
   const done=a.answers[k]
@@ -137,6 +145,7 @@ const Template=(()=>{
    view.querySelector('.study-scene small').textContent='👽 Пасхалка найдена'
   }else draw()
  }
+ // Передаём действие адаптеру стенда, сохраняем новое состояние и проверяем условие зачёта.
  function labAction(action){
   if(!visible||a.paused||a.page!==5||a.answers.lab||!a.answers.forecast)return
   const result=c.lab.apply(a.network,action)
@@ -148,6 +157,7 @@ const Template=(()=>{
   if(!skip&&!a.text?.trim()){a.notice='Напиши ответ или выбери «Не помню».';draw();return}
   a.recall=true;a.notice='';draw()
  }
+ // Новая попытка обновляет стенд и вариант теста, но сохраняет лучший результат.
  function restart(){
   if(a.score==null)return
   tick()
@@ -164,6 +174,7 @@ const Template=(()=>{
   if(event!=='timeupdate'||Math.floor(el.currentTime)%5===0)keep()
  }
  function choose(i){const v=c.videos[i];a.selection[v.group]=v.id;draw()}
+ // Вывод одиночных роликов и групп альтернатив; длительность выбирается через Study.
  function films(){
   const groups=new Set()
   // Пару YouTube выводим один раз штатным плеером курса.
@@ -181,6 +192,7 @@ const Template=(()=>{
    return menu+`<h3>${v.title}</h3><video controls preload="metadata" src="${v.src}#t=${Number(a.positions[i])||v.start||0}${v.end?','+v.end:''}" onplay="Template.media(this,${i},'play')" onpause="Template.media(this,${i},'pause')" ontimeupdate="Template.media(this,${i},'timeupdate')"></video>`
   }).join('')
  }
+ // Разбор: проверка обязательных этапов, баллы, время, повторение и переход дальше.
  function summary(){
   const pending=required()
   if(pending.length)return '<h2>Осталось выполнить</h2>'+[...new Set(pending.map(k=>k.startsWith('case')?3:k==='forecast'?4:k==='lab'?5:6))].map(i=>btn(names[i]+' →','nav('+i+')')).join(' ')
@@ -257,6 +269,7 @@ const Template=(()=>{
   {1:'1 И 1 = 1|1 И 0 = 0',2:'Адрес|И маска|Сеть',3:'/24|/25|/26'},
   {1:'Сеть|Узлы|Рассылка',2:'Точка-точка|/31',3:'/32|Один адрес'}
  ]
+ // Анимация поверх сцены: маршрут или подсветка разрядов из описания текущего кадра.
  function sceneMotion(i){
   const line=(c.scene.motion||cues[n])?.[i]
   if(!line)return ''
@@ -308,6 +321,7 @@ const Template=(()=>{
   if(opening.test(body))return body.replace(opening,(_,prefix,label)=>prefix+'<div class="label theory-heading">ТЕОРИЯ · '+label+'</div>')
   return '<div class="label theory-heading">ТЕОРИЯ · '+esc(c.place)+'</div>'+body
  }
+ // Схема для этапа «Вспомнить»: стрелки отделяют узлы; пропуски остаются до сверки.
  function recallMap(text,solved){
   const parts=text.split(/\s+([→↔⇄↘↗│])\s+/)
   const nodes=parts.map((word,i)=>i%2?`<span class="recall-arrow">${word}</span>`:
@@ -325,6 +339,7 @@ const Template=(()=>{
   const [title,description]=stageGuides[i]
   return `<aside class="stage-guide"><h2>${title}</h2><p>${description}</p></aside>`
  }
+ // Разметка восьми этапов выбирается по номеру страницы попытки.
  function content(){
   switch(a.page){
    case 0:return scene()
@@ -347,6 +362,7 @@ const Template=(()=>{
    case 7:return summary()
   }
  }
+ // Общая оболочка этапа: навигация, время, прогресс и подключение активного стенда.
  function draw(top=false){
   Topology.stop();tick();playing=false
   const i=a.page,body=a.paused?'<h2>Занятие на паузе</h2>':(i===4?'':stageGuide(i))+content()

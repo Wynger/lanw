@@ -1,6 +1,8 @@
+// Уроки 032-038: IPv4, маски, адресация и VLSM на металлургическом комбинате. Расчёты выполняет net/ipv4.js.
 // Металлургический комбинат. Зачёт и свободная практика используют одну проверку.
 // В состоянии хранится текущий шаг и незаконченная работа, а не HTML пользователя.
 ;(()=>{
+// Данные сцен и озвучки по урокам.
 const media=[
  {
   "slides": [
@@ -216,6 +218,7 @@ const byte=(prompt,answer,tip,proof,matrix)=>({prompt,answer,tip,proof,matrix,mo
 const split=(ip,p)=>({prompt:'Закрась сетевую часть '+ip+'/'+p+'. Нажми на последний бит сети. Считай слева с единицы.',mode:'split',bits:subnet(ip,p).bits,answer:p,
  tip:'Умножь число полных октетов на 8 и добавь оставшиеся биты. Их значения не влияют на границу.',
  proof:ip+'/'+p+' · сетевых бит '+p+', узловых '+(32-p)+'.'})
+// Набор учебных заданий по IPv4: варианты, расчёт и контроль.
 const labs=[
  [
   byte('Собери число 77. Нажимай на биты, чтобы включать и выключать их.',77,'Начни с 64. Остаток добери меньшими весами.','77 = 64 + 8 + 4 + 1 · 01001101'),
@@ -243,10 +246,12 @@ const labs=[
  ]
 ]
 const exceptions='<details class="study-bench"><summary>Карточка исключений · /31 и /32</summary><p>/31 · на линии точка-точка с поддержкой RFC 3021 обе позиции используются концами линии. Не переноси правило автоматически на сеть с множеством устройств.</p><p>/32 · один конкретный адрес. Отдельных позиций для сети и рассылки нет. Правило «минус два» здесь не применяется.</p></details>'
+// Интерактивное представление распределения адресных блоков.
 function vlsmGrid(k){
  const groups=[['100 узлов',128,'#5846ac'],['50 узлов',64,'#216b99'],['20 узлов',32,'#267f63'],['Резерв',32,'#757686']]
  return '<div class="study-bench"><b>192.168.40.0/24 · 256 адресов</b><div style="display:flex;min-height:44px;margin:12px 0">'+groups.map(([label,size,color],j)=>'<div style="flex:'+size+';min-width:0;background:'+(k>=4+j?color:'#e4e6ed')+';border:1px solid white;color:'+(k>=4+j?'white':'#28243e')+';display:grid;place-items:center;font-size:12px">'+(k>=4+j?size:'?')+'</div>').join('')+'</div><p>'+groups.slice(0,Math.min(4,Math.max(0,k-3))).map(([label,size],j)=>label+' · '+size+' адресов').join(' · ')+'</p></div>'
 }
+// Адаптер лабораторных: проверяет шаги и хранит только данные попытки.
 function simulator(i){
  const steps=labs[i]
  const init=()=>({step:0,value:null})
@@ -310,6 +315,7 @@ function simulator(i){
  return {init,valid,apply,render}
 }
 const box=(title,body)=>'<div class="study-bench" style="overflow-wrap:anywhere"><strong>'+title+'</strong><br>'+body+'</div>'
+// Теория, кейсы, прогнозы и вопросы по номерам уроков.
 const lessonsData=[
 {
  title:'Восемь ламп на пульте',goal:'Перевести октет из десятичной записи в двоичную и сверить две записи MAC.',

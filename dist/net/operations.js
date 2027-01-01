@@ -1,3 +1,4 @@
+// Операции сетевой панели и учебного терминала. Одни и те же команды работают с общим состоянием модели.
 // Общие операции панели LANW и терминала. Адреса существуют только внутри
 // стенда. У маршрутизатора адрес привязан к ether1, у коммутатора к мосту.
 const LanOps=(()=>{
@@ -9,6 +10,7 @@ const LanOps=(()=>{
   if(!p)throw Error('Нет такого порта у '+n.name)
   return net.info(p.id)
  }
+ // Применение сетевых параметров к выбранному учебному устройству.
  function configure(net,n,name,op){
   if(!managed(n))throw Error('Для этого узла доступен только просмотр портов.')
   const i=port(net,n,name)
@@ -19,6 +21,7 @@ const LanOps=(()=>{
  }
  // События получают имена в момент создания. Старым снимкам без подписей
  // восстанавливаем известные имена по истории соединений.
+ // Подготовка диагностических записей и журнала событий.
  function events(net){
   const names=new Map(net.state.nodes.map(n=>[n.id,n.name])),links=new Map()
   const name=id=>names.get(id)||id
@@ -69,6 +72,7 @@ const LanOps=(()=>{
   return ['help','clear',...(pc?['hostname','ipconfig','get-netadapter']:['/system identity print','/ip address print','/interface print stats','/interface ethernet monitor ether1 once','/interface disable ether1','/interface enable ether1','/interface reset-counters ether1','/log print']),'ping <узел>','test <узел>']
  }
  // Только явно перечисленные команды. Ввод не передаётся оболочке, DNS или сетевым API.
+ // Разбор поддерживаемых команд и возврат ответа терминалу.
  function run(net,n,input,interactive=false){
   if(!managed(n)&&n.type!=='pc')throw Error('У этого устройства нет учебного терминала.')
   const cmd=input.trim().toLowerCase().replace(/^\//,'').replace(/\s+/g,' ')
@@ -103,6 +107,7 @@ const LanOps=(()=>{
    const next=net.send('ping-series',{...args,count:Number(probe[3]||4)})
    const lines=['Ping '+dst.name+' ['+address(dst)+']']
    // В модели нет измерителя задержки. Выводим номер и фактический исход запроса.
+   // Обработка следующего измерения диагностической серии.
    function step(){
     const r=next(),done=r.sent===r.count
     lines.push('seq='+r.sent+'  '+address(dst)+'  '+(r.ok?'Ответ получен':'Превышено время ожидания'))

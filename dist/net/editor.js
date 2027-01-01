@@ -1,3 +1,4 @@
+// Контроллер рабочего поля: песочница и встроенные стенды. Ядро моделирует сеть; редактор управляет событиями, панелями, сохранением и SVG.
 // Контроллер редактора. Все изменения физических соединений идут через ядро.
 const Topology=(()=>{
  const {esc,icon}=LanDiagram
@@ -28,6 +29,7 @@ const Topology=(()=>{
   pingTask.cancel()
   pingTask=null
  }
+ // Запуск серии ping и таймера; остановка должна отменять активную задачу.
  function runPing(step,terminal,prefix=''){
   cancelPing()
   let text=''
@@ -66,7 +68,9 @@ const Topology=(()=>{
   root=null;lessonHost=null
  }
  // Каждая копия получает отдельный ключ. Возврат к основной сети не меняет копию.
+ // Читает список сохранённых копий свободной сети из отдельного ключа.
  function slots(){try{return JSON.parse(localStorage.getItem('lanw.copies')||'[]')}catch{return []}}
+ // Снимок сети и рабочего поля для сохранения или копирования.
  function snapshot(title,session){
   const list=slots(),id=list.length+1
   const copy={...session,initial:session.state,undo:null,mode:'editor'}
@@ -78,6 +82,7 @@ const Topology=(()=>{
   const key=snapshot('Урок '+String(id).padStart(3,'0'),{...session,origin:id})
   open(key)
  }
+ // Свободный режим редактора: открывает отдельное сохранение.
  function open(index=0){
   slot=slots()[index-1]?index:0
   storage=slot?{getItem:()=>localStorage.getItem('lanw.copy.'+slot),setItem:(_,v)=>localStorage.setItem('lanw.copy.'+slot,v)}:localStorage
@@ -89,11 +94,13 @@ const Topology=(()=>{
    ${slots().map((v,i)=>button('slot:'+(i+1),esc(v.title)+' #'+(i+1)+(slot===i+1?' ✓':''))).join('')}
    ${s.origin!=null?button('backlesson','Вернуться к уроку'):''}</div>`
  }
+ // Встроенный режим: подключает конкретный стенд урока/смены без подмены его сохранения песочницей.
  function embed(el,host){
   start(host)
   Object.assign(tools,host.session.panel||{})
   mount(el)
  }
+ // Разметка рабочего поля и установка обработчиков взаимодействия.
  function mount(el){
   el.innerHTML=`<section class="network" id="network">
   <div class="net-head"><div><div class="label">LANW　 /　 ПРАКТИКА</div><h1 id="net-title">Топология</h1></div>
@@ -131,6 +138,7 @@ const Topology=(()=>{
   if(!blocked)try{LanSession.save(storage,s,net);warning=''}catch{warning='Нет доступа к хранилищу. Изменения действуют до выхода.'}
   $n('save').textContent=warning||'Схема сохранена в этом браузере · Виртуальное время '+net.state.time+' с'
  }
+ // Перерисовка текущей сети и состояния панели.
  function paint(){
   const op=drop||(drag?.moved&&drag.plug)||null
   svg.innerHTML=LanDiagram.paint(net,s,active,op)
@@ -218,12 +226,14 @@ const Topology=(()=>{
   if(id==='net-kind'||id==='net-filter'){tools[id.slice(4)]=value;redraw()}
   if(id==='net-from'||id==='net-to'){s[id.slice(4)]=value;s.last=null;redraw()}
  }
+ // Обработка кнопок инструментов, устройств и сетевых действий.
  function click(e){
   const b=e.target.closest('[data-act]')
   if(!b)return
   const [act,arg]=b.dataset.act.split(/:(.*)/s)
   try{command(act,arg)}catch(err){redraw(err.message)}
  }
+ // Обрабатывает действия редактора, ограничения учебного режима и команды управления сетью.
  function command(act,arg){
   let msg=''
   const id=s.selected,port=s.port,l=net.cable(port)
@@ -379,6 +389,7 @@ const Topology=(()=>{
   if((act==='wire'||act==='rewire')&&svg.clientWidth<660)svg.scrollIntoView({block:'center'})
  }
  // Мышь и касание работают в одной системе координат. Сдвиг схемы не меняет сеть.
+ // Начало жеста: выбор, перетаскивание узла или кабеля.
  function down(e){
   if(e.button!==0||drag)return
   if(drop){command('cancel');return}
@@ -417,6 +428,7 @@ const Topology=(()=>{
   else s.view=drag.start
   drag=null;paint()
  }
+ // Завершение жеста и подтверждение выбранного соединения.
  function up(e){
   if(!drag||drag.pointer!==e.pointerId)return
   if(drag.plug){
@@ -460,6 +472,7 @@ const Topology=(()=>{
    timer=setTimeout(()=>{if(!root)return;active=[];paint();panel.querySelectorAll('.net-tx').forEach(el=>el.remove())},3200)
  }
  // Буфер и история раздельные для каждого узла и живут только до выхода.
+ // Обрабатывает ввод терминала выбранного узла, историю команд и диагностические серии.
  function submit(e){
   if(e.target.id!=='net-form')return
   e.preventDefault()

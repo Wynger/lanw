@@ -1,6 +1,8 @@
+// Уроки 028-031: MAC-таблица, неизвестный unicast, broadcast и петли. Тексты и стенды привязаны к модели пересылки net/forwarding.js.
 // В попытке храним только подтверждённые операции и выбор на текущем шаге.
 // Повтор команд восстанавливает сеть из исходного состояния без доверия к HTML из профиля.
 ;(()=>{
+// Раскадровка, озвучка и данные сцен; здесь правят тексты и отметки времени.
 const media=[
  {
   "slides": [
@@ -207,6 +209,7 @@ const media=[
   ]
  }
 ]
+// Общие вспомогательные функции для создания учебной сети, кадров и вывода таблиц.
 const ports=['ether1','ether2','ether3','ether4','ether5']
 const build=(names,links)=>LanScenarios.build({devices:names.map(([type,name],i)=>[type,200*(i%3),120*Math.floor(i/3),name]),links})
 const sw=name=>['switch',name],pc=name=>['pc',name]
@@ -235,6 +238,7 @@ function traceMap(router,marked,actual){
  </svg></figure>`
 }
 
+// Четыре сценария; варианты и критерии основаны на результатах модели, а не на оформлении.
 const scenarios=[
  k=>{
   const net=build([sw('SW1'),pc('Сканер'),pc('Принтер'),pc('Весы'),pc('Касса'),pc('Офис')],ports.map((_,i)=>[0,i,i+1,0]))
@@ -315,6 +319,7 @@ const scenarios=[
   return {data,ok:stable}
  }
 ]
+// Адаптер Template: хранит шаг и выбор, проверяет действие и формирует стенд.
 function simulator(i){
  const count=[4,4,3,6][i],at=k=>scenarios[i](k)
  const init=()=>({step:0,picks:[]})
@@ -354,6 +359,7 @@ function simulator(i){
  }
  return {init,valid,apply,render}
 }
+// Вопросы, теория и кейсы уроков; при изменении вариантов сохраняй соответствие верному ответу.
 const lessonsData=[
 {
  title:'Первый заказ после перерыва',goal:'Предсказать выходы первого кадра, ответа и новой отправки после старения записей.',

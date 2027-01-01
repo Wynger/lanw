@@ -1,3 +1,4 @@
+// Начальные учебные топологии: устройства, координаты, порты, линии и исходные неисправности.
 // Сценарий задаёт состав, координаты и неисправности независимо от алгоритмов ядра.
 const LanScenarios=(()=>{
  const farm={
@@ -9,6 +10,7 @@ const LanScenarios=(()=>{
   links:[[0,0,1,0],[1,1,2,0],[1,2,3,0]]
  }
  const cameraTest={...farm,id:'camera-check',devices:[...farm.devices,['pc',300,210,'Датчик']],links:[...farm.links,[1,3,4,0]]}
+ // Создаёт отдельный экземпляр сети из декларативного описания устройств и соединений.
  function build(scene=farm){
   const net=new LanCore.Network()
   const ids=scene.devices.map(d=>net.add(...d))

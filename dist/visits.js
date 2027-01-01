@@ -1,5 +1,7 @@
-// One entry per loaded document. No events from tab changes inside a lesson.
+// Учёт посещения страницы. Настройки аналитики читает из метатега или Firebase, повторное переключение этапа не считается новым посещением.
+// Одно посещение на загрузку документа; переключения этапов внутри урока не учитываются.
 (async () => {
+  // Адрес текущего документа используется для определения посещаемой страницы.
   const link = new URL(location.href)
   if(navigator.globalPrivacyControl || navigator.doNotTrack==='1' || link.protocol!=='https:')return
   let id
@@ -16,6 +18,7 @@
     script.async=true
     script.src='https://www.googletagmanager.com/gtag/js?id='+id
     window.dataLayer=window.dataLayer||[]
+    // Передаём события очереди аналитики после подключения библиотеки.
     function gtag(){ window.dataLayer.push(arguments) }
     gtag('js',new Date())
     gtag('config',id,{

@@ -1,14 +1,17 @@
+// Общие вычисления IPv4, подсетей, следующего узла и распределения VLSM. Используется в уроках и отдельном IP-калькуляторе.
 // Математика адресации не зависит от DOM. Значения от 0 до 2^32 точны в Number.
 // Не используем знаковый сдвиг на 32 позиции, в том числе для нулевого префикса.
 const LanIPv4=(()=>{
  const binary=(n,width=8)=>n.toString(2).padStart(width,'0')
  const dotted=n=>[24,16,8,0].map(k=>Math.floor(n/2**k)%256).join('.')
+ // Разбор десятичной записи адреса; недопустимые октеты отклоняются.
  function parse(s){
   if(typeof s!=='string')return null
   const parts=s.split('.')
   if(parts.length!==4||parts.some(v=>!/^(0|[1-9][0-9]{0,2})$/.test(v)||Number(v)>255))return null
   return parts.reduce((z,v)=>z*256+Number(v),0)
  }
+ // Расчёт сети, маски, broadcast и диапазона адресов по префиксу.
  function subnet(address,prefix){
   const value=parse(address)
   if(value===null||!Number.isInteger(prefix)||prefix<0||prefix>32)return null
@@ -19,6 +22,7 @@ const LanIPv4=(()=>{
    first:dotted(base+Number(ordinary)),last:dotted(top-Number(ordinary)),count:size-(ordinary?2:0),
    bits:binary(value,32),maskBits:binary(mask,32),networkBits:binary(base,32)}
  }
+ // Сопоставление десятичных октетов и двоичных разрядов с цветом сети/узла.
  function renderBits(bits,prefix){
   return '<div class="ip-bits">'+bits.match(/.{8}/g).map((part,k)=>{
    const split=Math.min(8,Math.max(0,prefix-8*k))
@@ -28,6 +32,7 @@ const LanIPv4=(()=>{
     '<span class="ip-binary"><b>'+part.slice(0,split)+'</b><i>'+part.slice(split)+'</i></span></div>'
   }).join('')+'</div>'
  }
+ // Объяснение побитового И и отображение результата расчёта.
  function explain(s){
   if(!s)return '<p role="alert">Нужны четыре числа от 0 до 255 через точки, без ведущих нулей. Длина префикса от 0 до 32.</p>'
   const info=s.prefix===31?'Линия точка-точка с поддержкой /31 на обоих концах. Оба адреса доступны.':s.prefix===32?'Одиночный адрес. Нет диапазона для других узлов.':'Расчёт по границам обычной подсети. Специальные диапазоны IPv4, уже занятые адреса и резервы не учитываются.'
@@ -41,6 +46,7 @@ const LanIPv4=(()=>{
   const p=form.elements.prefix.value.trim()
   form.querySelector('[data-result]').innerHTML=explain(subnet(form.elements.address.value.trim(),/^(0|[1-9]\d?)$/.test(p)?Number(p):-1))
  }
+ // Определение локального назначения или необходимости шлюза.
  function nextHop(source,prefix,target,gateway=''){
   const net=subnet(source,prefix),dst=parse(target)
   if(!net||dst===null)return null
@@ -62,6 +68,7 @@ const LanIPv4=(()=>{
   if([['192.0.2.0',24],['198.51.100.0',24],['203.0.113.0',24]].some(([b,p])=>inNet(b,p)))return 'Документационный диапазон'
   return 'Вне рассмотренных диапазонов. Проверь назначение в реестре IANA; публичность и доступность не гарантированы.'
  }
+ // Распределение подсетей VLSM в родительской сети; проверяем вместимость.
  function allocate(address,prefix,needs){
   const parent=subnet(address,prefix)
   if(!parent||parent.network!==address||prefix>30||!Array.isArray(needs)||!needs.length||needs.length>32||needs.some(v=>!Number.isInteger(v)||v<1||v>2**32-2))return null
@@ -86,6 +93,7 @@ const LanIPv4=(()=>{
   const v=allocate(f.address.value.trim(),p,f.needs.value.trim().split(/[,;\s]+/).map(Number))
   out.innerHTML=!v?'Проверь границы исходной сети и потребности: блоки должны помещаться.':v.rows.map(r=>'<p><b>'+r.network+'/'+r.prefix+'</b> · нужно '+r.need+' · узлы '+r.first+' – '+r.last+' · '+r.count+'</p>').join('')+'<p>Резерв: '+v.remaining+' адресов.</p>'
  }
+ // Разметка вспомогательных калькуляторов в свободном режиме.
  function freePanels(){
   const address=(v)=>'<label>IPv4 <input name="address" value="'+v+'" required maxlength="15"></label>'
   const prefix=(p)=>'<label>Префикс <input type="number" min="0" max="32" name="prefix" value="'+p+'" required></label>'

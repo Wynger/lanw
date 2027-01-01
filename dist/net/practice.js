@@ -1,9 +1,11 @@
+// Лаборатория: каталог тренировок, самостоятельный IP-калькулятор и рыбная ферма. Все сохранения отделены от зачётов уроков.
 // У копий, смены и тренировок независимые ключи. Зачёты курса здесь не меняются.
 const Practice=(()=>{
  const clone=x=>JSON.parse(JSON.stringify(x))
  const get=k=>JSON.parse(localStorage.getItem('lanw.'+k)||'null')
  function put(k,v){localStorage.setItem('lanw.'+k,JSON.stringify(v))}
  // Общие режимы не зависят от выбранного урока и хранят свой прогресс.
+ // Экран лаборатории с блоками, песочницей, калькулятором и рабочей сменой.
  function catalog(group=null){
   const controls=`<div class="lab-heading">
    <h1>Лаборатория</h1>
@@ -37,10 +39,12 @@ const Practice=(()=>{
  }
  // Оба входа используют одни и те же формы. Отдельный расчёт не создаёт попытку урока.
  function ipv4Tools(){return LanIPv4.panel()+LanIPv4.freePanels()}
+ // Отдельный вход в калькулятор, использующий те же расчёты что и уроки.
  function calculator(){
   enter('IP-калькулятор',ipv4Tools())
   view.querySelector('details.ip-calc').open=true
  }
+ // Тренировки выбранного учебного блока.
  function group(i){
   Template.leave();Topology.stop();renderMenu(2)
   view.innerHTML=catalog(i);window.scrollTo(0,0)
@@ -51,6 +55,7 @@ const Practice=(()=>{
   view.innerHTML=`<section class="panel">${block===null?'<button onclick="go(2)">В лабораторию</button>':'<button onclick="Practice.group('+block+')">К тренировкам блока</button>'}<h2>${title}</h2>${body}</section>`
   window.scrollTo(0,0)
  }
+ // Начало самостоятельной тренировки и загрузка её сохранения.
  function train(id,reset=false){
   const lab=Template.entry(id).lab,k='training.'+id,x=!reset&&get(k)||lab.init()
   const html=lab.render(x,false).replaceAll('Template.labAction(', 'Practice.action('+id+',').replace('Сдать лабораторную','Проверить без зачёта')
@@ -86,16 +91,20 @@ const Practice=(()=>{
   return {s,checkpoint:clone(s),stage:0,log:[],hyp:'',hint:false}
  }
  let x,updateDelta
+ // Переход в общий список рабочих смен.
  function shift(){Shifts.list()}
  // Результаты замеров живут только в открытой заявке, даже для прежних сохранений.
  let videoCheck,sensorCheck
+ // Удаляем устаревшие измерения, не стирая ремонт, журнал и завершённые заявки.
  function clearChecks(){
   videoCheck=sensorCheck=null
   x.s.last=null
   delete x.stream
   delete x.ping
  }
+ // Сохранение рыбной фермы без временных плашек измерений.
  function persistFish(){put('shift',{...x,s:{...x.s,last:null}})}
+ // Открытие рыбной фермы и подключение её сетевого стенда.
  function fish(fresh=false){
   x=!fresh&&get('shift')||start()
   if(x.stage===2){
@@ -171,6 +180,7 @@ const Practice=(()=>{
  function resetFish(){
   x.s=clone(x.checkpoint);x.before=false;x.cause=x.proof='';clearChecks();persistFish();fish()
  }
+ // Откат действия внутри текущей заявки, отдельно от профиля курса.
  function rollback(){if(confirm('Откатить текущую заявку? Закрытые заявки сохранятся.'))resetFish()}
  function note(v){x.hyp=v.slice(0,180);persistFish()}
  function answer(k,v){if(k==='cause'||k==='proof'){x[k]=v;persistFish()}}
@@ -179,6 +189,7 @@ const Practice=(()=>{
   $('shift-tip').hidden=false
   $('shift-tip').textContent=x.stage?'Кира · Проверь административное состояние ether7 на SW-01.':'Кира · Сравни принятые кадры и ошибки на ether6. Измени только линию камеры.'
  }
+ // Проверка условий заявки и переход дальше при корректном ремонте.
  function finish(){
   const net=new LanCore.Network(x.s.state)
   const service=['n1','n3','n4','n5'].every((id,i)=>{

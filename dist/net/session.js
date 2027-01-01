@@ -1,3 +1,4 @@
+// Снимки рабочего поля: ключ хранилища, создание, совместимость и запись. Прогресс обучения имеет другой ключ.
 // Отдельный ключ рабочего поля. Импорт прогресса курса не может затереть схему.
 const LanSession=(()=>{
  const key='lanw.topology',clone=v=>JSON.parse(JSON.stringify(v))
@@ -7,6 +8,7 @@ const LanSession=(()=>{
    state:net.snapshot(),view:{x:0,y:0,zoom:1,auto:true},selected:nodes[1]?.id||nodes[0]?.id||null,
    from:nodes.at(-1)?.id||'',to:nodes.at(-2)?.id||'',port:null,last:null,undo:null}
  }
+ // Преобразование поддерживаемых старых форматов снимка.
  function migrate(raw){
   const s=clone(raw)
   if(s.version===1){
@@ -15,6 +17,7 @@ const LanSession=(()=>{
   }
   return s
  }
+ // Чтение и безопасное восстановление сохранённой сети.
  function restore(storage){
   const str=storage.getItem(key)
   if(!str)return create()
@@ -25,6 +28,7 @@ const LanSession=(()=>{
   new LanCore.Network(s.initial);new LanCore.Network(s.state)
   return s
  }
+ // Запись только состояния рабочего поля в его собственное хранилище.
  function save(storage,s,net){
   s.state=net.snapshot()
   storage.setItem(key,JSON.stringify(s))

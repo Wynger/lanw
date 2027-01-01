@@ -1,11 +1,14 @@
+// Рабочие смены готовых блоков: список объектов, истории заявок, стенды, журнал и критерии ремонта. Рыбная ферма использует отдельный адаптер Practice.
 // Отдельная смена на каждый готовый блок. Рыбная ферма сохраняет свой редактор и прежний ключ.
 const Shifts=(()=>{
  const esc=Study.esc
+ // Порядок объектов соответствует блокам курса; count содержит количество заявок.
  const targets=['Мастерская Киры','Цветочная ферма','Рыбная ферма','Склад']
  const topics=['Подключение мастерской и доступ к RouterOS','Связь с офисом, полив и передача видео','Видеонаблюдение и датчик бассейна','Печать этикеток, учёт и петля в сети']
  const count=[2,3,2,3]
  const key=id=>id===2?'lanw.shift':'lanw.shift.block.'+id
  const read=id=>JSON.parse(localStorage.getItem(key(id))||'null')
+ // Исходные параметры неисправностей для новой смены.
  const initial=[
   {uplink:0,station:1,device:0,client:0},
   {line:0,local:1,server:0,transport:0,rate:24,copy:30},
@@ -14,6 +17,7 @@ const Shifts=(()=>{
  ]
  // Состояние стенда меняется только выбранным действием и событиями следующей заявки.
  // Каждый замер повторяем на копии, чтобы тест не обучал коммутатор вместо ученика.
+ // Модель доступности оборудования мастерской и управления RouterOS.
  function workshop(s){
   const local=!!s.station,router=local&&s.uplink===1
   const access=router&&s.device===1&&s.client!==0
@@ -23,6 +27,7 @@ const Shifts=(()=>{
    [local,'PC-01 до принтера через SW-01 · '+(local?'тестовая страница напечатана':'нет связи')+'.']
   ]
  }
+ // Модель доступности и нагрузки на цветочной ферме.
  function farm(s){
   const online=!!s.line&&!!s.local
   const report=online&&s.server===1&&s.transport===1
@@ -34,6 +39,7 @@ const Shifts=(()=>{
    [!!s.local,'Камера до местного поста · '+(s.local?'видео идёт':'нет изображения')+'.']
   ]
  }
+ // Склад: проверка кадров, печати, сканера и петли через общую модель пересылки.
  function depot(s){
   const net=LanScenarios.build({devices:[['switch',0,0,'SW-01'],['pc',0,0,'PC'],['pc',0,0,'Печать'],['pc',0,0,'Сканер'],['switch',0,0,'SW-02'],['pc',0,0,'Весы']],
    links:[[0,0,1,0],[0,2,2,0],[0,3,3,0],[4,2,5,0]]})
@@ -61,6 +67,7 @@ const Shifts=(()=>{
  }
  const simulate=[workshop,farm,null,depot]
  // Значения полей совпадают с параметрами модели. Причина и доказательство проверяются отдельно.
+ // Подписи и варианты настроек стендов.
  const controls={
   uplink:['Кабель от SW-01',['Свободный конец','R-01 · ether2 (LAN)','R-01 · ether1 (вместо провайдера)']],
   station:['PC-01 на SW-01',['Отключён','Подключён']],
@@ -72,6 +79,7 @@ const Shifts=(()=>{
   scanner:['Обмен перед проверкой',['Без обмена','Сканер отправляет отчёт на ПК','ПК отправляет команду сканеру']],
   main:['SW-01 · ether5',['Отключён','Включён']],extra:['SW-01 · ether6',['Отключён','Включён']]
  }
+ // Вводные истории, симптомы, условия и поля каждой заявки; добавляй ясную задачу и проверку сохранения рабочих служб.
  const tickets=[
  [
   {title:'После перестановки пропала связь со шлюзом',
@@ -129,10 +137,12 @@ const Shifts=(()=>{
    causes:['Образовалась петля между коммутаторами','Сканер сменил адрес','Заполнен архив'],proof:['Индикаторы перестали мигать','Обход завершён, на весах одна копия']}
  ]]
  // Индексы правильных выводов соответствуют порядку заявок в блоке.
+ // Индексы верных причин/доказательств; должны соответствовать вариантам в заявках.
  const answers=[[[0,1],[1,0]],[[2,0],[0,1],[0,0]],null,[[1,1],[2,0],[0,1]]]
  let id,s
  // Замеры действуют только пока открыт стенд. В журнал попадают при закрытии заявки.
  const save=()=>localStorage.setItem(key(id),JSON.stringify({...s,result:null,side:null}))
+ // Карточки смен и количество закрытых заявок.
  function list(){
   const cards=targets.map((name,i)=>{
    const stage=read(i)?.stage||0
@@ -153,6 +163,7 @@ const Shifts=(()=>{
   s.baseline={...s.net}
   Object.assign(s,{hyp:'',hint:false,before:'',result:null,side:null,cause:'',proof:'',changes:0})
  }
+ // Вход в смену: сохраняем выполненный ремонт, но измерения запускаются заново.
  function open(i,fresh=false){
   if(i===2)return Practice.fish(fresh)
   id=i;s=!fresh&&read(i)
@@ -180,6 +191,7 @@ const Shifts=(()=>{
    <p>Гипотеза · ${esc(a.hyp)}</p><p><b>${esc(String(a.reason))}.</b> ${esc(String(a.before))}</p><p>После исправления · ${esc(String(a.after))}</p>
    <p>${esc(String(a.side))}</p><small>${a.hint?'С подсказкой Киры. Повтори проверку самостоятельно.':'Самостоятельно'} · изменений: ${esc(String(a.changes))}</small></article>`).join('')
  }
+ // Панель настройки, заявка, измерения, подсказка и журнал; зелёный статус отражает только новую проверку.
  function render(message=''){
   const t=tickets[id][s.stage]
   if(!t){
@@ -211,6 +223,7 @@ const Shifts=(()=>{
    <p role="status" id="duty-status">${message}</p>
    ${s.log.length?'<details><summary>Закрытые заявки · '+s.log.length+'</summary>'+log()+'</details>':''}`
  }
+ // Изменение настройки и сброс результатов измерения, которые могли устареть.
  function edit(k,v){
   const t=tickets[id][s.stage]
   if(!t)return
@@ -224,11 +237,13 @@ const Shifts=(()=>{
   }
   save()
  }
+ // Свежие измерения текущей и защищаемых служб.
  function checks(){
   const rows=simulate[id](s.net)
   const rest=rows.filter((r,i)=>i<s.stage||i===rows.length-1)
   return [rows[s.stage],[rest.every(r=>r[0]),rest.map(r=>r[1]).join(' ')]]
  }
+ // Действия ученика: диагностика, подсказка, откат и закрытие только проверенной заявки.
  function act(action){
   const t=tickets[id][s.stage]
   if(!t)return

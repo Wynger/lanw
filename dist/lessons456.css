@@ -1,12 +1,16 @@
+/* Стили теории и схем уроков 004-006: паспорта оборудования, стойка и практические мини-схемы. */
+/* Таблица параметров оборудования с прокруткой при недостатке ширины. */
 .passport{overflow:auto;margin:16px auto;max-width:100%}
 .passport table{border-spacing:0;background:#f5f6ff;width:100%;text-align:center;font-size:clamp(13px,1.2vw,16px)}
 .passport th,.passport td{border-bottom:1px solid #dadff9;padding:9px 5px}
 .passport th:first-child{text-align:left;overflow-wrap:anywhere}
 .passport caption{padding:8px;font-weight:700}
 .passport thead{background:#34316c;color:white}
+/* Схема стойки: ограничение ширины и подписи. */
 .rack6{max-width:620px;margin:16px auto}
 .rack6 svg{display:block;width:100%}
 .rack6 figcaption{font-size:15px;color:#494675;margin-top:6px}
+/* Визуальный путь сигнала и состояние разрыва. */
 .miniPath{display:flex;align-items:center;justify-content:center;gap:4px}
 .miniPath b{background:#27234c;color:white;border-radius:10px;padding:12px;font-size:clamp(12px,2vw,16px)}
 .miniPath i{flex:1;height:4px;background:#4462ec}

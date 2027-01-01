@@ -1,8 +1,10 @@
+/* Внешний вид IPv4-калькулятора и лабораторных адресации. Вычисления расположены в net/ipv4.js. */
 .ip-calc{margin-block:14px;overflow-wrap:anywhere}
 .ip-calc summary{font-weight:800;cursor:pointer}
 .ip-calc label{display:inline-block;margin:12px 8px 8px 0}
 .ip-calc input{max-width:100%;width:10em;padding:8px;font:inherit;border:1px solid #aaa8cb;border-radius:10px}
 .ip-calc input[name=prefix]{width:3.4em}
+/* Десятичные октеты и двоичные строки; голубой — сеть, золотой — узел, пропорцию задаёт --network. */
 .ip-bits{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:6px 0 16px;max-width:510px}
 .ip-octet{display:grid;gap:4px;min-width:0}
 .ip-bits span{display:flex;justify-content:center;align-items:center;font:700 16px/1.9 monospace;border-radius:6px;color:#14265b;background:linear-gradient(to right,#c4e3ff var(--network),#ffdf89 var(--network))}
@@ -12,10 +14,12 @@
 .ip-binary i{background:#ffdf89;color:#4a2905}
 .ip-binary b{width:var(--network)}
 .ip-binary i{width:calc(100% - var(--network))}
+/* Контейнерные правила меняют число колонок по доступной ширине. */
 .ip-calc,.ip-lab{container-type:inline-size}
 @container (max-width:500px){.ip-bits{grid-template-columns:repeat(2,minmax(0,1fr));max-width:252px}}
 @container (max-width:236px){.ip-bits .ip-binary{letter-spacing:0;font-size:14px}}
 @container (max-width:156px){.ip-bits{grid-template-columns:1fr}}
+/* Сетка самостоятельных упражнений по разрядам и выбранные варианты. */
 .ip-lab{max-width:740px;overflow-wrap:anywhere}
 .ip-lab button{margin:3px 4px 3px 0;white-space:normal;min-height:44px;max-width:100%}
 .ip-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;max-width:480px}

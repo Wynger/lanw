@@ -1,3 +1,4 @@
+# Автоматическая публикация курса из main. Доступ Firebase получается через федерацию; тариф и история GitHub не затрагиваются.
 name: Firebase Hosting
 on:
   workflow_dispatch:
@@ -24,6 +25,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      # Сначала пересобираем прямые страницы и проверяем базовые сценарии.
       - run: node lesson-pages.mjs && node --test check.mjs
       - run: npm install --global firebase-tools@15
       - uses: google-github-actions/auth@v3
@@ -31,8 +33,10 @@ jobs:
           project_id: lan-wynger
           workload_identity_provider: projects/328475294835/locations/global/workloadIdentityPools/lanw-gh-1513815638/providers/github
           service_account: lanw-hosting@lan-wynger.iam.gserviceaccount.com
+      # Перед публикацией освобождаем старые версии, оставляя последние пять.
       - name: Retain five Hosting versions
         run: node hosting-retain.mjs
       - run: firebase deploy --only hosting --project lan-wynger --non-interactive
+      # После нового релиза снова оставляем только пять версий live.
       - name: Verify Hosting retention after deployment
         run: node hosting-retain.mjs

@@ -1,12 +1,15 @@
+/* Внешний вид учебной панели управления маршрутизатором. Цветовые переменные #rl отвечают за режимы интерфейса. */
 .rlintro,.rlswitch,.rlbar,.rltop,.rlstatus,.rltitle,.rlpophead{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .rlintro{flex-wrap:wrap}.rlswitch{padding:4px;background:#ededfa;border-radius:12px}
 .rlswitch button{padding:7px 14px;border:0;background:transparent;color:#333358}
 .rlswitch button[aria-pressed=true]{background:white;box-shadow:0 2px 6px #131c4326;color:#4132a5}
+/* Основные переменные цветов и размеры оболочки. */
 #rl{--ink:#276496;--pale:#e1effc;--desk:#e0e6ec;--edge:#bfccd9;font:14px/1.3 Arial,sans-serif;color:#142332;border:1px solid var(--edge);background:#f5f8fb;overflow:hidden;border-radius:8px}
 #rl.web{--ink:#12635d;--pale:#f9fafa;--desk:#e6e6e6;--edge:#d1d5d5;background:#ededed;color:#191d1f}
 #rl button,#rl input{display:flex;align-items:center;gap:9px;color:inherit;background:transparent;border:none;border-radius:4px;text-align:left;font:inherit;margin:0;padding:5px 9px;min-height:26px;box-shadow:none}
 #rl button:hover,#rl button.sel,#rl button:focus-visible{background:var(--pale);box-shadow:inset 0 0 0 1px var(--ink)}
 #rl svg,.ipr{color:var(--ink);flex:none}.ipr{width:19px;text-align:center;border-bottom:1px solid}
+/* Заголовок и панели управления окна. */
 .rltop{background:#324e6a;color:white;padding:9px 13px}.web .rltop{background:#d2d5d5;color:#182829;font-weight:bold}
 .rlbar,.rlstatus{padding:5px 12px;border-block:1px solid var(--edge);font-size:13px}
 #rl .rlbar button{display:none}.rlbody{position:relative;display:grid;grid-template-columns:182px 1fr;height:clamp(460px,66vh,660px)}

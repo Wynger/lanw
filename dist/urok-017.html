@@ -1,6 +1,7 @@
 <!doctype html><html lang="ru"><meta charset=utf-8><base href="/"><link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48"><link rel="icon" type="image/svg+xml" href="/favicon.svg" sizes="any"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"><meta name="ga-id" content="G-8ZQWPVBT3R"><meta name=viewport content="width=device-width,initial-scale=1"><title>017 · Витая пара | Путь сетевого инженера</title>
 <link rel="stylesheet" href="ipv4.css?v=2">
 <style>
+/* Оболочка всего курса: базовые цвета и размеры, кабинет, навигация, диалоги и подключение файлов. Страницы urok-NNN.html генерируются отсюда. */
 *{box-sizing:border-box}body{margin:0;background:#f8f4e9;color:#162330;font:16px/1.48 system-ui}header{background:#142333;color:white}header>div,main{max-width:1060px;margin:auto;padding:20px}header>div,nav,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}nav{gap:4px}header b{font:bold italic 21px Arial;color:#ffda35;margin-right:auto}button,input,textarea{font:inherit;color:inherit;padding:11px 15px;border:1px solid #bbc1bf;background:white;border-radius:8px;cursor:pointer}button{font-weight:650}button:hover,button.active,.cta{background:#ffda35;color:#142333;border-color:#142333}.cta{box-shadow:3px 3px #142333;border:2px solid}header button{color:white;background:transparent;border-color:transparent;font-size:15px}h1,h2,p{margin:0 0 16px}h1{font:bold clamp(28px,4vw,47px)/1.07 Arial;letter-spacing:-.03em}h2{font-size:21px}small{display:block;color:#546371;font-size:14px;margin:6px 0 12px}.hero,.panel,details{background:#fff;border:1px solid #d5d4cb;border-radius:14px;overflow:hidden;margin-bottom:14px}.hero{display:grid;grid-template-columns:1.15fr 1fr;border:2px solid;box-shadow:4px 4px #142333;margin:10px 4px 24px 0}.hero>div,.panel{padding:clamp(16px,3vw,32px)}.art{background:url(workshop-000.png) center 44% / cover;min-height:320px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.label{font-weight:800;font-size:13px;color:#09635d;letter-spacing:.065em;margin-bottom:14px}.item{width:100%;display:flex;gap:12px;align-items:center;border:0;border-top:1px solid #ddd;border-radius:0;text-align:left}.item span{color:#09635d;font:600 15px monospace}summary{cursor:pointer;padding:15px;font-weight:700}em{color:#0a655f;font-style:normal}input,textarea{cursor:text;width:100%;margin-bottom:14px}dialog{border:2px solid #142333;border-radius:15px;width:min(94%,510px);color:inherit}dialog::backdrop{background:#11243599}aside{background:#edf5f2;padding:18px;border-left:4px solid #176a62;margin:18px 0}.row button{flex:auto}.tab{font-size:15px}.mock{font-size:13px;padding:0 0 14px;color:#59646b}.scene{background:#142333;color:white;padding:28px;border-radius:10px;margin-top:18px}.scene .label{color:#ffda35}img{width:100%;display:block;border-radius:12px}footer{margin-top:24px}button:focus-visible{outline:3px solid #138bbf}
 @media(max-width:720px){.hero,.grid{grid-template-columns:1fr}.art{grid-row:1;min-height:210px;background-position:50% 40%}header>div,main{padding:13px}header button{padding:9px 7px;font-size:14px}nav{width:100%}.row{gap:6px}.tab{padding:10px}.panel{margin:0 0 12px}.grid{gap:4px}}
 .coin{display:inline-block;background:#ffedab;color:#603e00;font-size:14px;padding:5px 10px;margin:4px 2px;border-radius:8px;font-weight:650}.ok{color:#00634c}.inside{padding:10px 18px;font-size:15px}.mini{padding:6px;margin:4px;font-size:14px}.stats{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#153346;color:white;gap:12px}.stats button{color:#152733}.stats small{color:#c3dfec;margin:0}input[type=checkbox]{width:auto}dialog{max-height:92dvh;overflow:auto}#pic[hidden]{display:none}#pic{max-width:230px;margin:0 auto 10px}textarea{font-size:16px}#artbox{text-align:center;margin-bottom:12px}#copyArt{border:0;background:none;padding:0;display:block;margin:auto;max-width:100%;cursor:copy}#pic{margin:0 auto 6px;max-width:min(250px,32vh);width:100%;height:auto}#artNote,#saveArt{font-size:15px;color:#085d55}#caption{font-family:system-ui,"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif;height:clamp(140px,29vh,310px)}#social{overflow:auto;max-height:92vh;max-height:92dvh}:root{--ink:#191a43;--grad:linear-gradient(112deg,#2258ed,#6536df 52%,#9526c4);--line:#dedef8}
@@ -89,7 +90,8 @@ header>div{min-height:54px}.intro{padding:16px 0 16px 22px}.intro h1{font-size:3
 .entry .actions button{padding:6px 12px}
 .entry .ok{color:#08734e}
 @media(max-width:850px){.parts{grid-template-columns:1fr;gap:12px;margin:0}.entry .actions{margin-left:0}.entry,#list summary{padding:15px}.headline .item{font-size:17px}.parts .lab{background:#f6f5ff;padding:10px 12px}}
-/* A dedicated mobile grid keeps the logo, progress/profile and navigation in three rows. */
+/* Адаптивные правила шапки: логотип, индикатор курса, меню и профиль. */
+/* Мобильная сетка размещает логотип, прогресс/профиль и навигацию в трёх строках. */
 @media(max-width:740px){
   #cabinet>div{display:grid;grid-template-columns:minmax(0,1fr) max-content;grid-template-areas:'brand brand' 'progress profile' 'menu menu';align-items:center;gap:12px 12px;width:94%;padding:12px 0 0}
   #brand{grid-area:brand;display:flex;width:100%;min-width:0;gap:clamp(8px,2.4vw,16px);padding:0;justify-content:flex-start}
@@ -170,7 +172,8 @@ audio{width:100%}.core footer{border-top:1px solid #e6e5f4;padding-top:16px;marg
 @media(max-width:740px){.glossary-grid{--cols:3}}
 @media(max-width:560px){.glossary-grid{--cols:2;gap:8px}.glossary-grid summary{padding:10px;font-size:14px}}
 @media(max-width:359px){.glossary-grid{--cols:1}}
-/* Progression is visually separate from result actions. */
+/* Оформление главной кнопки перехода в итоговом экране. */
+/* Переход к следующему уроку визуально отделён от действий с результатом. */
 .next-lesson{margin-top:24px;padding-top:20px;border-top:1px solid #e3dff1}
 .next-lesson-button,.next-lesson-note{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;padding:15px 18px;text-align:left;background:#f2efff;color:#312276;border:1px solid #dcd5fa;border-radius:14px}
 .next-lesson-button small,.next-lesson-note small{font-size:12px;font-weight:650;letter-spacing:.045em;text-transform:uppercase;color:#6852aa;margin:0 0 4px}
@@ -181,7 +184,8 @@ audio{width:100%}.core footer{border-top:1px solid #e6e5f4;padding-top:16px;marg
 .next-lesson-button:hover .next-lesson-arrow{background:#2d1b73}
 .next-lesson-note{display:block;background:#f7f6fb;color:#514b69;border-style:dashed}
 @media(max-width:550px){.next-lesson{margin-top:20px;padding-top:16px}.next-lesson-button,.next-lesson-note{padding:12px 14px;gap:10px}}
-/* New lesson interactive diagrams */
+/* Стили схем и элементов ранних уроков. */
+/* Интерактивные схемы уроков. */
 .unit1013 label{display:grid;gap:6px;min-width:0;flex:1}
 .unit1013 input,.unit1013 select{width:100%;min-width:0;padding:10px;border:1px solid #dcd7f5;border-radius:8px;font:inherit;color:inherit;background:white}
 .route000 output{display:block;margin:12px 0;font-weight:700;color:#49329a}
@@ -196,7 +200,8 @@ audio{width:100%}.core footer{border-top:1px solid #e6e5f4;padding-top:16px;marg
 .route000 pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:16px;border-radius:10px;background:#1f1948;color:#fff}
 @media(max-width:680px){.profile1013{grid-template-columns:1fr}.unit1013 .row{flex-wrap:wrap}.unit1013 label{flex:1 1 125px}}
 
-/* New practice models */
+/* Дополнительные модели тренажёров; логика находится в соответствующих JS-модулях. */
+/* Учебные модели практических заданий. */
 .ex1416 button[aria-pressed=true]{background:#e5dafa;border-color:#7950c9}
 .pack1416{margin:14px 0}.shell1416{padding:10px;border:1px solid #a69ab8;border-radius:10px;background:var(--shell);overflow-wrap:anywhere}.shell1416>b{display:block;font-size:.86em;margin-bottom:8px}.data1416{padding:12px;border-radius:8px;background:#fff;color:#2d265d;font-weight:800;text-align:center;letter-spacing:1px}
 .diag1416 .choice{margin-block:5px;width:100%;text-align:left}

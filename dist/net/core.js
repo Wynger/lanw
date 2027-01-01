@@ -1,9 +1,11 @@
+// Ядро общей сетевой модели: устройства, порты, кабели, события и снимки. UI не должен менять внутреннее состояние в обход публичных операций.
 // Ядро не зависит от DOM. Идентификаторы портов сохраняются при переносе
 // узла и при переподключении кабеля. Координаты хранятся отдельно в layout.
 const LanCore=(()=>{
  const types=new Map(), protocols=new Map()
  const copy=x=>JSON.parse(JSON.stringify(x))
  const requireState=(ok,why)=>{if(!ok)throw Error(why)}
+ // Регистрация типа устройства и описания портов.
  function device(type,spec){
   requireState(!types.has(type)&&spec.ports.length,'Неизвестный или повторный тип')
   types.set(type,spec)
@@ -12,6 +14,7 @@ const LanCore=(()=>{
   requireState(!protocols.has(name),'Протокол уже зарегистрирован')
   protocols.set(name,fn)
  }
+ // Модель отдельного экземпляра сети; снимки копируются и валидируются при импорте.
  class Network{
   constructor(state){
    this.listeners=new Set()
@@ -32,6 +35,7 @@ const LanCore=(()=>{
   }
   snapshot(){return copy(this.state)}
   subscribe(fn){this.listeners.add(fn);return ()=>this.listeners.delete(fn)}
+  // Рассылка событий диагностики и журнал; события содержат идентификаторы устройств и линий.
   emit(kind,data){
    const e={time:this.state.time,kind,...data}
    // Сохраняем участников события, даже если позже у линии сменятся концы.
@@ -50,6 +54,7 @@ const LanCore=(()=>{
    requireState(i>=0,'Порт не найден')
    return {node,p:node.ports[i],...types.get(node.type).ports[i]}
   }
+  // Создаёт устройство с новыми идентификаторами и положением на схеме.
   add(type,x,y,name){
    const spec=types.get(type),s=this.state
    requireState(spec&&Number.isFinite(x)&&Number.isFinite(y),'Неверные параметры устройства')
@@ -69,6 +74,7 @@ const LanCore=(()=>{
   }
   cable(id){return this.state.links.find(l=>l.a===id||l.b===id)}
   line(id){const l=this.state.links.find(x=>x.id===id);requireState(l,'Линия не найдена');return l}
+  // Проверка совместимости и занятости двух портов перед соединением.
   check(a,b,skip){
    const left=this.port(a),right=this.port(b)
    requireState(left.node!==right.node,'Выбери два разных устройства')
@@ -82,6 +88,7 @@ const LanCore=(()=>{
    return {...local,remote,l,status,up:status==='Link up',rate:status==='Link up'?Math.min(local.speed,remote.speed):0}
   }
   // Перед изменением проверяем оба конца. При ошибке исходная линия остаётся целой.
+  // Соединение с проверкой портов; при замене сохраняется корректная топология.
   connect(a,b,id){
    this.check(a,b,id)
    const l=id?this.line(id):{id:'l'+this.state.next++,health:'ok'}
@@ -96,6 +103,7 @@ const LanCore=(()=>{
    if(l.health!=='broken'&&this.port(l.a).p.on&&this.port(l.b).p.on)this.emit('link',{id,up:false,ends:[l.a,l.b]})
    this.emit('disconnect',{id,a:l.a,b:l.b})
   }
+  // Сброс диагностических счётчиков конкретного порта.
   resetCounters(id){
    const {p}=this.port(id)
    p.tx=0;p.rx=0;p.fcs=0;this.emit('reset',{id})
@@ -122,6 +130,7 @@ const LanCore=(()=>{
    l.health=health;this.emit('cable',{id,health})
    if(up!==this.info(l.a).up)this.emit('link',{id,up:!up})
   }
+  // Единая точка запуска протокола, зарегистрированного другими модулями.
   send(protocol,args){
    requireState(protocols.has(protocol),'Эта операция пока не поддерживается')
    return protocols.get(protocol)(this,args)

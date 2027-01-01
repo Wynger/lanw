@@ -1,12 +1,15 @@
+// Оболочка учебного интерфейса RouterOS/WinBox. Общий каталог разделов — net/menu.js, модель сети — net/core.js.
 // Оболочка первых уроков использует общий каталог разделов LANW.
 const RouterLab=(()=>{
 const {menu,branches,icon,split}=LanMenu
 let skin='Интерфейс',page='',branch='',picked=false,switching=false
+// Сбрасывает состояние представления, не меняя зачёт урока.
 function resetView(){
  if(!switching){page='';branch='';skin='Интерфейс';picked=false}
  switching=false
 }
 const pages=new Map()
+// Регистрирует дополнительные учебные страницы интерфейса.
 function register(path,render){pages.set(path,render)}
 const rows=[['Uptime','1d 03:24:11'],['Free Memory','196.2 MiB'],['Total Memory','256.0 MiB'],['CPU','MIPS 1004Kc V2.15'],['CPU Count','4'],['CPU Frequency','880 MHz'],['CPU Load','3%'],['Free HDD Space','4.1 MiB'],['Total HDD Space','16.0 MiB'],['Write Sect. Since Reboot','1 246'],['Write Sect. Total','86 531'],['Bad Blocks','0%'],['Architecture Name','mmips'],['Board Name','hEX'],['Version','7.16.2 (stable)'],['Build Time','2024-11-26 13:15:20'],['Factory Software','6.48.6']]
 const ports=[
@@ -29,6 +32,7 @@ ${current===3?'<p>Карта · LAB-003 · порт 4 · CAM-03</p>':'<p>На с
 register('System / Resources',()=>'<div class="rlrows">'+rows.map(([k,v],i)=>'<button data-row="'+i+'" class="'+(!current&&k==='Version'&&picked?'correct':'')+'"><span>'+k+'</span><b>'+v+'</b></button>').join('')+'</div>')
 register('System / Identity',()=>'<p>Identity　<b>LAB-'+pad(current)+'</b></p><p>Имя устройства в сети. Его выбирает администратор.</p>')
 function rail(){return menu.map(n=>LanMenu.pending(n)&&!LanMenu.exercises[n]?menuButton(n):'<button data-nav="'+n+'" '+(branches[n]?'aria-expanded="'+(branch===n)+'"':'')+' class="'+(branch===n||page.split(' / ')[0]===n?'sel':'')+'">'+icon(n)+n+(branches[n]?'<span>'+(branch===n?'‹':'›')+'</span>':'')+'</button>').join('')}
+// Формирует вид интерфейса, меню, порты и рабочую область.
 function render(){
 
  return `<div class="rlintro"><h2>${current>1?extraLessons[current].title:current?'Куда подключена точка доступа?':'Где посмотреть версию RouterOS?'}</h2><div class="rlswitch">${['Интерфейс','WebFig'].map(n=>'<button data-mode="'+n+'" aria-pressed="'+(skin===n)+'">'+n+'</button>').join('')}</div></div>
@@ -68,6 +72,7 @@ function mount(){
  pop.scrollTop=0
  if((!current||[2,4,5,7].includes(current))&&n==='System'||current===9&&n==='IP'){z.inspect=Math.max(1,z.inspect);keep()}
  }
+ // Открывает выбранную страницу и обновляет состояние учебного окна.
  function open(p){hide();page=p;host.classList.add('showpage');if(current===6&&p==='Bridge'||current===9&&p==='IP / Firewall'){z.inspect=Math.max(1,z.inspect);keep()}if(bench456[current]?p===bench456[current].path:(!current&&p==='System / Resources')||(current===2?p==='System / RouterBOARD':current&&p==='Interfaces')){z.inspect=Math.max(2,z.inspect);keep()}draw()}
  input.oninput=()=>{let q=input.value.trim().toLowerCase();branch='';pop.hidden=true;items.innerHTML=q?menu.flatMap(n=>[n,...(branches[n]?split(branches[n]).map(p=>n+' / '+p):[])]).filter(x=>x.toLowerCase().includes(q)) .map(p=>menuButton(p,true)).join('')||'<small>Нет совпадений</small>':rail()}
  host.onclick=e=>{

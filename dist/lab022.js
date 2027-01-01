@@ -1,7 +1,9 @@
+// Сетевой адаптер лабораторной 022. Создаёт повреждённую линию, наблюдает реальные события модели и проверяет устранение FCS.
 // Условия зачёта читают события ядра независимо от выбранной вкладки.
 // В профиль попадают только данные попытки. Автономный редактор хранится отдельно.
 const Lab022=(()=>{
  const port='n2p2',camera='n4',pc='n3',sensor='n5'
+ // Исходный снимок сети и данные попытки.
  function init(){
   const s=LanSession.create(LanScenarios.cameraTest)
   s.from=camera;s.to=pc;s.port=port
@@ -11,6 +13,7 @@ const Lab022=(()=>{
   s.initial=net.snapshot();s.state=net.snapshot()
   return {s,before:null,after:null,neighbor:false,delta:'',note:''}
  }
+ // Проверяем формат сохранённого стенда перед восстановлением.
  function valid(x){
   if(!x?.s||x.s.scenario!=='camera-check'||x.s.version!==2||typeof x.neighbor!=='boolean'||typeof x.delta!=='string'||typeof x.note!=='string')return false
   const net=new LanCore.Network(x.s.state),v=x.s.view,p=x.s.panel
@@ -24,6 +27,7 @@ const Lab022=(()=>{
  }
  const wired=(net,id,remote)=>net.info(id).remote?.node.id===remote
  const right=net=>wired(net,port,camera)&&wired(net,'n2p1',pc)
+ // Запоминаем действия и события сети как доказательство ремонта.
  function observe(x,net,e){
   if(['connect','disconnect','admin','cable'].includes(e.kind)||e.kind==='reset'&&e.id===port){
    x.after=null;x.neighbor=false
@@ -52,6 +56,7 @@ const Lab022=(()=>{
    x.note=!x.after?'Повтори проверку датчика после контрольной минуты.':x.neighbor?'Датчик отвечает. Можно сдавать работу.':'Нет подтверждения связи с датчиком на ether4.'
   }
  }
+ // Условия зачёта: исправление и измерения после действия.
  function check(x){
   const net=new LanCore.Network(x.s.state),i=net.info(port),b=x.before,a=x.after
   const fail=message=>({pass:false,message})
@@ -69,6 +74,7 @@ const Lab022=(()=>{
    '<div class="study-line"><b>Датчик · ether4</b>'+(x.neighbor?'✓ Ответ получен':'Нет проверки')+'</div></div>'+
    (done?'':`<p>${Study.esc(x.note)}</p><div class="net-tools"><label>Прирост FCS до замены <input id="delta022" inputmode="numeric" maxlength="6" value="${Study.esc(x.delta)}" oninput="Template.measure(this.value)"></label><button type="button" data-act="probe">Проверить датчик с ПК</button></div>`)
  }
+ // Подключение редактора к снимку урока; свободная песочница остаётся независимой.
  function host(x,save,reset){
   return {session:x.s,observe:(net,e)=>observe(x,net,e),reset,
    allow(net,id){
