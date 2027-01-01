@@ -345,7 +345,7 @@ function homeFooter(published){
   .map(n=>LanMenu.studyMap.tools[n])
   .filter(Boolean)
   .map(name=>name==='Калькулятор подсетей'?'IP-калькулятор':name)])]
- return `<footer class="home-footer" aria-label="Информация о курсе"><p><span class="home-footer-count">Готово уроков: <b>${published.length} из ${lessons.length}</b></span><span class="home-footer-trainers">Доступные тренажёры: ${trainers.join(' · ')}</span></p><p>Автор - <a href="https://vk.ru/wynger" target="_blank" rel="noopener noreferrer">Олег</a></p></footer>`
+ return `<footer class="home-footer" aria-label="Информация о курсе"><p><span class="home-footer-count">Готово уроков: <b>${published.length} из ${lessons.length} (${Math.round(100*published.length/lessons.length)}%)</b></span><span class="home-footer-trainers">Доступные тренажёры: ${trainers.join(' · ')}</span></p><p>Автор - <a href="https://vk.ru/wynger" target="_blank" rel="noopener noreferrer">Олег</a></p></footer>`
 }
 // Для повторного прохождения учитываем зачёты нового формата отдельно.
 // Кабинет: первый незачтённый опубликованный урок, быстрый переход, повторение, навыки и достижения.
