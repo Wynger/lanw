@@ -52,7 +52,8 @@ test('Forty-six lessons, legacy progress, trainers, retries and sharing',()=>{
   for(const n of visited)states[n].seen=[0]
   const html=home()
   const footer=html.slice(html.lastIndexOf('<footer class="home-footer"'))
-  assert.ok(footer.includes('Готово уроков: <b>46 из 401 (11%)</b>'))
+  assert.ok(footer.includes('Готово уроков: <b>46 из 401 (11.47%)</b>'))
+  assert.ok(homeFooter([]).includes('0 из 401 (0.00%)'))
   assert.ok(footer.includes('Доступные тренажёры: Песочница · IP-калькулятор · Рабочая смена'))
   assert.ok(footer.includes('Кадры и таблица MAC'))
   assert.ok(footer.includes('Wireshark и кэш соседей'))
