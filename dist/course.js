@@ -54,7 +54,7 @@ function showFrame(i,seek=false){
 }
 function findAlien(){z.found=true;keep();$('visitor').classList.add('caught');$('egg').textContent='👽 Мне показалось? Пасхалка найдена. Награда появится в результате.'}
 // Имена картинок и индивидуальные версии ресурсов. Здесь меняют путь к рисунку, а не его разметку.
-function lessonArt(type,n){if(type==='victory'&&[47,49].includes(n))return type+'-'+pad(n)+'.png?v=expressions2';if(n>=40&&n<=56)return type+'-'+pad(n)+'.png?v=portrait'+(n>=41&&n<=43?3:2);if(n===39)return type+'-'+pad(n)+'.png?v=2';if((n===4&&type==='victory')||(n===2&&type==='workshop'))return type+'-'+pad(n)+'.png?v=8';if(([17,21].includes(n)&&type==='victory')||(n===18&&type==='workshop'))return type+'-'+pad(n)+'.png?v=6';if(([17,27].includes(n)&&type==='workshop')||([26,30].includes(n)&&type==='victory'))return type+'-'+pad(n)+'.png?v=2';if(n===7||(n===8&&type==='workshop')||(n===9&&type==='victory'))return type+'-'+pad(n)+'.png?v=2';if(n===6&&type==='workshop')return 'workshop-006.png?v=2';if(n===16&&type==='workshop')return 'workshop-016.png?v=2';return type+'-'+pad(n)+'.png'+(n===1?'?v=13':n===2||n===3?(type==='workshop'?'?v=3':'?v=2'):'')}
+function lessonArt(type,n){if(type==='victory'&&n===2)return 'victory-002.png?v=comic2';if(type==='victory'&&[47,49].includes(n))return type+'-'+pad(n)+'.png?v=expressions2';if(n>=40&&n<=56)return type+'-'+pad(n)+'.png?v=portrait'+(n>=41&&n<=43?3:2);if(n===39)return type+'-'+pad(n)+'.png?v=2';if((n===4&&type==='victory')||(n===2&&type==='workshop'))return type+'-'+pad(n)+'.png?v=8';if(([17,21].includes(n)&&type==='victory')||(n===18&&type==='workshop'))return type+'-'+pad(n)+'.png?v=6';if(([17,27].includes(n)&&type==='workshop')||([26,30].includes(n)&&type==='victory'))return type+'-'+pad(n)+'.png?v=2';if(n===7||(n===8&&type==='workshop')||(n===9&&type==='victory'))return type+'-'+pad(n)+'.png?v=2';if(n===6&&type==='workshop')return 'workshop-006.png?v=2';if(n===16&&type==='workshop')return 'workshop-016.png?v=2';return type+'-'+pad(n)+'.png'+(n===1?'?v=13':n===2||n===3?(type==='workshop'?'?v=3':'?v=2'):'')}
 function scene(){return `<div class="duo"><div id="comic" class="${current?'garden':''}"><img src="${lessonArt('workshop',current)}" alt="${current>1?extraLessons[current].scene:current?'Кира показывает на коммутатор в теплице, Олег изучает провода. На рукаве футболки тюльпан и надпись «LANдшафтный дизайнер».':'Кира держит плату. Олег рассматривает её рядом с компьютером.'}"><button id="visitor" style="${current>1?extraLessons[current].spot:''}" class="${z.found?'caught':''}" onclick="findAlien()" aria-label="Кто прячется на картинке?"></button><div id="illustr"></div></div><div class="read"><div class="label">КИРА · ОЗВУЧКА И СУБТИТРЫ</div><h2 id="cue"></h2><p id="sub"></p><audio id="voice" controls preload="auto" src="kira${pad(current)}.mp3${current>1?'?v=2':''}"></audio><div id="strip"></div><aside id="hint"></aside><small id="egg">${z.found?'👽 Пасхалка найдена':'Нажми ▶ или листай кадры вручную.'}</small></div></div>`}
 const exhibits=[['1996','MikroTik','Компания','В Латвии Джон Талли (John Tully) и Арнис Риекстиньш (Arnis Riekstiņš) основали MikroTik. Провайдерам требовалось соединять сети и подключать абонентов, в том числе по радио.'],['1997','RouterOS','Система','OS - Operating System, операционная система. Она управляет оборудованием. Настрой адреса и маршруты на совместимом компьютере, и RouterOS сможет пересылать пакеты между сетями.'],['2002','RouterBOARD','Плата','Своя плата с процессором, памятью и сетевыми разъёмами. Вместо целого системного блока можно поставить компактное устройство. Какие сети оно свяжет, зависит от настроек RouterOS.']]
 const stories=[
@@ -141,21 +141,14 @@ function lesson(n,s=0){Template.leave();$('voice')?.pause();
 const arts={},victory=n=>arts[n]??=Object.assign(new Image(),{src:lessonArt('victory',n)})
 
 // Создание квадратного изображения поста; размеры и положение текста настраиваются здесь.
-function renderCard(n,source,offset=0,fitScene=false){
+function renderCard(n,source,offset=0){
  const canvas=document.createElement('canvas')
  canvas.width=canvas.height=1000
  const c=canvas.getContext('2d')
  c.fillStyle='#141039'
  c.fillRect(0,0,1000,1000)
- if(fitScene){
-  // Сохраняем всю рабочую сцену над полосой подписи высотой 145 пикселей.
-  c.save()
-  c.filter="blur(22px)"
-  c.globalAlpha=0.55
-  c.drawImage(source,-54,-127,1108,1108)
-  c.restore()
-  c.drawImage(source,72,0,855,855)
- }else c.drawImage(source,0,-offset,1000,1000)
+ // Обе иллюстрации заполняют квадрат. Подпись рисуем поверх нижнего края.
+ c.drawImage(source,0,-offset,1000,1000)
  paintCard(c,n,lessons[n][0],demo[n],earnedBlockAward(n))
  return canvas
 }
@@ -380,7 +373,7 @@ function sharePost(n){
  sceneArt.src=lessonArt('workshop',n)
  gallery={n,index:0,slides:[
   {title:'Победа',image:victory(n),suffix:'победа'},
-  {title:'Сцена урока',image:sceneArt,suffix:'сцена',offset:n===1?32:0,fitScene:n>=2}
+  {title:'Сцена урока',image:sceneArt,suffix:'сцена',offset:n===1?32:0}
  ]}
  caption.value=post(n)
  msg.textContent='Предпросмотр · Можно изменить подпись.'
@@ -410,7 +403,7 @@ async function turnArt(delta){
    await slide.image.decode()
    if(!isCurrent())return
    if(!slide.image.naturalWidth)throw Error()
-   const card=renderCard(n,slide.image,slide.offset,slide.fitScene)
+   const card=renderCard(n,slide.image,slide.offset)
    const png=await new Promise(resolve=>card.toBlob(resolve,'image/png'))
    if(!isCurrent())return
    if(!png)throw Error()

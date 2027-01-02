@@ -1157,3 +1157,20 @@ test('Старое прохождение сохраняет зачёт без �
  assert.ok(!view.innerHTML.includes('Первый прогноз'))
  `)
 })
+test('Пост · сцена и победа занимают всю ширину квадрата во всех уроках',()=>{
+ run(null).js(`
+ const draws=[]
+ document.createElement=()=>({getContext:()=>({fillRect(){},fillText(){},drawImage(...args){draws.push(args)}})})
+ for(const n of Object.keys(modules).map(Number)){
+  for(const kind of ['workshop','victory']){
+   const source=lessonArt(kind,n)
+   const card=renderCard(n,source,kind==='workshop'&&n===1?32:0)
+   assert.equal(card.width,1000);assert.equal(card.height,1000)
+   assert.equal(draws.length,1)
+   const [img,x,y,w,h]=draws.pop()
+   assert.equal(img,source);assert.equal(x,0);assert.equal(w,1000);assert.equal(h,1000)
+   assert.ok(y<=0&&y+h>=855)
+  }
+ }
+ `)
+})
