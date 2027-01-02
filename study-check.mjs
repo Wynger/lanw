@@ -408,6 +408,18 @@ for(let id=0;id<22;id++)test('Новый шаблон · полный маршр
  Template.nav(5)
  const op=Template.labAction
  op('read')
+ if(id===1){
+  assert.match(view.innerHTML,/Схема теплицы/)
+  assert.match(view.innerHTML,/id="extra-interface" open/)
+  assert.doesNotMatch(view.innerHTML,/study-bench|CAM-03|проводных датчиков/)
+  assert.equal(cfg.lab.host,null)
+  const trial=cfg.lab.init()
+  cfg.lab.apply(trial,'read')
+  assert.match(cfg.lab.apply(trial,'step:Маршрутизатор').message,/проводными портами/)
+  assert.equal(trial.stage,0)
+  assert.equal(cfg.lab.apply(x.network,'check').pass,false)
+ }
+ if(id===3)assert.match(view.innerHTML,/lab-actions[^>]*gap:12px[^>]*>.*?Попробовать в песочнице.*?Подсказка Киры/)
  const solutions={0:['MikroTik','RouterOS','RouterBOARD'],1:['Коммутатор','Точка доступа','Маршрутизатор'],10:[120],11:[6],12:[2],14:['Ethernet','IPv4','TCP'],16:[5],18:[1550],19:[10],20:[6],21:[1000]}
  for(const value of solutions[id]||[])op('step:'+value)
  op('set'+(id%3===1?0:1));op('measure')
@@ -773,7 +785,7 @@ test('Вспомнить и вступления к практике во все
   }
   Study.book().attempts[n].answers.forecast=true
   Template.nav(5)
-  assert.ok(view.innerHTML.includes('Проверь прогноз на учебном стенде'))
+  assert.ok(view.innerHTML.includes(n===1?'Сначала подбери три роли':'Проверь прогноз на учебном стенде'))
  }
  `)
 })

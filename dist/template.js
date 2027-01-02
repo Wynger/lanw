@@ -336,7 +336,7 @@ const Template=(()=>{
  }
  function stageGuide(i){
   if(!stageGuides[i])return ''
-  const [title,description]=stageGuides[i]
+  const [title,description]=n===1&&i===5?['Лабораторная','Сначала подбери три роли на схеме теплицы. Затем проверь прогноз о Wi-Fi, ответь на два вопроса и сдай работу. Тренажёр LANW внизу можно пройти отдельно.']:stageGuides[i]
   return `<aside class="stage-guide"><h2>${title}</h2><p>${description}</p></aside>`
  }
  // Разметка восьми этапов выбирается по номеру страницы попытки.
@@ -355,9 +355,12 @@ const Template=(()=>{
    }
    case 4:return `<div class="forecast-page">${stageGuide(4)}<section class="forecast-brief" aria-label="Заявка урока"><div class="label">Заявка · ${c.place}</div><h3>${c.issue}</h3><p>${c.goal}</p></section>${task('forecast')}</div>`
    case 5:return !a.answers.forecast?btn('Сначала сделай прогноз →','nav(4)','cta'):c.lab.render(a.network,a.answers.lab)+
-    (n<22?'<details id="extra-interface"><summary>Дополнительно · тренажёр интерфейса</summary><div></div></details>':'')+(c.lab.host?btn('Попробовать в песочнице','fork()'):'')+
+    (a.notice?'<aside role="status" class="study-error">'+esc(a.notice)+'</aside>':'')+
     c.hints.slice(0,a.hints).map((t,i)=>'<p class="study-tip">Кира · '+(i+1)+' / 3　'+t+'</p>').join('')+
-    (!a.answers.lab&&a.hints<3?btn('Подсказка Киры · '+(a.hints+1)+' / 3','hint()'):'')
+    '<div class="row lab-actions" style="display:flex;flex-wrap:wrap;gap:12px;margin-top:16px">'+
+    (c.lab.host?btn('Попробовать в песочнице','fork()'):'')+
+    (!a.answers.lab&&a.hints<3?btn('Подсказка Киры · '+(a.hints+1)+' / 3','hint()'):'')+'</div>'+
+    (n<22?'<details id="extra-interface" open><summary>Тренажёр интерфейса LANW · без оценки</summary>'+(n===1?'<p>На схеме выше А и Б соединены кабелем. Найди на устройстве А порт, в который включён кабель от Б (AP-01).</p>':'')+'<div></div></details>':'')
    case 6:return a.answers.lab?`<p class="study-target">${c.controlIntro||'На другом порту выбери вывод, который подтверждают оба замера. Обрати внимание на число кадров.'}</p>`+task('control'):btn('Сначала выполни лабораторную →','nav(5)','cta')
    case 7:return summary()
   }
@@ -375,7 +378,7 @@ const Template=(()=>{
   <div class="study-tools">${btn(a.paused?'Продолжить':'Пауза','pause()')}<button onclick="go(3)">Словарь</button></div></div></div>
   <nav aria-label="Этапы урока" class="row track study-nav">${names.map((v,k)=>btn((completed[k]?'✓ ':k+1+' · ')+v,'nav('+k+')',i===k?'active':'')).join('')}</nav>
   <section class="panel core study-body">${i?`<div class="label">ЭТАП ${i+1} ИЗ ${names.length}　 /　 ${clock(times[i]+(i===2?t||0:0))}${i===2&&t===null?' + видео':''}</div>`:''}
-  ${body}${!a.paused&&a.notice?'<aside role="status" class="study-error">'+esc(a.notice)+'</aside>':''}
+  ${body}${!a.paused&&i!==5&&a.notice?'<aside role="status" class="study-error">'+esc(a.notice)+'</aside>':''}
   ${a.paused?'':`<footer class="row">${i?btn('← Назад','nav('+(i-1)+')'):'<button onclick="askK()">Спросить Киру</button>'}${ready?btn(names[i+1]+' →','nav('+(i+1)+')','cta'):''}</footer>`}</section>
   ${c.preview?'<p><small>Пробная попытка сохраняется отдельно. Прогресс основного курса не меняется.</small></p>':''}</article>`
   // Подключаем редактор только к активной попытке. При уходе слушатели
@@ -388,9 +391,8 @@ const Template=(()=>{
   }
   if(i===5&&n<22&&!a.paused&&a.answers.forecast){
    const box=view.querySelector?.('#extra-interface')
-   if(box)box.ontoggle=()=>{
-    if(!box.open||box.querySelector('#rl'))return
-    RouterLab.resetView()
+   if(box?.open){
+    if(top)RouterLab.resetView()
     box.querySelector('div').innerHTML=RouterLab.render()
     RouterLab.mount()
    }

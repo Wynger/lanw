@@ -31,7 +31,7 @@ function registerFoundations(){
  // Сценарии лабораторных: наблюдение, возможные действия, результат и критерий.
  const benches=[
  ['Музей просит показать пересылку между двумя сетями на ПК образца 1998 года. Сетевые карты уже стоят.','Две карты · нет маршрутизации','Настроить RouterOS для ПК','Два подключённых маршрута · тестовый пакет доставлен','Установить только программу управления','Клиент открыт · пересылки нет','Пакет должен пройти без оборудования из будущего','Ограничь доступ к управлению. Абоненту достаточно пересылки трафика.'],
- ['В теплице 6 проводных датчиков и ПК. Нужен один свободный порт.','5 портов · две линии не подключены','Коммутатор на 8 портов','Подключено 7 из 7 · свободен 1','Коммутатор на 7 портов','Подключено 7 из 7 · свободно 0','Посчитай занятые разъёмы и резерв','Отключи неиспользуемый порт и проверь, что датчики остались доступны.'],
+ ['Охрана должна видеть видео с двух камер на проводном ПК и на планшете с Wi-Fi. Из теплицы также нужен доступ в другую IP-сеть офиса. Подбери роли устройств А, Б и В.','ПК видит обе камеры по кабелю. У планшета нет Wi-Fi.','Подключить к А точку доступа в режиме моста','Планшет подключился по Wi-Fi и видит обе камеры в той же локальной сети.','Подключить к А ещё один коммутатор без радио','У коммутатора появились свободные порты, но передатчика Wi-Fi по-прежнему нет.','Проверь, какое устройство создаёт Wi-Fi и связывает планшет с проводной сетью','Проверь, что к камерам могут подключаться только сотрудники охраны.'],
  ['В паспорте записано, что загрузчик уже обновлён. Проверь запись без перезагрузки.','Resources · Version 7.16.2','Открыть RouterBOARD','Current Firmware 7.14.3 · Upgrade Firmware 7.16.2','Повторить запрос Resources','Version 7.16.2 · Architecture arm','Нужна версия работающего загрузчика','Для инвентаризации используй чтение. Не запускай обновление ради сверки.'],
  ['Карта указывает LAB-2, ether3. Найди нужный интерфейс без отключения.','Identity LAB-1 · ether3 R','Выбрать LAB-2 и сверить Interfaces','LAB-2 · ether3 R · CAM-03','Открыть другой клиент на LAB-1','LAB-1 · ether3 R · Printer','Должны совпасть имя устройства и порт','Перед изменениями сверь Identity и разрешённый адрес управления.'],
  ['Виртуальная лаборатория должна обмениваться кадрами только внутри стенда.','Вторая карта CHR отключена','Подключить к внутреннему сегменту с тестовым ПК','Тестовый ПК доступен · выход в офис отсутствует','Подключить к офисному мосту','Виден офисный сегмент · тестовый ПК изолирован','Проверь достижимость ПК и границу сегмента','Тестовый DHCP не должен отвечать офисным ПК. Проверь привязку виртуального адаптера.'],
@@ -97,7 +97,7 @@ function registerFoundations(){
  // Особые интерактивные упражнения: расчёт, схема или порядок элементов.
  const exercises={
   0:[['Расставь таблички · 1996','MikroTik'],['Следующая дата · 1997','RouterOS'],['Последняя дата · 2002','RouterBOARD']],
-  1:[['А · кабели камер и охраны в одном VLAN','Коммутатор'],['Б · Wi-Fi для планшета в том же VLAN','Точка доступа'],['В · выход в другую подсеть','Маршрутизатор']],
+  1:[['А · Что объединит камеры и ПК охраны по кабелю в одной сети?','Коммутатор','Здесь нужна передача кадров между проводными портами внутри одной сети.'],['Б · Что подключит планшет по Wi-Fi к той же сети?','Точка доступа','Планшету нужен радиоканал и мост в проводную сеть.'],['В · Что передаст пакеты из сети теплицы в другую IP-сеть офиса?','Маршрутизатор','Для связи разных IP-сетей устройство должно выбирать маршрут по адресу назначения.']],
   10:[['Какая минимальная полезная скорость нужна для передачи 900 МБ за 60 с, в Мбит/с?',120,'900 × 8 ÷ 60']],
   11:[['Из 50 проб ответили 47. Сколько процентов потеряно?',6,'(50 − 47) ÷ 50 × 100']],
   12:[['Сколько байтов занимает ASCII-тело OK?',2,'В ASCII каждая буква занимает один байт']],
@@ -108,7 +108,7 @@ function registerFoundations(){
   20:[['Сколько ватт не хватает ночью?',6,'6 × 11 − 60']],
   21:[['Какой максимальный общий режим будет при Advertising 100/1000 с обеих сторон, в Мбит/с?',1000,'Выбери наибольший режим из пересечения']]
  }
- const live={1:'port',3:'port',6:'move',7:'port',8:'isolate',9:'reverse',13:'broken',15:'isolate',16:'noise',17:'broken',21:'noise'}
+ const live={3:'port',6:'move',7:'port',8:'isolate',9:'reverse',13:'broken',15:'isolate',16:'noise',17:'broken',21:'noise'}
  const tasks={
   port:'Включи отключённый порт камеры на SW-01 и восстанови передачу.',
   move:'Перенеси конец кабеля камеры на SW-01 с ether3 на ether5. Сторону камеры не меняй.',
@@ -118,6 +118,18 @@ function registerFoundations(){
   noise:'Устрани потери заменой кабеля камеры. Измеряем доставку кадров, а не скорость согласования.'
  }
  // Создаёт адаптер конкретной лабораторной: исходное состояние, действия, проверка и отображение.
+ function gardenMap(stage){
+  const node=(i,x,y)=>{
+   const [label,role]=exercises[1][i],active=stage===i
+   return `<rect x="${x-72}" y="${y-17}" rx="8" width="144" height="34" fill="${active?'#e7e1ff':'white'}" stroke="${active?'#633cde':'#8390ad'}" stroke-width="${active?2:1}"/><text x="${x}" y="${y+4}" font-weight="bold">${label[0]} · ${stage>i?role:'?'}</text>`
+  }
+  return `<svg role="img" aria-label="Схема теплицы. Камеры и ПК соединены с А. Планшет по Wi-Fi связан с Б. От Б кабель идёт к А, от А через В в сеть офиса." viewBox="0 0 360 202" style="display:block;width:100%;max-width:610px;margin:12px auto;background:#f5f7ff;border-radius:14px">
+   <g stroke="#647596" stroke-width="2" fill="none"><path d="M56 32V48H130V69 M181 32V69 M305 32V48H232V69 M130 103V117H88V134 M232 103V117H272V134 M272 168V181"/><path d="M88 168V182" stroke-dasharray="4 3" stroke="#6742ce"/></g>
+   <g fill="#20234a" font-family="Arial,sans-serif" font-size="12" text-anchor="middle">
+   <text x="56" y="26">Камера 01</text><text x="181" y="26">Камера 02</text><text x="305" y="26">ПК охраны</text>
+   ${node(0,181,86)}${node(1,88,151)}${node(2,272,151)}
+   <text x="88" y="195">Планшет · Wi-Fi</text><text x="272" y="195">Офис · другая сеть</text></g></svg>`
+ }
  function labFor(id,quiz){
   const steps=exercises[id]||[]
   const [goal,base,good,after,bad,other,criterion]=benches[id],mode=live[id]
@@ -188,20 +200,33 @@ function registerFoundations(){
    const button=(k,label,cls='')=>`<button class="${cls}" onclick="Template.labAction('${k}')">${label}</button>`
    const choices=right?[bad,good]:[good,bad]
    let html='<h2>Заявка '+pad(id)+'</h2><p>'+goal+'</p>'
-   if(!x.read)return html+button('read','Проверить исходные данные','cta')
-   html+='<div class="study-bench"><b>До изменения</b> · '+base+(x.measured?'<br><b>После</b> · '+(x.choice===right?after:other):'')+'</div>'
-   if(done)return html+'<p class="study-ok">Заявка закрыта</p>'
-   if(x.stage)html+='<p class="study-ok">'+steps.slice(0,x.stage).map(([label,v])=>label+' · '+v).join('<br>')+'</p>'
-   if(x.stage<steps.length){
-    const [label,value]=steps[x.stage]
-    html+='<h3>'+label+'</h3>'
-    if(typeof value==='number')return html+`<div class="net-tools"><input id="calc-answer" aria-label="Ответ числом" inputmode="numeric" maxlength="6"><button class="cta" onclick="Template.labAction('step:'+document.getElementById('calc-answer').value)">Проверить расчёт</button></div>`
-    return html+'<div class="row">'+[2,0,1].filter(i=>i>=x.stage).map(i=>button('step:'+steps[i][1],steps[i][1])).join('')+'</div>'
-   }
-   if(!x.measured||x.choice!==right){
-    html+='<div class="row">'+choices.map((v,i)=>button('set'+i,v,x.choice===i?'active':'')).join('')+'</div>'
-    if(x.choice!==null&&!x.measured)html+=button('measure','Сравнить результат','cta')
-    return html+(x.measured?'<p role="status">'+criterion+'. Попробуй другое действие.</p>':'')
+   if(id===1){
+    html+='<p>На схеме сплошные линии обозначают кабели, пунктир - Wi-Fi. '+(x.stage<3?'Для каждого узла выбери роль кнопкой под схемой. Начни с выделенного узла.':'')+'</p>'+gardenMap(x.stage)
+    if(done)return html+'<p class="study-ok">Заявка закрыта. '+after+'</p>'
+    if(!x.read)return html+button('read','Подобрать роли по схеме','cta')
+    if(x.stage<3)return html+'<h3>Шаг '+(x.stage+1)+' из 3 · '+steps[x.stage][0]+'</h3><div class="row">'+[2,0,1].map(i=>button('step:'+steps[i][1],steps[i][1])).join('')+'</div>'
+    if(!x.measured||x.choice!==right){
+     html+='<h3>Проверь прогноз</h3><p>Схема показывает план подключения. Устройство Б ещё не установлено. '+base+' Как подключишь планшет к сети камер?</p>'
+     html+='<div class="row">'+choices.map((v,i)=>button('set'+i,v,x.choice===i?'active':'')).join('')+'</div>'
+     return html+(x.choice!==null&&!x.measured?button('measure','Проверить связь','cta'):'')
+    }
+    html+='<p class="study-ok">'+after+' Обычный коммутатор без радио добавил бы только проводные порты.</p>'
+   }else{
+    if(!x.read)return html+button('read','Проверить исходные данные','cta')
+    html+='<div class="study-bench"><b>До изменения</b> · '+base+(x.measured?'<br><b>После</b> · '+(x.choice===right?after:other):'')+'</div>'
+    if(done)return html+'<p class="study-ok">Заявка закрыта</p>'
+    if(x.stage)html+='<p class="study-ok">'+steps.slice(0,x.stage).map(([label,v])=>label+' · '+v).join('<br>')+'</p>'
+    if(x.stage<steps.length){
+     const [label,value]=steps[x.stage]
+     html+='<h3>'+label+'</h3>'
+     if(typeof value==='number')return html+`<div class="net-tools"><input id="calc-answer" aria-label="Ответ числом" inputmode="numeric" maxlength="6"><button class="cta" onclick="Template.labAction('step:'+document.getElementById('calc-answer').value)">Проверить расчёт</button></div>`
+     return html+'<div class="row">'+[2,0,1].filter(i=>i>=x.stage).map(i=>button('step:'+steps[i][1],steps[i][1])).join('')+'</div>'
+    }
+    if(!x.measured||x.choice!==right){
+     html+='<div class="row">'+choices.map((v,i)=>button('set'+i,v,x.choice===i?'active':'')).join('')+'</div>'
+     if(x.choice!==null&&!x.measured)html+=button('measure','Сравнить результат','cta')
+     return html+(x.measured?'<p role="status">'+criterion+'. Попробуй другое действие.</p>':'')
+    }
    }
    if(x.proof<2){
     const [q,options]=quiz[x.proof]
@@ -267,7 +292,7 @@ function registerFoundations(){
    placeholder:'На что ты опираешься?',model,alternatives:'',recallDiagram:ok=>Template.recallMap(id===0?(ok?'Сеть А → ПК с настроенной пересылкой → Сеть Б':'Сеть А → ПК · ? → Сеть Б'):ok?({3:'Питание → RouterBOOT → RouterOS',6:'Оптический модуль → совместимый слот',16:'IP доступен → проверка DNS',19:'А · TX 1310 нм → Б · RX 1310 нм',20:'TX −4 дБм → потери 9 дБ → RX −13 дБм'}[id]||diagram):diagram,ok),
    issue,theory:()=>modules[id][1](),cases,cue:cues[id],
    forecast,
-   hints:[criterion,'Сопоставь исходные данные с условиями заявки. '+(tasks[live[id]]||quiz[0][3]),action+'. '+benches[id][3]+'. '+(live[id]?'Сначала сделай исходный тест на схеме. Для работы с линией выбери порт коммутатора.':'Проверь вывод по данным выше.')],
+   hints:id===1?['Проследи путь от планшета до камеры. На каком участке нет кабеля?','Внутри одной сети кадры передают между портами. На границе двух IP-сетей уже нужен маршрут.','А - коммутатор для проводов, Б - точка доступа для Wi-Fi, В - маршрутизатор для связи с офисом.']:[criterion,'Сопоставь исходные данные с условиями заявки. '+(tasks[live[id]]||quiz[0][3]),action+'. '+benches[id][3]+'. '+(live[id]?'Сначала сделай исходный тест на схеме. Для работы с линией выбери порт коммутатора.':'Проверь вывод по данным выше.')],
    tests:[quiz[3],quiz[2]],reviews:quiz,controlIntro:'Новая ситуация. Выбери вывод, который следует из условия.',risk,
    success:data.result||'Олег, заявка закрыта!',
    result:()=>`<div class="study-intro"><div><h2>${lessons[id][0]}</h2><p>${why}</p>${awardRow(id)}<button onclick="sharePost(${id})">Пост для соцсетей</button> ${[7,15].includes(id)?'<button onclick="Practice.shift()">Рабочая смена</button>':''}</div><img class="pilot-win" src="${lessonArt('victory',id)}" alt="${Study.esc(data.win||place)}"></div>`
