@@ -1,4 +1,4 @@
-"""Создаёт синтетические Ethernet/IPv4-записи для занятий 040–046.
+"""Создаёт синтетические Ethernet/IPv4-записи для занятий 040–051.
 Никаких запросов в сеть: только запись байтов с вымышленными адресами.
 Поля соответствуют учебным стендам в dist/packets.js. Запуск из корня."""
 import struct, socket
@@ -76,3 +76,28 @@ for i,delay in enumerate([2,3,2,None,None,None,8,9,8]):
         rows.append(trace_frame(G,A,64,i+1,11,req[14:42]) if ttl==1 else trace_frame(C,A,62,i+1,0))
         times.append(times[-1]+delay*1000)
 write('lab046.pcap',rows,times)
+
+# 047. В одном сегменте два прибора отвечают за B.
+write('lab047.pcap',[arp(1,A,ma,B),arp(2,B,mb,A,ma),arp(2,B,md,A,ma),arp(1,A,ma,B),arp(2,B,mb,A,ma)])
+# 048-051. Один сегмент, абсолютная нумерация байтов TCP.
+def segment(port,seq=0,ack=0,flags=16,rev=False,data=b'',udp=False):
+    a,b,x,y,s,d=(B,A,mb,ma,443,port) if rev else (A,B,ma,mb,port,443)
+    proto=17 if udp else 6
+    if udp:
+        body=struct.pack('!HHHH',port,5000,8+len(data),0)+data
+    else:
+        body=struct.pack('!HHIIBBHHH',s,d,seq,ack,80,flags,8192,0,0)+data
+    off=6 if udp else 16
+    pseudo=p(a)+p(b)+struct.pack('!BBH',0,proto,len(body))
+    body=body[:off]+struct.pack('!H',csum(pseudo+body) or 65535)+body[off+2:]
+    h=struct.pack('!BBHHHBBH4s4s',69,0,20+len(body),0,16384,64,proto,0,p(a),p(b))
+    h=h[:10]+struct.pack('!H',csum(h))+h[12:]
+    return eth(x,y,2048,h+body)
+def start(port):
+    return [segment(port,100,0,2),segment(port,700,101,18,True),segment(port,101,701)]
+one,two=start(51001),start(51002)
+write('lab048.pcap',[v for pair in zip(one,two) for v in pair])
+write('lab049.pcap',[one[0],two[0],one[1],one[2],two[0]],[0,1000,2000,3000,1001000])
+chunk=segment(51001,101,701,data=b'A'*100)
+write('lab050.pcap',one+[chunk,chunk,segment(51001,701,201,rev=True),segment(51001,201,701,data=b'B'*50),segment(51001,701,251,rev=True)],[0,1000,2000,3000,1003000,1004000,1005000,1006000])
+write('lab051.pcap',[segment(52000,data=('sample=%d'%v).encode(),udp=True) for v in (31,33,34)],[0,2000000,3000000])

@@ -355,11 +355,11 @@ test('Лаборатория · общие режимы вне карточек,
  assert.match(b.js('menu.innerHTML'),/>Лаборатория</)
  const head=b.view.innerHTML,cards=[]
  assert.ok(!head.includes('Practice.train('))
- for(let i=0;i<6;i++){
+ for(let i=0;i<7;i++){
   assert.ok(head.includes('Practice.group('+i+')'))
   b.js('Practice.group('+i+')')
   const group=b.view.innerHTML.split('<section class="panel lab-course">').slice(1)
-  assert.equal(group.length,i===5?7:8)
+  assert.equal(group.length,i===6?4:8)
   cards.push(...group)
  }
  b.js('go(2)')
@@ -367,7 +367,7 @@ test('Лаборатория · общие режимы вне карточек,
   assert.ok(head.includes(action))
   assert.equal(b.view.innerHTML.split(action).length,2)
  }
- assert.equal(cards.length,47)
+ assert.equal(cards.length,52)
  for(const id of cards.keys()){
   assert.ok(cards[id].includes('Practice.train('+id+')'))
   assert.ok(cards[id].includes('Template.open('+id+')'))
@@ -463,7 +463,7 @@ test('План · 401 урок, словарь, награды и поиск п�
  assert.ok(blocks.slice(0,-1).every(g=>g.length===9))
  assert.equal(blocks.at(-1).length,2)
  assert.equal(topics.length,blocks.length)
- assert.equal(Object.keys(modules).length,47)
+ assert.equal(Object.keys(modules).length,52)
  assert.equal(specials[272],'Укротитель точек')
  assert.equal(specials[284],'Верните адрес!')
  assert.match(security[396],/учётной записи/)
@@ -536,7 +536,7 @@ test('401 занятие · опорные темы, сценарии, срок�
   if(n)assert.ok(requires[n].length)
   assert.ok(requires[n].every(k=>Number.isInteger(k)&&k>=0&&k<n),String(n))
   assert.ok(tools[n]&&full(n).includes(tools[n]))
-  if(n>=47){
+  if(n>=52){
    assert.ok(full(n).includes(timing[n]))
    assert.ok(LanMenu.scenarios.get(tools[n]).lessons.includes(n))
    for(const k of requires[n])assert.ok(full(n).includes(lessons[k][0]))
@@ -796,11 +796,11 @@ test('Прогноз: одно объяснение после сверки, п�
  `)
 })
 
-test('Рабочие смены · 5 объектов, 14 заявок, отдельные сохранения и приглашение',()=>{
+test('Рабочие смены · 6 объектов, 16 заявок, отдельные сохранения и приглашение',()=>{
  run().js(`
  Practice.shift()
  for(const name of ['Мастерская Киры','Цветочная ферма','Рыбная ферма','Склад','Металлургический комбинат'])assert.ok(view.innerHTML.includes(name))
- assert.ok(Practice.catalog().includes('5 смен · 14 заявок'))
+ assert.ok(Practice.catalog().includes('6 смен · 16 заявок'))
  assert.equal(Shifts.invite(7),'')
  for(let n=0;n<8;n++)demo[n]=100
  assert.ok(Shifts.invite(7).includes('Shifts.open(0)'))
@@ -813,6 +813,8 @@ test('Рабочие смены · 5 объектов, 14 заявок, отде
  `)
 })
 for(const [id,path] of [
+ [5,[[{meter:30},1,0],[{gateway:1},0,1]]],
+ [5,[[{meter:31},1,0],[{gateway:1},0,1]]],
  [0,[[{uplink:1},0,1],[{device:1,client:1},1,0]]],
  [0,[[{uplink:1},0,1],[{device:1,client:2},1,0]]],
  [1,[[{line:1},2,0],[{server:1,transport:1},0,1],[{rate:8},0,0]]],
@@ -954,6 +956,11 @@ for(const [id,ops] of [
  [43,['capture','row:2','field0:0','field1:2','field2:0','field3:3']],
  [44,['open:0','open:1','field0:0','field1:0','field2:1','field3:1','field4:0','expired:1']],
  [45,['ping:0','view:0','ping:1','view:1','ping:2','view:2','answer0:0','answer1:1','answer2:2','source:1','limit:2']],
+[47, ["open", "pick:1", "pick:2", "repeat", "ans:1"]],
+[48, ["open", "pick:1", "pick:3", "pick:5", "repeat", "ans:0"]],
+[49, ["open", "pick:0", "pick:2", "pick:3", "repeat", "ans:2"]],
+[50, ["open", "pick:3", "pick:4", "repeat", "ans:1"]],
+[51, ["open", "pick:0", "pick:1", "repeat", "ans:0"]],
  [46,['ttl1','ttl2','ttl3','inspect','first:1','gap:2','end:0','back:1']]
 ])test('Пакетный анализ · сценарий, восстановление и зачёт '+id,()=>{
  let b=run(null,'','/urok-0'+id)
@@ -973,9 +980,9 @@ for(const [id,ops] of [
  Practice.train(${id},true);assert.equal(demo[${id}],80)`)
 })
 
-test('044–046 · задания содержат контекст и критерии, случайный ответ без наблюдения не засчитывается',()=>{
+test('044–051 · задания содержат контекст и критерии, случайный ответ без наблюдения не засчитывается',()=>{
  run().js(`
- for(const n of [44,45,46]){
+ for(const n of [44,45,46,47,48,49,50,51]){
   const u=Template.entry(n);assert.ok(u.issue.length>35);assert.ok(u.goal.length>80);
   for(const [question] of [...u.cases,u.forecast,...u.tests])assert.ok(question.length>90, question);
   const x=u.lab.init();assert.equal(u.lab.apply(x,'check').pass,false);
@@ -994,6 +1001,11 @@ for(const [id,steps,bad,fix] of [
  [43,['capture','row:0','row:1','field0:0','field1:2','field2:0','field3:3'],'check',['row:2']],
  [44,['open:0','open:1','field0:0','field1:0','field2:1','field3:1','field4:0'],'expired:0',['expired:1']],
  [45,['ping:0','view:0','ping:1','view:1','ping:2','view:2','answer0:0','answer1:1','answer2:2','source:1'],'limit:0',['limit:2']],
+[47, ["open", "pick:1", "pick:2", "repeat"], "ans:2", ["ans:1"]],
+[48, ["open", "pick:1", "pick:3", "pick:5", "repeat"], "ans:1", ["ans:0"]],
+[49, ["open", "pick:0", "pick:2", "pick:3", "repeat"], "ans:0", ["ans:2"]],
+[50, ["open", "pick:3", "pick:4", "repeat"], "ans:2", ["ans:1"]],
+[51, ["open", "pick:0", "pick:1", "repeat"], "ans:1", ["ans:0"]],
  [46,['ttl1','ttl2','ttl3','inspect','first:1','gap:2','end:0'],'back:0',['back:1']]
 ])test('Проверка 0'+id+' · самостоятельная тренировка и вывод восьми этапов',()=>{
  const b=run(null,'','/urok-0'+id)
