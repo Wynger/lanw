@@ -15,7 +15,7 @@ async function simulate(path,privateMode=false,offline=false){
   return {address,scripts,events:(window.dataLayer||[]).filter(e=>e[0]==='event')}
 }
 test('Standard views, legacy links and browser privacy',async()=>{
- for(const id of ['000','001','002','003','004','005','006','007','008','009','010','011','012','013','014','015','016','017','018','019','020','021','022','023','024','025','026','027','028','029','030','031','032','033','034','035','036','037','038','039','040','041','042','043','044','045','046','047','048','049','050','051']){
+ for(const id of ['000','001','002','003','004','005','006','007','008','009','010','011','012','013','014','015','016','017','018','019','020','021','022','023','024','025','026','027','028','029','030','031','032','033','034','035','036','037','038','039','040','041','042','043','044','045','046','047','048','049','050','051','052','053','054','055','056']){
   const p='/urok-'+id
   const visit=await simulate(p+'?post&x=1')
   assert.equal(visit.address,'https://demo.web.app'+p+'?post&x=1')
@@ -29,7 +29,7 @@ test('Standard views, legacy links and browser privacy',async()=>{
 test('Hosting pages',()=>{
  const cfg=JSON.parse(read('firebase.json')).hosting
  assert.equal(cfg.cleanUrls,true)
- for(const name of ['index','urok-000','urok-001','urok-002','urok-003','urok-004','urok-005','urok-006','urok-007','urok-008','urok-009','urok-010','urok-011','urok-012','urok-013','urok-014','urok-015','urok-016','urok-017','urok-018','urok-019','urok-020','urok-021','urok-022','urok-023','urok-024','urok-025','urok-026','urok-027','urok-028','urok-029','urok-030','urok-031','urok-032','urok-033','urok-034','urok-035','urok-036','urok-037','urok-038','urok-039','urok-040','urok-041','urok-042','urok-043','urok-044','urok-045','urok-046','urok-047','urok-048','urok-049','urok-050','urok-051']){
+ for(const name of ['index','urok-000','urok-001','urok-002','urok-003','urok-004','urok-005','urok-006','urok-007','urok-008','urok-009','urok-010','urok-011','urok-012','urok-013','urok-014','urok-015','urok-016','urok-017','urok-018','urok-019','urok-020','urok-021','urok-022','urok-023','urok-024','urok-025','urok-026','urok-027','urok-028','urok-029','urok-030','urok-031','urok-032','urok-033','urok-034','urok-035','urok-036','urok-037','urok-038','urok-039','urok-040','urok-041','urok-042','urok-043','urok-044','urok-045','urok-046','urok-047','urok-048','urok-049','urok-050','urok-051','urok-052','urok-053','urok-054','urok-055','urok-056']){
   const html=read('dist/'+name+'.html','utf8')
   assert.equal(html.split('src="visits.js').length,2)
   assert(!html.includes('id="skipStats"'))
@@ -37,22 +37,22 @@ test('Hosting pages',()=>{
  }
  assert(!read('dist/course.js','utf8').includes("?post"))
 })
-test('Forty-six lessons, legacy progress, trainers, retries and sharing',()=>{
+test('Fifty-seven lessons, legacy progress, trainers, retries and sharing',()=>{
  const box={assert,location:{origin:'https://demo.test',pathname:'/',hash:''},Image:class {},window:{addEventListener(){},scrollTo(){}},menu:{},view:{},localStorage:{getItem(){},setItem(k,v){this.save=v}},document:{getElementById(){return {pause(){},addEventListener(){}}}}}
- for(const file of ['net/menu','router','lesson000','videos','poster','lesson001','lessons23','lessons456','lessons789','lessons1013','lessons1416','lessons1718','lessons1920','lesson021','net/core','net/ethernet','net/scenarios','net/session','net/diagram','net/operations','net/panels','net/cables','net/editor','study','template','lab022','lesson022','lab023','lesson023','warehouse','net/forwarding','dispatch','net/ipv4','steel','lesson039','packets','course'])runInNewContext(read('dist/'+file+'.js','utf8'),box,{filename:file})
+ for(const file of ['net/menu','router','lesson000','videos','poster','lesson001','lessons23','lessons456','lessons789','lessons1013','lessons1416','lessons1718','lessons1920','lesson021','net/core','net/ethernet','net/scenarios','net/session','net/diagram','net/operations','net/panels','net/cables','net/editor','study','template','lab022','lesson022','lab023','lesson023','warehouse','net/forwarding','dispatch','net/ipv4','steel','lesson039','packets','services','course'])runInNewContext(read('dist/'+file+'.js','utf8'),box,{filename:file})
  runInNewContext(`
  // Вход в более поздний урок не должен пропускать первый незачтённый урок.
  for(const [scores,visited,expected] of [
   [[],[],0], [[],[2,6],0], [[0],[2],1], [[0],[1,6],1],
   [[0,2,3],[6],1], [[0,1],[6],2], [[0,1,2,3,4,5],[6],6],
-  [[0,1,2,3,4,5,6],[],7], [[0,1,2,3,4,5,6,7,8],[9],9], [[0,1,2,3,4,5,6,7,8,9],[],10], [[0,1,2,3,4,5,6,7,8,9,10,11,12,13],[],14], [[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16],[],17], [[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18],[],19],[Array.from({length:20},(_,i)=>i),[],20],[Array.from({length:21},(_,i)=>i),[],21],[Array.from({length:22},(_,i)=>i),[],22],[Array.from({length:23},(_,i)=>i),[],23],[Array.from({length:24},(_,i)=>i),[],24],[Array.from({length:28},(_,i)=>i),[],28],[Array.from({length:32},(_,i)=>i),[],32],[Array.from({length:36},(_,i)=>i),[],36],[Array.from({length:39},(_,i)=>i),[],39],[Array.from({length:40},(_,i)=>i),[],40],[Array.from({length:44},(_,i)=>i),[],44],[Array.from({length:46},(_,i)=>i),[],46],[Array.from({length:47},(_,i)=>i),[],47],[Array.from({length:52},(_,i)=>i),[],51]
+  [[0,1,2,3,4,5,6],[],7], [[0,1,2,3,4,5,6,7,8],[9],9], [[0,1,2,3,4,5,6,7,8,9],[],10], [[0,1,2,3,4,5,6,7,8,9,10,11,12,13],[],14], [[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16],[],17], [[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18],[],19],[Array.from({length:20},(_,i)=>i),[],20],[Array.from({length:21},(_,i)=>i),[],21],[Array.from({length:22},(_,i)=>i),[],22],[Array.from({length:23},(_,i)=>i),[],23],[Array.from({length:24},(_,i)=>i),[],24],[Array.from({length:28},(_,i)=>i),[],28],[Array.from({length:32},(_,i)=>i),[],32],[Array.from({length:36},(_,i)=>i),[],36],[Array.from({length:39},(_,i)=>i),[],39],[Array.from({length:40},(_,i)=>i),[],40],[Array.from({length:44},(_,i)=>i),[],44],[Array.from({length:46},(_,i)=>i),[],46],[Array.from({length:47},(_,i)=>i),[],47],[Array.from({length:57},(_,i)=>i),[],56]
  ]){
   loadProgress({...fresh()})
   for(const n of scores){states[n].score=100;demo[n]=100}
   for(const n of visited)states[n].seen=[0]
   const html=home()
   const footer=html.slice(html.lastIndexOf('<footer class="home-footer"'))
-  assert.ok(footer.includes('Готово уроков: <b>52 из 401 (12.97%)</b>'))
+  assert.ok(footer.includes('Готово уроков: <b>57 из 401 (14.21%)</b>'))
   assert.ok(homeFooter([]).includes('0 из 401 (0.00%)'))
   assert.ok(footer.includes('Доступные тренажёры: Песочница · IP-калькулятор · Рабочая смена'))
   assert.ok(footer.includes('Кадры и таблица MAC'))
@@ -63,22 +63,22 @@ test('Forty-six lessons, legacy progress, trainers, retries and sharing',()=>{
   const banner=html.split('<section class="panel side">')[0]
   assert.ok(banner.includes(lessons[expected][0]))
   assert.ok(banner.includes(lessonArt('workshop',expected)))
-  assert.equal(banner.includes('Все доступные уроки пройдены'),scores.length===52)
+  assert.equal(banner.includes('Все доступные уроки пройдены'),scores.length===57)
  }
  // Сохранённый зачёт переживает повторную попытку, а новый урок со всеми шагами
  // всё ещё требует открытия результата, прежде чем кабинет предложит следующий урок.
  loadProgress({...fresh(),score:95,garden:{...fresh(),seen:[0,1,2,3,4,5,6],theory:true,cases:[0,1,2],inspect:3,solved:true}})
  home();assert.equal(current,1);assert.equal(missing(),-1)
  finish();home();assert.equal(current,2)
- for(let n=0;n<51;n++){
+ for(let n=0;n<56;n++){
   const link=nextLessonLink(n)
   assert.ok(link.includes('class="next-lesson-button"'))
   assert.ok(link.includes('onclick="lesson('+(n+1)+')"'))
   assert.ok(link.includes(lessons[n+1][0]))
   assert.ok(!link.includes('class="cta"'))
  }
- assert.ok(nextLessonLink(51).includes('в разработке'))
- assert.ok(!nextLessonLink(51).includes('onclick'))
+ assert.ok(nextLessonLink(56).includes('в разработке'))
+ assert.ok(!nextLessonLink(56).includes('onclick'))
  loadProgress({...fresh(),score:95,garden:{...fresh(),score:100}})
  home();assert.equal(current,2)
  const courseIds=Array.from({length:401},(_,i)=>i)
@@ -243,9 +243,9 @@ test('040–043 · учебные файлы PCAP',()=>{
  }
 })
 
-test('040–051 · уникальные сцены, результаты и озвучка',()=>{
+test('040–056 · уникальные сцены, результаты и озвучка',()=>{
  const seen=[]
- for(const id of ['040','041','042','043','044','045','046','047','048','049','050','051']){
+ for(const id of ['040','041','042','043','044','045','046','047','048','049','050','051','052','053','054','055','056']){
   for(const path of ['workshop-'+id+'.png','victory-'+id+'.png','scene'+id+'.mp3']){
    const buf=read('dist/'+path);assert.ok(buf.length>1024,path)
    assert.ok(!seen.some(b=>b.equals(buf)),path);seen.push(buf)
