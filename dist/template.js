@@ -103,7 +103,11 @@ const Template=(()=>{
   const q=question(k)
   if(!q||!q[1][index])return
   const correct=index===q[2]
-  if(k==='forecast')a.predicted??=index
+  // Индекс из старого вопроса нельзя показывать как ответ на новый. Зачёт хранится отдельно.
+  if(k==='forecast'&&a.forecastText!==q[0]){
+   a.predicted=index
+   a.forecastText=q[0]
+  }
   if(k==='control'&&!correct)a.variant=(a.variant+1)%c.tests.length
   mark(k,correct,q[4]?.[index]||q[3])
  }
@@ -118,7 +122,7 @@ const Template=(()=>{
   const done=a.answers[k]
   const options=()=>Study.confidence()+choices.map((v,i)=>btn(v,"respond('"+k+"',"+i+")",'choice')).join('')
   if(k==='forecast'){
-   const first=a.predicted!=null&&a.predicted!==correct?`<p>Первый прогноз · ${choices[a.predicted]}</p>`:''
+   const first=a.forecastText===q&&Number.isInteger(a.predicted)&&choices[a.predicted]&&a.predicted!==correct?`<p>Первый прогноз · ${choices[a.predicted]}</p>`:''
    return `<div class="forecast-question"><h2>${q}</h2>${done?
     `<div class="forecast-feedback" role="status">${first}<strong>✓ ${first?'После исправления':'Верно'} · ${choices[correct]}</strong><p>${why}</p>${c.demo&&c.demo!==why?'<p class="forecast-data">'+c.demo+'</p>':''}</div>`
     :options()}</div>`
@@ -331,12 +335,19 @@ const Template=(()=>{
  }
  const stageGuides={
   3:['Три кейса','Примени теорию в трёх ситуациях. Первый пример разберёт Кира, второй ты решишь с подсказкой, третий - самостоятельно. Так ты проверишь, где можешь применить правило без помощи.'],
-  4:['Прогноз','Выбери ожидаемый результат. В лабораторной сравни его с тем, что покажет стенд.'],
-  5:['Лабораторная','Проверь прогноз на учебном стенде. Выполни задание и сравни результат с тем, что ожидал. Если застрянешь, открой подсказку Киры.']
+  4:['Прогноз','Прочитай заявку и выбери, что ожидаешь увидеть на стенде. Проверишь свой ответ в лабораторной.'],
+  5:['Лабораторная','Сначала выбери ожидаемый результат на вкладке «Прогноз». После этого здесь появятся задание и стенд.']
  }
  function stageGuide(i){
   if(!stageGuides[i])return ''
-  const [title,description]=n===1&&i===5?['Лабораторная','Сначала подбери три роли на схеме теплицы. Затем проверь прогноз о Wi-Fi, ответь на два вопроса и сдай работу. Тренажёр LANW внизу можно пройти отдельно.']:stageGuides[i]
+  const [title,description]=stageGuides[i]
+  // Одна инструкция ведёт от условия прогноза к наблюдению в лабораторной.
+  if(i===5&&c.labGuide&&a.answers.forecast){
+   const [q,choices,correct]=c.forecast
+   const first=a.forecastText===q&&Number.isInteger(a.predicted)?choices[a.predicted]:null
+   const comparison=first?'<p>'+esc(q)+'</p><p><b>Первый прогноз</b> · '+esc(first)+(a.predicted!==correct?'　<b>После исправления</b> · '+esc(choices[correct]):'')+'</p>':''
+   return '<aside class="stage-guide"><h2>'+title+'</h2><p>'+esc(c.labGuide)+'</p>'+comparison+'</aside>'
+  }
   return `<aside class="stage-guide"><h2>${title}</h2><p>${description}</p></aside>`
  }
  // Разметка восьми этапов выбирается по номеру страницы попытки.
@@ -353,7 +364,7 @@ const Template=(()=>{
      (i===undefined?'<h2>Все три случая разобраны</h2>':i===0?`<div class="label">01 · Вместе с Кирой</div><h2>${c.cases[0][0]}</h2><p>${c.cases[0][3]}</p>${btn('Понятно, к следующему','example()','cta')}`:
      '<div class="label">'+(i===1?'02 · С опорой':'03 · Самостоятельно')+'</div>'+(i===1?'<p>'+c.cue+'</p>':'')+task('case'+i))
    }
-   case 4:return `<div class="forecast-page">${stageGuide(4)}<section class="forecast-brief" aria-label="Заявка урока"><div class="label">Заявка · ${c.place}</div><h3>${c.issue}</h3><p>${c.goal}</p></section>${task('forecast')}</div>`
+   case 4:return `<div class="forecast-page">${stageGuide(4)}<section class="forecast-brief" aria-label="Заявка урока"><div class="label">Заявка · ${c.place}</div><h3>${c.issue}</h3><p><b>Твоя задача</b> · ${esc(c.labGuide||c.goal)}</p></section>${task('forecast')}</div>`
    case 5:return !a.answers.forecast?btn('Сначала сделай прогноз →','nav(4)','cta'):c.lab.render(a.network,a.answers.lab)+
     (a.notice?'<aside role="status" class="study-error">'+esc(a.notice)+'</aside>':'')+
     c.hints.slice(0,a.hints).map((t,i)=>'<p class="study-tip">Кира · '+(i+1)+' / 3　'+t+'</p>').join('')+

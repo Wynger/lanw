@@ -57,10 +57,10 @@ const Practice=(()=>{
  }
  // Начало самостоятельной тренировки и загрузка её сохранения.
  function train(id,reset=false){
-  const lab=Template.entry(id).lab,k='training.'+id,x=!reset&&get(k)||lab.init()
+  const {lab,labGuide}=Template.entry(id),k='training.'+id,x=!reset&&get(k)||lab.init()
   const html=lab.render(x,false).replaceAll('Template.labAction(', 'Practice.action('+id+',').replace('Сдать лабораторную','Проверить без зачёта')
   put(k,x)
-  enter('Тренировка · '+pad(id),html+'<p role="status" id="training-result"></p><button onclick="Practice.train('+id+',true)">Начать тренировку заново</button>',id>>3)
+  enter('Тренировка · '+pad(id),(labGuide?'<p>'+Study.esc(labGuide)+'</p>':'')+html+'<p role="status" id="training-result"></p><button onclick="Practice.train('+id+',true)">Начать тренировку заново</button>',id>>3)
   if(!lab.host||!html.includes('id="study-network"'))return
   const host=lab.host(x,()=>put(k,x),()=>train(id,true))
   const save=host.save

@@ -419,7 +419,7 @@ for(let id=0;id<22;id++)test('Новый шаблон · полный маршр
   assert.equal(trial.stage,0)
   assert.equal(cfg.lab.apply(x.network,'check').pass,false)
  }
- if(id===3)assert.match(view.innerHTML,/lab-actions[^>]*gap:12px[^>]*>.*?Попробовать в песочнице.*?Подсказка Киры/)
+ if(id===6)assert.match(view.innerHTML,/lab-actions[^>]*gap:12px[^>]*>.*?Попробовать в песочнице.*?Подсказка Киры/)
  const solutions={0:['MikroTik','RouterOS','RouterBOARD'],1:['Коммутатор','Точка доступа','Маршрутизатор'],10:[120],11:[6],12:[2],14:['Ethernet','IPv4','TCP'],16:[5],18:[1550],19:[10],20:[6],21:[1000]}
  for(const value of solutions[id]||[])op('step:'+value)
  op('set'+(id%3===1?0:1));op('measure')
@@ -746,7 +746,7 @@ test('Теория и прогноз · практическая заявка т
   Template.nav(4)
   assert.ok(view.innerHTML.includes('aria-label="Заявка урока"'),String(n))
   assert.ok(view.innerHTML.includes('<h3>'+c.issue+'</h3>'),String(n))
-  assert.ok(view.innerHTML.includes(c.goal),String(n))
+  assert.ok(view.innerHTML.includes(c.labGuide),String(n))
  }
  `)
 })
@@ -785,7 +785,7 @@ test('Вспомнить и вступления к практике во все
   }
   Study.book().attempts[n].answers.forecast=true
   Template.nav(5)
-  assert.ok(view.innerHTML.includes(n===1?'Сначала подбери три роли':'Проверь прогноз на учебном стенде'))
+  assert.ok(view.innerHTML.includes(Template.entry(n).labGuide))
  }
  `)
 })
@@ -804,6 +804,12 @@ test('Прогноз: одно объяснение после сверки, п�
   assert.ok(feedback.includes('После исправления · '+choices[correct]))
   assert.equal(feedback.split(why).length,2)
   if(c.demo)assert.ok(feedback.includes(c.demo))
+  Template.nav(5)
+  assert.ok(c.labGuide.length>65 && c.issue.length>45,String(n))
+  assert.ok(view.innerHTML.includes(c.labGuide),String(n))
+  assert.ok(view.innerHTML.includes('Первый прогноз</b> · '+choices[wrong]),String(n))
+  assert.ok(view.innerHTML.includes('После исправления</b> · '+choices[correct]),String(n))
+  if(n<22)assert.equal(!!c.lab.host,[6,8,16,17].includes(n))
  }
  `)
 })
@@ -1104,3 +1110,50 @@ test('052-056 · по одному доказанному решению, пов
  }
 })
 
+
+test('002 · прогноз, паспорт и LANW показывают версии одного устройства после перезагрузки страницы',()=>{
+ const b=run(null,'#lesson-002')
+ b.js(`
+ Template.nav(4)
+ const cfg=Template.entry(2)
+ assert.match(view.innerHTML,/7.14.3.*7.16.2/)
+ assert.ok(!view.innerHTML.includes('Разнести характеристики'))
+ Template.respond('forecast',1)
+ Template.respond('forecast',0)
+ Template.nav(5)
+ Template.labAction('read')
+ Template.labAction('set0')
+ Template.labAction('measure')
+ `)
+ run(b.save(),'#lesson-002').js(`
+ assert.ok(view.innerHTML.includes('Первый прогноз</b> · 7.16.2'))
+ assert.ok(view.innerHTML.includes('После исправления</b> · 7.14.3'))
+ assert.ok(view.innerHTML.includes('загрузчик здесь не указан'))
+ Template.labAction('set1')
+ Template.labAction('measure')
+ assert.ok(view.innerHTML.includes('Current Firmware 7.14.3 · Upgrade Firmware 7.16.2'))
+ const cfg=Template.entry(2)
+ assert.equal(cfg.lab.apply(Study.book().attempts[2].network,'check').pass,false)
+ Template.labAction('answer1')
+ Template.labAction('answer0')
+ Template.labAction('check')
+ assert.ok(view.innerHTML.includes('Заявка закрыта'))
+ `)
+})
+test('Старое прохождение сохраняет зачёт без подмены текста первого прогноза',()=>{
+ const b=run(null,'#lesson-002')
+ b.js(`
+ Template.nav(4)
+ Template.respond('forecast',0)
+ const x=Study.book().attempts[2]
+ delete x.forecastText
+ x.predicted=1;Template.nav(4)
+ `)
+ run(b.save(),'#lesson-002').js(`
+ assert.ok(Study.book().attempts[2].answers.forecast)
+ assert.ok(!view.innerHTML.includes('Первый прогноз'))
+ Template.nav(5)
+ assert.ok(view.innerHTML.includes('Заявка 002'))
+ assert.ok(!view.innerHTML.includes('Первый прогноз'))
+ `)
+})
